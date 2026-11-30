@@ -214,6 +214,14 @@ html.modal-aberto .toast { background: var(--vidro-solido); -webkit-backdrop-fil
 .cam-setor { font-size: 13px; color: var(--suave); }
 .cam-fps { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--suave); letter-spacing: .5px; }
 
+/* vídeo ao vivo no cartão */
+.cam-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #05080f; z-index: 1; }
+.cam-conexao { padding: 3px 8px; border-radius: 999px; background: rgba(5, 8, 15, .72); }
+.cam-conexao.conectando { color: var(--suave); }
+.cam-conexao.offline { color: var(--vermelho, #f05252); }
+.cam-conexao.conectando .ao-vivo-ponto::after, .cam-conexao.offline .ao-vivo-ponto::after { animation: none; }
+.cam-mensagem { font-size: 11px; line-height: 1.4; color: var(--vermelho, #f05252); }
+
 /* avatar com foto: brilho enquanto a imagem carrega */
 .av.skeleton { background: #243049; }
 

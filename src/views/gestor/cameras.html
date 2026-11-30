@@ -46,7 +46,7 @@
   <div class="tabela-wrap">
     <div class="tabela">
       <div class="linha cabecalho" style="grid-template-columns:80px 1fr 1fr 100px 80px 36px">
-        <span>CÓD.</span><span>SETOR</span><span>URL RTSP</span><span>STATUS</span><span>FPS</span><span></span>
+        <span>CÓD.</span><span>SETOR</span><span>FONTE</span><span>STATUS</span><span>FPS</span><span></span>
       </div>
       {% for cam in cameras %}
       <div class="linha" style="grid-template-columns:80px 1fr 1fr 100px 80px 36px">
@@ -82,7 +82,7 @@
   <fieldset class="form-secao">
     <legend class="form-secao-titulo">Conexão</legend>
     <div class="form-grid">
-      {{ campo('camUrl', 'url_rtsp_stream', 'URL RTSP', obrigatorio=True, largo=True, inputmode='url', autocomplete='off', placeholder='rtsp://192.168.0.10:554/stream') }}
+      {{ campo('camUrl', 'url_rtsp_stream', 'Fonte do vídeo', obrigatorio=True, largo=True, autocomplete='off', placeholder='http://192.168.0.15:4747/video', dica='URL (DroidCam: http://IP:4747/video), número da webcam (0, 1) ou vídeo (videos/demo.mp4).') }}
       {{ campo('camFps', 'fps_operacao', 'FPS', tipo='number', obrigatorio=True, inputmode='numeric', valor=30, min=1, max=60, dica='Entre 1 e 60 quadros por segundo.') }}
       {{ campo_select('camStatus', 'status', 'Status', opcoes_status, obrigatorio=True) }}
     </div>
@@ -101,7 +101,7 @@
   <fieldset class="form-secao">
     <legend class="form-secao-titulo">Conexão</legend>
     <div class="form-grid">
-      {{ campo('editCamUrl', 'url_rtsp_stream', 'URL RTSP', obrigatorio=True, largo=True, inputmode='url', autocomplete='off') }}
+      {{ campo('editCamUrl', 'url_rtsp_stream', 'Fonte do vídeo', obrigatorio=True, largo=True, autocomplete='off', dica='URL (DroidCam: http://IP:4747/video), número da webcam (0, 1) ou vídeo (videos/demo.mp4).') }}
       {{ campo('editCamFps', 'fps_operacao', 'FPS', tipo='number', obrigatorio=True, inputmode='numeric', min=1, max=60) }}
       {{ campo_select('editCamStatus', 'status', 'Status', opcoes_status, obrigatorio=True) }}
     </div>

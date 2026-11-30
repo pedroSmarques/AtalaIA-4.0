@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from 'componentes/camera_card.html' import camera_card %}
 {% from 'componentes/formulario.html' import modal, campo, campo_select with context %}
 {% block titulo %}Câmeras{% endblock %}
 
@@ -14,6 +15,12 @@
   </button>
 </div>
 
+{% if cameras %}
+<div class="cam-grade">
+  {% for cam in cameras %}{{ camera_card(cam) }}{% endfor %}
+</div>
+{% endif %}
+
 <div class="secao-card">
   <div class="secao-card-header">
     <h2 class="secao-card-titulo">Câmeras</h2>
@@ -22,7 +29,7 @@
   <div class="tabela-wrap">
     <div class="tabela">
       <div class="linha cabecalho" style="grid-template-columns:90px 1fr 1.6fr 70px 100px 36px">
-        <span>CÓDIGO</span><span>SETOR</span><span>URL RTSP</span><span>FPS</span><span>STATUS</span><span></span>
+        <span>CÓDIGO</span><span>SETOR</span><span>FONTE</span><span>FPS</span><span>STATUS</span><span></span>
       </div>
       {% for cam in cameras %}
       <div class="linha" data-status="{{ cam.status.value }}" style="grid-template-columns:90px 1fr 1.6fr 70px 100px 36px">
@@ -45,7 +52,7 @@
 {% call modal('modalEditCam', 'Editar câmera', sub='Ajuste a conexão e o estado da câmera.', salvar='Salvar alterações',
               icone='<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/>') %}
   <div class="form-grid">
-    {{ campo('editUrlRtsp', 'url_rtsp_stream', 'URL RTSP', largo=True, obrigatorio=True, inputmode='url', autocomplete='off') }}
+    {{ campo('editUrlRtsp', 'url_rtsp_stream', 'Fonte do vídeo', largo=True, obrigatorio=True, autocomplete='off', dica='URL (DroidCam: http://IP:4747/video), número da webcam (0, 1) ou vídeo (videos/demo.mp4).') }}
     {{ campo('editFps', 'fps_operacao', 'FPS', tipo='number', inputmode='numeric', min=1, max=60, obrigatorio=True) }}
     {{ campo_select('editStatus', 'status', 'Status', [('ativa', 'Ativa'), ('inativa', 'Inativa'), ('manutenção', 'Manutenção')], obrigatorio=True) }}
   </div>

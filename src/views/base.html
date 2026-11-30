@@ -11,9 +11,11 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/toast.css') }}">
   <script src="{{ url_for('static', filename='js/toast.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/base.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/ao_vivo.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/cameras.js') }}" defer></script>
 </head>
 {% from 'componentes/avatar.html' import avatar %}
-<body>
+<body data-novidades="{{ url_for('visao.novidades') }}" data-situacao-cameras="{{ url_for('visao.situacao') }}">
 {% include 'componentes/mensagens.html' %}
 <div class="layout">
 
