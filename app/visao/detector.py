@@ -1,0 +1,110 @@
+"""Modelo YOLO carregado uma unica vez e compartilhado pelas cameras."""
+import threading
+import time
+from collections import deque
+from dataclasses import dataclass
+
+import cv2
+
+COR_ALERTA = (60, 60, 235)     # BGR: vermelho para classes que geram incidente
+COR_NORMAL = (214, 180, 59)    # BGR: ciano do painel
+
+
+@dataclass
+class Deteccao:
+    classe: str
+    confianca: float
+    caixa: tuple   # (x1, y1, x2, y2) em pixels
+
+
+class Detector:
+    def __init__(self, caminho_modelo: str, dispositivo: str = "cpu", imgsz: int = 640, confianca: float = 0.5):
+        from ultralytics import YOLO   # importado aqui: carregar o torch e lento
+        self.modelo = YOLO(caminho_modelo)
+        self.nomes = dict(self.modelo.names)
+        self.dispositivo = dispositivo
+        self.imgsz = imgsz
+        self.confianca = confianca
+        self._trava = threading.Lock()   # o mesmo modelo atende varias cameras: uma inferencia por vez
+
+    def detectar(self, quadro) -> list[Deteccao]:
+        with self._trava:
+            resultado = self.modelo.predict(
+                quadro, imgsz=self.imgsz, conf=self.confianca, device=self.dispositivo, verbose=False,
+            )[0]
+        deteccoes = []
+        for caixa in resultado.boxes:
+            x1, y1, x2, y2 = (int(v) for v in caixa.xyxy[0].tolist())
+            deteccoes.append(Deteccao(self.nomes[int(caixa.cls)], float(caixa.conf), (x1, y1, x2, y2)))
+        return deteccoes
+
+
+class MedidorFps:
+    """FPS real: quadros contados nos ultimos `janela` segundos."""
+
+    def __init__(self, janela: float = 2.0):
+        self.janela = janela
+        self._tempos = deque()
+
+    def marcar(self, agora: float | None = None) -> float:
+        agora = time.monotonic() if agora is None else agora
+        self._tempos.append(agora)
+        while self._tempos and agora - self._tempos[0] > self.janela:
+            self._tempos.popleft()
+        return self.valor
+
+    @property
+    def valor(self) -> float:
+        if len(self._tempos) < 2:
+            return 0.0
+        return (len(self._tempos) - 1) / max(self._tempos[-1] - self._tempos[0], 1e-3)
+
+    def zerar(self):
+        self._tempos.clear()
+
+
+_detectores: dict = {}
+_trava_carga = threading.Lock()
+
+
+def obter_detector(config: dict) -> Detector:
+    """Devolve o detector ja carregado para esta configuracao (carrega na primeira chamada)."""
+    chave = (config["modelo"], str(config["dispositivo"]), config["imgsz"], config["confianca_minima"])
+    with _trava_carga:
+        if chave not in _detectores:
+            _detectores[chave] = Detector(config["modelo"], str(config["dispositivo"]),
+                                          config["imgsz"], config["confianca_minima"])
+        return _detectores[chave]
+
+
+def desenhar(quadro, deteccoes: list[Deteccao], classes_alerta=(), fps: float | None = None, aviso: str | None = None):
+    """Copia do quadro com as caixas, o FPS e um aviso opcional."""
+    img = quadro.copy()
+    for d in deteccoes:
+        cor = COR_ALERTA if d.classe in classes_alerta else COR_NORMAL
+        x1, y1, x2, y2 = d.caixa
+        cv2.rectangle(img, (x1, y1), (x2, y2), cor, 2)
+        rotulo = f"{d.classe} {d.confianca:.0%}"
+        (larg, alt), _ = cv2.getTextSize(rotulo, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
+        topo = max(y1, alt + 6)
+        cv2.rectangle(img, (x1, topo - alt - 6), (x1 + larg + 6, topo), cor, -1)
+        cv2.putText(img, rotulo, (x1 + 3, topo - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1, cv2.LINE_AA)
+    linhas = []
+    if fps is not None:
+        linhas.append(f"{fps:.1f} FPS")
+    if aviso:
+        linhas.append(aviso)
+    for i, texto in enumerate(linhas):
+        pos = (10, 24 + 22 * i)
+        cv2.putText(img, texto, pos, cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 3, cv2.LINE_AA)
+        cv2.putText(img, texto, pos, cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
+    return img
+
+
+def quadro_sem_sinal(texto: str = "SEM SINAL", largura: int = 640, altura: int = 360):
+    import numpy as np
+    img = np.full((altura, largura, 3), (32, 16, 10), dtype="uint8")
+    (larg, alt), _ = cv2.getTextSize(texto, cv2.FONT_HERSHEY_SIMPLEX, 1, 2)
+    cv2.putText(img, texto, ((largura - larg) // 2, (altura + alt) // 2),
+                cv2.FONT_HERSHEY_SIMPLEX, 1, (189, 166, 154), 2, cv2.LINE_AA)
+    return img

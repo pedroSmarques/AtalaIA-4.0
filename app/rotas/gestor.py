@@ -7,6 +7,7 @@ from app.contexto import contexto_usuario as _contexto_usuario
 from app.validacao import cpf_valido_formato, email_valido, erro_de_senha, limpar_texto
 from src.database import abrir_sessao
 from src.dao.usuario_dao import UsuarioDAO
+from app.visao.fonte import fonte_valida
 from src.dao.camera_dao import CameraDAO
 from src.dao.incidente_dao import IncidenteDAO
 from src.dao.log_dao import LogDAO
@@ -335,8 +336,9 @@ def ler_dados_da_camera(form, completo: bool = True):
         fps = int(form.get("fps_operacao", ""))
     except ValueError:
         fps = 0
-    if not url or len(url) > 512 or not url.lower().startswith(("rtsp://", "rtsps://", "http://", "https://")):
-        return None, "Informe a URL do stream, começando com rtsp://, rtsps://, http:// ou https://."
+    if not url or len(url) > 512 or not fonte_valida(url):
+        return None, ("Informe a fonte da câmera: uma URL (rtsp://, http://...), "
+                      "o número da webcam (0, 1) ou um arquivo de vídeo (.mp4, .avi).")
     if not 1 <= fps <= 60:
         return None, "O FPS deve ser um número entre 1 e 60."
     if status is None:

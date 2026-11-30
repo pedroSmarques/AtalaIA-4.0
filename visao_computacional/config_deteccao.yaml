@@ -1,0 +1,26 @@
+# Configuracao da deteccao por camera (lida ao iniciar o servidor).
+# Caminhos relativos partem da pasta do projeto.
+
+ligado: true                   # false = o servidor sobe sem os servicos de camera
+
+modelo: visao_computacional/runs/detect/train/weights/best.pt
+dispositivo: cpu               # "cpu" ou "0" (placa de video NVIDIA)
+imgsz: 640                     # tamanho da imagem enviada ao modelo (menor = mais rapido, menos preciso)
+analisar_a_cada: 3             # roda o YOLO a cada N quadros (os outros so repetem as caixas)
+confianca_minima: 0.5          # abaixo disso a deteccao e ignorada
+espera_segundos: 30            # tempo minimo entre dois alertas iguais (mesma camera + mesmo tipo)
+qualidade_jpeg: 70             # qualidade do video ao vivo e das fotos dos incidentes (1 a 100)
+
+# Classe do modelo -> tipo de infracao do banco (id ou nome exato do TipoInfracao).
+# So as classes listadas aqui geram incidente; as outras aparecem no video, mas nao alertam.
+#
+# Classes do modelo atual (best.pt): CAPACETE, OCULOS.
+# Atencao: o modelo detecta o EPI PRESENTE (alguem USANDO capacete/oculos), nao a falta dele.
+# Ligar "CAPACETE" a "Capacete ausente" geraria alerta justamente para quem esta certo.
+# Para alertar a falta do EPI, treine classes como SEM_CAPACETE / SEM_OCULOS e mapeie-as aqui.
+#
+# Exemplo:
+#   mapa_classes:
+#     SEM_CAPACETE: "Capacete ausente"
+#     SEM_OCULOS: 3
+mapa_classes: {}

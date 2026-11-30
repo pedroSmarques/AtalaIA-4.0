@@ -1,0 +1,102 @@
+"""Rotas do ao vivo: video MJPEG por camera, situacao das cameras e novidades de incidentes."""
+import time
+
+from flask import Blueprint, Response, abort, current_app, jsonify, request, stream_with_context
+from sqlalchemy import func
+
+from app.autenticacao.decoradores import perfil_requerido
+from app.visao.detector import quadro_sem_sinal
+from src.database import abrir_sessao
+from src.models import Incidente, StatusAtendimentoEnum
+
+visao_bp = Blueprint("visao", __name__, url_prefix="/visao")
+TODOS = ("Gestor", "Supervisor", "Tecnico")
+LIMITE = b"quadro"
+
+_sem_sinal_cache: dict[str, bytes] = {}
+
+
+def _jpeg_sem_sinal(texto: str) -> bytes:
+    if texto not in _sem_sinal_cache:
+        import cv2
+        _, dados = cv2.imencode(".jpg", quadro_sem_sinal(texto), [cv2.IMWRITE_JPEG_QUALITY, 70])
+        _sem_sinal_cache[texto] = dados.tobytes()
+    return _sem_sinal_cache[texto]
+
+
+def _parte(jpeg: bytes) -> bytes:
+    return (b"--" + LIMITE + b"\r\nContent-Type: image/jpeg\r\nContent-Length: "
+            + str(len(jpeg)).encode() + b"\r\n\r\n" + jpeg + b"\r\n")
+
+
+def _gerenciador():
+    return current_app.extensions.get("cameras")
+
+
+@visao_bp.route("/cameras/<int:id_camera>/video")
+@perfil_requerido(*TODOS)
+def video(id_camera: int):
+    gerenciador = _gerenciador()
+    if gerenciador is None or gerenciador.servico(id_camera) is None:
+        abort(404)
+
+    def gerar():
+        ultimo = -1
+        while not gerenciador.parado:
+            servico = gerenciador.servico(id_camera)   # busca de novo: o servico pode ter sido reiniciado
+            if servico is None:
+                yield _parte(_jpeg_sem_sinal("CAMERA DESATIVADA"))
+                return
+            numero, jpeg = servico.esperar_quadro(ultimo, tempo_limite=1.0)
+            if servico.status != "online" or jpeg is None:
+                texto = "CONECTANDO..." if servico.status == "conectando" else "SEM SINAL"
+                yield _parte(_jpeg_sem_sinal(texto))
+                ultimo = -1
+                time.sleep(1)   # sem sinal: um quadro por segundo basta
+            elif numero != ultimo:
+                ultimo = numero
+                yield _parte(jpeg)
+
+    resposta = Response(stream_with_context(gerar()), mimetype=f"multipart/x-mixed-replace; boundary={LIMITE.decode()}")
+    resposta.headers["Cache-Control"] = "no-store"
+    resposta.headers["X-Accel-Buffering"] = "no"
+    return resposta
+
+
+@visao_bp.route("/cameras/situacao")
+@perfil_requerido(*TODOS)
+def situacao():
+    gerenciador = _gerenciador()
+    return jsonify(gerenciador.situacao() if gerenciador else {})
+
+
+@visao_bp.route("/novidades")
+@perfil_requerido(*TODOS)
+def novidades():
+    """
+    Incidentes novos depois do id `depois` (para o toast) e uma assinatura que muda quando
+    qualquer incidente entra ou muda de status (para a tela recarregar os numeros).
+    """
+    depois = request.args.get("depois", type=int)
+    sessao = abrir_sessao()
+    try:
+        ultimo_id = sessao.query(func.max(Incidente.id_incidente)).scalar() or 0
+        contagem = dict(
+            sessao.query(Incidente.status_atendimento, func.count()).group_by(Incidente.status_atendimento).all()
+        )
+        novos = []
+        if depois is not None and ultimo_id > depois:
+            for inc in (sessao.query(Incidente).filter(Incidente.id_incidente > depois)
+                        .order_by(Incidente.id_incidente).limit(10)):
+                novos.append({
+                    "id": inc.id_incidente,
+                    "camera": inc.camera.codigo_identificador,
+                    "tipo": inc.tipo_infracao.nome,
+                    "gravidade": getattr(inc.tipo_infracao.gravidade, "value", inc.tipo_infracao.gravidade),
+                    "confianca": inc.confianca_ia,
+                    "hora": inc.data_hora_deteccao.strftime("%H:%M:%S"),
+                })
+    finally:
+        sessao.close()
+    assinatura = f"{ultimo_id}:" + ",".join(str(contagem.get(s, 0)) for s in StatusAtendimentoEnum)
+    return jsonify({"ultimo_id": ultimo_id, "novos": novos, "assinatura": assinatura})

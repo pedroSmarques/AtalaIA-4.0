@@ -34,6 +34,7 @@ def criar_app(config_class=Config):
     from app.rotas.tecnico import tecnico_bp
     from app.perfil.rotas import perfil_bp
     from app.relatorios.rotas import relatorios_bp
+    from app.visao.rotas import visao_bp
 
     app.register_blueprint(autenticacao_bp)
     app.register_blueprint(gestor_bp)
@@ -41,6 +42,7 @@ def criar_app(config_class=Config):
     app.register_blueprint(tecnico_bp)
     app.register_blueprint(perfil_bp)
     app.register_blueprint(relatorios_bp)
+    app.register_blueprint(visao_bp)
 
     # Filtros de template para avatares
     from app.contexto import iniciais_do_nome, url_da_foto
@@ -79,7 +81,7 @@ def criar_app(config_class=Config):
             set_access_cookies(resposta, novo)
         # Telas autenticadas nunca ficam em cache: o botao "voltar" depois do logout
         # nao pode reabrir o painel a partir do cache do navegador.
-        if request.blueprint in ("gestor", "supervisor", "tecnico", "autenticacao", "perfil", "relatorios"):
+        if request.blueprint in ("gestor", "supervisor", "tecnico", "autenticacao", "perfil", "relatorios", "visao"):
             resposta.headers["Cache-Control"] = "no-store, max-age=0"
             resposta.headers["Pragma"] = "no-cache"
         return resposta
