@@ -37,7 +37,7 @@ if not exist ".venv\Scripts\python.exe" (
 
 REM ---- 3. Instalar dependencias -----------------------------------
 echo [3/6] Verificando dependencias...
-.venv\Scripts\python.exe -c "import flask" >nul 2>&1
+.venv\Scripts\python.exe -c "import flask, cv2, yaml, ultralytics" >nul 2>&1
 
 if errorlevel 1 (
     echo       Instalando... ^(pode demorar alguns minutos na primeira vez^)
@@ -96,9 +96,10 @@ if errorlevel 1 (
 )
 
 REM ---- 6. Iniciar servidor ----------------------------------------
-echo [6/6] Iniciando servidor...
+echo [6/6] Iniciando servidor e os servicos das cameras ativas...
 echo.
 echo  Acesse: http://localhost:5000
+echo  Cameras: fonte de cada camera no cadastro; ajustes em visao_computacional\config_deteccao.yaml
 echo  Para encerrar: pressione Ctrl+C nesta janela.
 echo.
 

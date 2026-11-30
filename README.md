@@ -24,6 +24,7 @@ O ATALAIA monitora câmeras de segurança em tempo real, detecta automaticamente
 - **Relatórios em PDF**: todo botão "Gerar PDF" abre um modal com tipo, período e observações, e os botões **Baixar PDF** e **Enviar por e-mail**. O PDF é gerado no servidor (fpdf2) com cabeçalho (logo e nome do sistema), período, indicadores, tabela de incidentes/câmeras, observações e rodapé com data/hora e quem gerou. Cada perfil só gera os relatórios que pode ver.
   - > **Envio por e-mail é SIMULADO.** O sistema valida o destinatário, gera o relatório, mostra "Enviando..." e a confirmação, e registra a ação nos logs, mas **não envia e-mail de verdade**. O envio real (SMTP ou serviço de e-mail) é a próxima etapa; o ponto de troca está marcado em `app/relatorios/rotas.py`.
 - **Cadastros**: usuários (criar, editar, bloquear/desbloquear), setores e câmeras (criar, editar). Toda ação fica registrada em **Logs do sistema**.
+- **Câmeras ao vivo com IA**: cada câmera ativa roda em segundo plano com o YOLO; a Central de Câmeras mostra o vídeo com as caixas, status online/offline e FPS. Incidentes detectados são gravados com foto e aparecem sozinhos no dashboard e nos alertas (toast). Veja a seção [Câmera](#câmera).
 - **Visual HUD**: transições entre telas (View Transitions), vidro em cabeçalho/menus/modais/avisos, brilho de borda nos cards, avisos (toasts) com barra de tempo. Respeita `prefers-reduced-motion`, `prefers-reduced-transparency` e `prefers-contrast`.
 
 ---
@@ -33,7 +34,7 @@ O ATALAIA monitora câmeras de segurança em tempo real, detecta automaticamente
 - **Back-end:** Python 3.11, Flask 3.1, SQLAlchemy 2.0
 - **Autenticação:** JWT em cookie HttpOnly via flask-jwt-extended, senhas com bcrypt
 - **Banco:** MySQL (configurável via `.env`)
-- **Visão Computacional:** YOLOv8 (módulo separado, não coberto aqui)
+- **Visão Computacional:** YOLOv8 (ultralytics) + OpenCV, rodando em CPU
 
 ---
 
@@ -50,6 +51,7 @@ Atalaia 4.0/
 │   ├── autenticacao/       # Login, logout, decoradores, serviço
 │   ├── perfil/             # Meu perfil: nome, foto (Pillow) e senha
 │   ├── relatorios/         # Relatórios em PDF (fpdf2) e envio simulado
+│   ├── visao/              # Câmeras: fonte, YOLO, serviço em segundo plano, rota do vídeo
 │   └── rotas/              # Blueprints: gestor, supervisor, tecnico
 ├── src/
 │   ├── database.py         # Engine e sessão SQLAlchemy
@@ -59,9 +61,10 @@ Atalaia 4.0/
 │   └── views/              # HTML Jinja2 (login, gestor, supervisor, tecnico, perfil, componentes)
 ├── static/                 # Arquivos servidos pelo Flask
 │   ├── css/                # base.css (identidade), hud.css (visual HUD), toast.css, login.css
-│   ├── js/                 # base.js, toast.js
+│   ├── js/                 # base.js, toast.js, ao_vivo.js (alertas a cada 5 s), cameras.js
 │   ├── img/                # logo e imagens
-│   └── uploads/avatares/   # fotos de perfil (criada sozinha, ignorada pelo git)
+│   └── uploads/            # avatares/ e incidentes/ (criadas sozinhas, ignoradas pelo git)
+├── visao_computacional/    # Modelo treinado, config_deteccao.yaml, testar_camera.py, treinar.py
 ├── tests/                  # Testes automatizados (pytest)
 ├── docs/                   # Documentação do projeto
 ├── criar_usuarios_teste.py # Script para criar contas iniciais
@@ -116,7 +119,7 @@ Ao final aparece um quadro com os acessos de demonstração, por exemplo:
 pytest tests/ -v
 ```
 
-Os testes usam SQLite em memória — não é necessário o MySQL para rodá-los. Cobrem login/logout (com CSRF ligado), perfil e foto, relatórios em PDF, permissões por perfil, cadastros e a abertura de todas as telas com dados.
+Os testes usam SQLite em memória — não é necessário o MySQL para rodá-los. Cobrem login/logout (com CSRF ligado), perfil e foto, relatórios em PDF, permissões por perfil, cadastros, a abertura de todas as telas com dados e as câmeras (com um vídeo gerado no próprio teste, sem câmera real).
 
 > **Banco já existente:** a coluna nova `usuarios.foto_perfil` é criada sozinha ao iniciar o app (ou ao rodar `criar_usuarios_teste.py`). O comando equivalente também está no fim de `src/migrations/AtalaIA.sql`.
 
@@ -128,6 +131,54 @@ Para gerar prints e checar a responsividade (360, 390, 768, 1024, 1366 e 1920 px
 pip install playwright
 python -m playwright install chromium
 ```
+
+---
+
+## Câmera
+
+O `iniciar.bat` sobe o servidor **e** um serviço para cada câmera com status **ativa**. O serviço lê o vídeo, roda o YOLO, grava os incidentes e reconecta sozinho se a câmera cair. Ele confere o banco a cada 15 s: câmera nova, ativada ou com fonte alterada entra sem reiniciar o servidor.
+
+### Fonte da câmera
+
+No cadastro da câmera (Gestor ou Técnico → Câmeras), o campo **Fonte do vídeo** aceita:
+
+| Fonte | Exemplo |
+|---|---|
+| URL do celular/câmera IP | `http://192.168.0.15:4747/video` (DroidCam), `rtsp://...` |
+| Webcam ou DroidCam por USB | `0`, `1` |
+| Arquivo de vídeo | `videos/demo.mp4` (a partir da pasta do projeto) ou caminho completo |
+
+**Para usar um vídeo no lugar da câmera:** crie a pasta `videos/`, coloque o `.mp4` nela e troque a fonte da câmera para `videos/demo.mp4`. O vídeo toca em loop. Vídeos ficam fora do git.
+
+### DroidCam no iPhone, passo a passo
+
+1. Instale o **DroidCam** no iPhone (App Store) e o **cliente DroidCam** no PC (dev47apps.com), só necessário para USB.
+2. **Wi-Fi:** iPhone e PC na **mesma rede**. Abra o app; ele mostra o IP, por exemplo `192.168.0.15` e a porta `4747`.
+3. **Teste no navegador** do PC: `http://192.168.0.15:4747/video`. Se a imagem aparecer, essa é a fonte. Se não abrir, confira a rede e o firewall do Windows (permita o Python em redes privadas).
+4. **Hotspot do iPhone** (sem roteador): ligue o Acesso Pessoal no iPhone, conecte o PC nele e use o IP que o app mostrar (normalmente `172.20.10.1`).
+5. **USB:** conecte o cabo, abra o cliente DroidCam no PC, escolha **USB** e clique em **Start**. A câmera vira uma webcam: use a fonte `0` (ou `1`, se o notebook já tiver webcam).
+6. O app DroidCam aceita **um programa por vez**: feche a aba do navegador antes de ligar o sistema.
+
+### Testar a câmera sem o servidor
+
+```cmd
+.venv\Scripts\python.exe visao_computacional\testar_camera.py http://192.168.0.15:4747/video
+.venv\Scripts\python.exe visao_computacional\testar_camera.py 0
+.venv\Scripts\python.exe visao_computacional\testar_camera.py videos\demo.mp4 --imgsz 480
+```
+
+Abre uma janela com as caixas e o FPS (feche com **Q**). Se não conectar, ele explica o que conferir. Opções: `--imgsz`, `--conf`, `--cada`, `--sem-janela`, `--segundos`.
+
+### Ajustes (`visao_computacional/config_deteccao.yaml`)
+
+- `imgsz` (640): menor = mais rápido. `analisar_a_cada` (3): roda o YOLO a cada N quadros.
+- `confianca_minima` (0.5) e `espera_segundos` (30, por câmera + tipo): evitam alertas falsos e repetidos.
+- `mapa_classes`: qual classe do modelo vira qual tipo de infração (id ou nome do cadastro). **Começa vazio**: o modelo atual detecta `CAPACETE` e `OCULOS`, ou seja, o EPI **presente**. Para alertar a falta do EPI, treine classes como `SEM_CAPACETE` e mapeie-as.
+- `ligado: false` sobe o servidor sem os serviços de câmera.
+
+Cada incidente é salvo com a foto do momento em `static/uploads/incidentes/` e registrado nos logs (`INCIDENTE_DETECTADO`); quedas e retornos de câmera também (`CAMERA_OFFLINE` / `CAMERA_ONLINE`).
+
+**Desempenho (Ryzen 5 4600G, só CPU, 640 px):** cerca de 28 inferências por segundo; o vídeo fica em 30 FPS com o YOLO a cada 3 quadros e em ~23 FPS com o YOLO em todo quadro.
 
 ---
 
