@@ -120,10 +120,14 @@ def test_cadastro_aceita_webcam_e_video():
     assert erro
 
 
-def test_interpretar_fonte_e_dicas():
+def test_interpretar_fonte_e_dicas(monkeypatch):
+    import app.visao.fonte as fonte
     assert interpretar_fonte("1") == 1
     assert os.path.isabs(interpretar_fonte("videos/demo.mp4"))
+    monkeypatch.setattr(fonte, "droidcam_ocupado", lambda url: False)
     assert "mesma rede" in dica_de_conexao("http://192.168.0.15:4747/video")
+    monkeypatch.setattr(fonte, "droidcam_ocupado", lambda url: True)
+    assert "ocupado" in dica_de_conexao("http://192.168.0.15:4747/video")
     assert "cliente DroidCam" in dica_de_conexao("0")
 
 

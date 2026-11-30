@@ -45,11 +45,26 @@ def interpretar_fonte(texto: str) -> int | str:
     return texto
 
 
+def droidcam_ocupado(url: str) -> bool:
+    """O DroidCam responde uma pagina 'DroidCam is Busy' quando outro programa ja esta com o video."""
+    from urllib.request import urlopen
+    try:
+        with urlopen(url, timeout=2) as resposta:
+            if "text/html" not in resposta.headers.get("Content-Type", ""):
+                return False
+            return b"busy" in resposta.read(4096).lower()
+    except Exception:
+        return False
+
+
 def dica_de_conexao(texto: str) -> str:
     """Mensagem para quando a fonte nao abre."""
     tipo = tipo_da_fonte(texto)
     if tipo == "url":
         if ":4747" in texto:
+            if droidcam_ocupado(texto):
+                return ("O DroidCam esta ocupado (aceita um programa por vez). Feche a aba do navegador "
+                        "ou o outro programa que esta usando a camera e tente de novo.")
             return ("Nao foi possivel conectar ao DroidCam. Abra o app DroidCam no iPhone, "
                     "confira se o iPhone e o PC estao na mesma rede e teste a URL no navegador.")
         return "Nao foi possivel conectar a camera. Confira se a camera e o PC estao na mesma rede e se a URL esta certa."
