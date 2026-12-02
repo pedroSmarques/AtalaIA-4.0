@@ -32,3 +32,6 @@ pyyaml>=6.0
 
 # Notificacoes push (Web Push com chaves VAPID)
 pywebpush>=2.0
+
+# Relatorios com IA (Gemini)
+google-genai>=1.0

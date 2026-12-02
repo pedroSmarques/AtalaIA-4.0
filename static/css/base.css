@@ -1275,6 +1275,11 @@ html.modal-aberto { overflow: hidden; }
 .rel-status[hidden] { display: none; }
 .rel-sucesso { border-color: var(--verde); background: var(--bg-verde); color: var(--verde); }
 .rel-erro    { border-color: var(--vermelho); background: var(--bg-vermelho); color: var(--vermelho); }
+.rel-aviso   { border-color: var(--amarelo); background: var(--bg-amarelo); color: var(--amarelo); }
+.rel-ia .btn { align-self: flex-start; }
+.rel-ia .campo-dica { margin-top: 8px; }
+#relAnalise { min-height: 180px; line-height: 1.5; }
+#relAnaliseCampo[hidden] { display: none; }
 .rel-spinner {
   flex: none; width: 16px; height: 16px;
   border-radius: 50%;

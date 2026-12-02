@@ -5,9 +5,10 @@ from flask_jwt_extended import get_jwt
 from app.auditoria import registrar_acao
 from app.autenticacao.decoradores import perfil_requerido
 from app.contexto import contexto_usuario
+from app.relatorios.ia import gerar_analise
 from app.relatorios.pdf import gerar_pdf
 from app.relatorios.servico import (
-    ErroRelatorio, coletar_dados, nome_do_arquivo, validar_destinatario, validar_pedido,
+    ErroRelatorio, coletar_dados, montar_dados_ia, nome_do_arquivo, validar_destinatario, validar_pedido,
 )
 from src.database import abrir_sessao
 
@@ -21,7 +22,45 @@ def _erro_json(mensagem: str, campo: str = "", status: int = 400):
 
 
 def _descricao(pedido) -> str:
-    return f"{pedido.tipo} de {pedido.inicio.isoformat()} a {pedido.fim.isoformat()}"
+    texto = f"{pedido.tipo} de {pedido.inicio.isoformat()} a {pedido.fim.isoformat()}"
+    # quem gerou fica no proprio log (usuario); aqui vai com qual provedor a analise foi feita
+    return f"{texto}; análise: {pedido.provedor_ia}" if pedido.provedor_ia else texto
+
+
+@relatorios_bp.route("/analise", methods=["POST"])
+@perfil_requerido(*TODOS_OS_PERFIS)
+def analisar():
+    """
+    Gera a analise do relatorio (IA ou, se falhar, resumo automatico) e devolve o texto para
+    a pessoa revisar antes do PDF. A IA recebe so dados agregados (ver servico.montar_dados_ia).
+    """
+    cargo = get_jwt().get("cargo", "")
+    try:
+        pedido = validar_pedido(request.form, cargo)
+    except ErroRelatorio as e:
+        return _erro_json(str(e), e.campo)
+    except PermissionError as e:
+        return _erro_json(str(e), "tipo", 403)
+
+    sessao = abrir_sessao()
+    try:
+        dados = montar_dados_ia(sessao, pedido, cargo)
+    finally:
+        sessao.close()
+
+    resultado = gerar_analise(dados)
+    motivo = f" ({resultado.aviso})" if resultado.aviso else ""
+    registrar_acao(
+        "RELATORIO_ANALISE_IA",
+        f"{_descricao(pedido)}; provedor: {resultado.provedor}{motivo}", tabela="Relatorio",
+    )
+    return jsonify({
+        "ok": True,
+        "texto": resultado.texto,
+        "provedor": resultado.provedor,
+        "usou_ia": resultado.usou_ia,
+        "aviso": resultado.aviso,
+    })
 
 
 @relatorios_bp.route("/pdf", methods=["POST"])

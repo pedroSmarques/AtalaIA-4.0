@@ -120,6 +120,24 @@ def _titulo_secao(pdf: RelatorioPDF, texto: str):
     pdf.ln(3)
 
 
+def _analise(pdf: RelatorioPDF, texto: str):
+    """Escreve a analise; as linhas que sao so o titulo de uma secao saem em negrito."""
+    titulos = {"resumo", "pontos de atenção", "recomendações"}
+    for linha in texto.split("\n"):
+        pdf.set_x(pdf.l_margin)
+        if linha.strip().lower() in titulos:
+            pdf.ln(1)
+            pdf.set_font("Helvetica", "B", 10)
+            pdf.set_text_color(*MARINHO)
+        else:
+            pdf.set_font("Helvetica", "", 10)
+            pdf.set_text_color(*TEXTO)
+        if not linha.strip():
+            pdf.ln(2)
+            continue
+        pdf.multi_cell(0, 5.5, _t(linha), new_x="LMARGIN", new_y="NEXT")
+
+
 def gerar_pdf(dados: dict, pedido, gerado_por: str, cargo: str, gerado_em: datetime | None = None) -> bytes:
     """Monta o PDF e devolve os bytes."""
     gerado_em = gerado_em or datetime.now()
@@ -181,6 +199,12 @@ def gerar_pdf(dados: dict, pedido, gerado_por: str, cargo: str, gerado_em: datet
         pdf.set_text_color(*SUAVE)
         pdf.cell(0, 8, _t(dados["vazio"]), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(6)
+
+    # analise (texto puro: o fpdf nao interpreta HTML nem markdown)
+    if pedido.analise:
+        _titulo_secao(pdf, "Análise")
+        _analise(pdf, pedido.analise)
+        pdf.ln(6)
 
     # observacoes
     _titulo_secao(pdf, "Observações")

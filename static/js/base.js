@@ -474,8 +474,11 @@ function initRelatorios() {
   const tipo = $('relTipo'), inicio = $('relInicio'), fim = $('relFim');
   const obs = $('relObs'), contagem = $('relObsContagem'), email = $('relEmail');
   const status = $('relStatus'), btnBaixar = $('btnRelBaixar'), btnEmail = $('btnRelEmail');
-  const campos = { tipo, inicio, fim, observacoes: obs, destinatario: email };
+  const analise = $('relAnalise'), analiseCampo = $('relAnaliseCampo'), analiseContagem = $('relAnaliseContagem');
+  const provedor = $('relProvedor'), btnAnalise = $('btnRelAnalise');
+  const campos = { tipo, inicio, fim, observacoes: obs, destinatario: email, analise };
   const rotuloEmail = btnEmail.querySelector('.btn-rotulo').textContent;
+  const rotuloAnalise = btnAnalise.querySelector('.btn-rotulo').textContent;
 
   // o botão que abriu o modal escolhe o tipo
   document.querySelectorAll('[data-relatorio]').forEach(b => b.addEventListener('click', () => {
@@ -485,8 +488,18 @@ function initRelatorios() {
   const atualizarContagem = () => { contagem.textContent = String(obs.value.length); };
   obs.addEventListener('input', atualizarContagem);
   form.addEventListener('input', e => limparErro(e.target));
-  // fechar o modal faz form.reset(): limpa também o aviso de status
-  form.addEventListener('reset', () => { mostrarStatus(''); setTimeout(atualizarContagem, 0); });
+  analise.addEventListener('input', () => { analiseContagem.textContent = String(analise.value.length); });
+  // mudou tipo ou período depois de gerar: a análise antiga não vale mais
+  [tipo, inicio, fim].forEach(el => el.addEventListener('change', () => {
+    if (!analiseCampo.hidden) mostrarStatus('Você mudou o tipo ou o período. Gere a análise de novo para atualizar os números.', 'aviso');
+  }));
+  // fechar o modal faz form.reset(): limpa também o aviso de status e a análise
+  form.addEventListener('reset', () => {
+    mostrarStatus('');
+    analiseCampo.hidden = true;
+    provedor.value = '';
+    setTimeout(() => { atualizarContagem(); analiseContagem.textContent = '0'; }, 0);
+  });
 
   function mostrarStatus(texto, estado = 'info') {
     status.hidden = !texto;
@@ -523,6 +536,7 @@ function initRelatorios() {
   function ocupado(sim) {
     btnBaixar.disabled = sim;
     btnEmail.disabled = sim;
+    btnAnalise.disabled = sim;
   }
 
   async function pedir(url) {
@@ -547,6 +561,32 @@ function initRelatorios() {
       mostrarStatus(mensagem, 'erro');
     }
   }
+
+  btnAnalise.addEventListener('click', async () => {
+    if (!validar(false)) return;
+    ocupado(true);
+    btnAnalise.classList.add('carregando');
+    btnAnalise.querySelector('.btn-rotulo').textContent = 'Analisando...';
+    mostrarStatus('Gerando a análise. Pode levar até 20 segundos...');
+    try {
+      const resposta = await pedir(form.dataset.urlAnalise);
+      if (!resposta.ok) { await lerErro(resposta); return; }
+      const corpo = await resposta.json();
+      analise.value = corpo.texto;                 // .value = texto puro, nunca HTML
+      provedor.value = corpo.provedor || '';
+      analiseContagem.textContent = String(analise.value.length);
+      analiseCampo.hidden = false;
+      analise.focus();
+      if (corpo.usou_ia) mostrarStatus('Análise gerada com IA. Revise o texto antes de baixar o PDF.', 'sucesso');
+      else mostrarStatus(corpo.aviso || 'Resumo gerado sem IA.', 'aviso');
+    } catch (erro) {
+      if (erro.message !== 'sessao') mostrarStatus('Sem conexão com o servidor. Tente novamente.', 'erro');
+    } finally {
+      btnAnalise.classList.remove('carregando');
+      btnAnalise.querySelector('.btn-rotulo').textContent = rotuloAnalise;
+      ocupado(false);
+    }
+  });
 
   form.addEventListener('submit', async e => {
     e.preventDefault();

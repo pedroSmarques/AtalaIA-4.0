@@ -40,5 +40,10 @@ class Config:
     VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
     VAPID_CONTATO = os.environ.get("VAPID_CONTATO", "mailto:seguranca@atalaia.com")
 
+    # Relatorios com IA (Gemini). Tudo no .env; sem chave o relatorio sai com resumo automatico.
+    IA_PROVEDOR = os.environ.get("IA_PROVEDOR", "")
+    IA_CHAVE = os.environ.get("IA_CHAVE", "")
+    IA_MODELO = os.environ.get("IA_MODELO", "")
+
     # Banco de dados
     DATABASE_URL = os.environ.get("DATABASE_URL", "mysql+pymysql://root:@localhost:3306/atalaia")
