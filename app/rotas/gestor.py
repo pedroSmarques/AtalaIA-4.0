@@ -12,6 +12,7 @@ from src.dao.camera_dao import CameraDAO
 from src.dao.incidente_dao import IncidenteDAO
 from src.dao.log_dao import LogDAO
 from src.dao.setor_dao import SetorDAO
+from src.dao.verificacao_epi_dao import VerificacaoEpiDAO
 from src.models import (
     CargoEnum, NivelRiscoEnum, StatusAtendimentoEnum, StatusCameraEnum, StatusContaEnum,
 )
@@ -35,8 +36,7 @@ def inicio():
         cameras_ativas = sum(1 for c in todas_cameras if c.status == StatusCameraEnum.ativa)
         cameras_total = len(todas_cameras)
 
-        pendentes = inc_dao.listar_pendentes()
-        incidentes_abertos = len(pendentes)
+        incidentes_abertos = inc_dao.contar_abertos()   # pendentes + em atendimento
         incidentes_hoje = inc_dao.contar_hoje()
         incidentes_recentes = inc_dao.listar_recentes(limite=5)
 
@@ -46,7 +46,7 @@ def inicio():
             "incidentes_hoje": incidentes_hoje,
             "incidentes_abertos": incidentes_abertos,
             "incidentes_recentes": incidentes_recentes,
-            "conformidade_pct": 94,
+            "conformidade_pct": VerificacaoEpiDAO(sessao).conformidade(),   # None ate a camera conferir alguem hoje
         })
     finally:
         sessao.close()

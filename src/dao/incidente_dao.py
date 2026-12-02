@@ -41,6 +41,11 @@ class IncidenteDAO:
             Incidente.data_hora_deteccao >= datetime(hoje.year, hoje.month, hoje.day)
         ).count()
 
+    def contar_abertos(self) -> int:
+        """Incidentes ainda sem solucao: pendentes + em atendimento."""
+        return self.db.query(Incidente).filter(Incidente.status_atendimento.in_(
+            [StatusAtendimentoEnum.pendente, StatusAtendimentoEnum.em_atendimento])).count()
+
     def contar_resolvidos_hoje(self) -> int:
         hoje = date.today()
         return self.db.query(Incidente).filter(

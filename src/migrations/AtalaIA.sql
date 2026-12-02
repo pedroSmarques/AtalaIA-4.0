@@ -108,4 +108,15 @@ CREATE TABLE logs (
 -- Foto de perfil do usuário (Meu perfil)
 ALTER TABLE usuarios ADD COLUMN foto_perfil VARCHAR(100) NULL AFTER token_push;
 
+-- Conferências de EPI por dia e câmera (indicador de conformidade do painel)
+CREATE TABLE IF NOT EXISTS VerificacaoEpi (
+    id_verificacao INT AUTO_INCREMENT PRIMARY KEY,
+    dia DATE NOT NULL,
+    pessoas_verificadas INT NOT NULL DEFAULT 0,
+    pessoas_conformes INT NOT NULL DEFAULT 0,
+    fk_Camera_id_camera INT NOT NULL,
+    UNIQUE KEY uq_verificacao_dia_camera (dia, fk_Camera_id_camera),
+    FOREIGN KEY (fk_Camera_id_camera) REFERENCES Camera(id_camera)
+);
+
 -- FIM DO SCRIPT

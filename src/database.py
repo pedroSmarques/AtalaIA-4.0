@@ -42,7 +42,9 @@ def garantir_colunas_novas():
     O create_all() do SQLAlchemy cria tabelas novas, mas nao altera tabelas existentes.
     """
     from sqlalchemy import inspect, text
+    from src.models import VerificacaoEpi
     engine = obter_engine()
+    VerificacaoEpi.__table__.create(bind=engine, checkfirst=True)   # tabela criada depois da primeira versao
     inspetor = inspect(engine)
     for tabela, coluna, definicao in _COLUNAS_NOVAS:
         nome_real = next((t for t in inspetor.get_table_names() if t.lower() == tabela.lower()), None)

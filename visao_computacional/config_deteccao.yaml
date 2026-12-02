@@ -11,16 +11,23 @@ confianca_minima: 0.5          # abaixo disso a deteccao e ignorada
 espera_segundos: 30            # tempo minimo entre dois alertas iguais (mesma camera + mesmo tipo)
 qualidade_jpeg: 70             # qualidade do video ao vivo e das fotos dos incidentes (1 a 100)
 
-# Classe do modelo -> tipo de infracao do banco (id ou nome exato do TipoInfracao).
-# So as classes listadas aqui geram incidente; as outras aparecem no video, mas nao alertam.
-#
-# Classes do modelo atual (best.pt): CAPACETE, OCULOS.
-# Atencao: o modelo detecta o EPI PRESENTE (alguem USANDO capacete/oculos), nao a falta dele.
-# Ligar "CAPACETE" a "Capacete ausente" geraria alerta justamente para quem esta certo.
-# Para alertar a falta do EPI, treine classes como SEM_CAPACETE / SEM_OCULOS e mapeie-as aqui.
-#
+# Regra de EPI: pessoa sem capacete e/ou sem oculos gera incidente.
+# O modelo (best.pt) so enxerga o EPI PRESENTE; as pessoas vem de um segundo modelo (yolov8n.pt) e
+# cada EPI e ligado a pessoa em cuja cabeca ele aparece. Os tipos "Sem capacete", "Sem oculos" e
+# "Sem capacete e oculos" sao criados no banco sozinhos.
+epi:
+  ligado: true
+  modelo_pessoas: visao_computacional/yolov8n.pt
+  confianca_pessoa: 0.5        # pessoa detectada com menos que isso nao conta
+  confianca_epi: 0.25          # EPI com menos que isso nao conta como "usando" (baixo = menos alarme falso)
+  altura_minima: 0.12          # pessoa menor que isso (fracao da altura do quadro) esta longe demais para julgar
+  exigidos: [CAPACETE, OCULOS] # EPIs obrigatorios; tire um da lista para nao cobrar
+  gravidade_um_epi: media      # falta de um so: leve | media | grave | critica
+  gravidade_ambos: grave       # falta dos dois ("alta" = grave)
+
+# Alem da regra de EPI, uma classe do modelo pode virar incidente direto (classe -> id ou nome exato do TipoInfracao).
+# As classes do modelo atual (CAPACETE, OCULOS) sao EPI PRESENTE: nao ligue a "Capacete ausente".
 # Exemplo:
 #   mapa_classes:
-#     SEM_CAPACETE: "Capacete ausente"
 #     SEM_OCULOS: 3
 mapa_classes: {}

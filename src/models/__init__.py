@@ -6,3 +6,4 @@ from .camera import Camera, StatusCameraEnum
 from .incidente import Incidente, StatusAtendimentoEnum
 from .notificacao_push import NotificacaoPush, StatusEnvioEnum
 from .log import Log
+from .verificacao_epi import VerificacaoEpi

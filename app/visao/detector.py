@@ -10,6 +10,9 @@ COR_ALERTA = (60, 60, 235)     # BGR: vermelho para classes que geram incidente
 COR_NORMAL = (214, 180, 59)    # BGR: ciano do painel
 
 
+CLASSE_PESSOA = "PESSOA"       # nome dado a classe "person" do modelo de pessoas (COCO)
+
+
 @dataclass
 class Deteccao:
     classe: str
@@ -18,10 +21,15 @@ class Deteccao:
 
 
 class Detector:
-    def __init__(self, caminho_modelo: str, dispositivo: str = "cpu", imgsz: int = 640, confianca: float = 0.5):
+    """O modelo de EPI (best.pt) e, se informado, o de pessoas (yolov8n.pt): juntos dizem quem esta sem EPI."""
+
+    def __init__(self, caminho_modelo: str, dispositivo: str = "cpu", imgsz: int = 640, confianca: float = 0.5,
+                 modelo_pessoas: str | None = None, confianca_pessoa: float = 0.5):
         from ultralytics import YOLO   # importado aqui: carregar o torch e lento
         self.modelo = YOLO(caminho_modelo)
         self.nomes = dict(self.modelo.names)
+        self.modelo_pessoas = YOLO(modelo_pessoas) if modelo_pessoas else None
+        self.confianca_pessoa = confianca_pessoa
         self.dispositivo = dispositivo
         self.imgsz = imgsz
         self.confianca = confianca
@@ -32,10 +40,23 @@ class Detector:
             resultado = self.modelo.predict(
                 quadro, imgsz=self.imgsz, conf=self.confianca, device=self.dispositivo, verbose=False,
             )[0]
+            pessoas = None
+            if self.modelo_pessoas is not None:
+                pessoas = self.modelo_pessoas.predict(
+                    quadro, imgsz=self.imgsz, conf=self.confianca_pessoa, classes=[0],   # 0 = person
+                    device=self.dispositivo, verbose=False,
+                )[0]
+        deteccoes = self._converter(resultado, self.nomes)
+        if pessoas is not None:
+            deteccoes += self._converter(pessoas, {0: CLASSE_PESSOA})
+        return deteccoes
+
+    @staticmethod
+    def _converter(resultado, nomes) -> list[Deteccao]:
         deteccoes = []
         for caixa in resultado.boxes:
             x1, y1, x2, y2 = (int(v) for v in caixa.xyxy[0].tolist())
-            deteccoes.append(Deteccao(self.nomes[int(caixa.cls)], float(caixa.conf), (x1, y1, x2, y2)))
+            deteccoes.append(Deteccao(nomes[int(caixa.cls)], float(caixa.conf), (x1, y1, x2, y2)))
         return deteccoes
 
 
@@ -69,11 +90,15 @@ _trava_carga = threading.Lock()
 
 def obter_detector(config: dict) -> Detector:
     """Devolve o detector ja carregado para esta configuracao (carrega na primeira chamada)."""
-    chave = (config["modelo"], str(config["dispositivo"]), config["imgsz"], config["confianca_minima"])
+    epi = config.get("epi") or {}
+    modelo_pessoas = epi.get("modelo_pessoas") if epi.get("ligado") else None
+    confianca = min(config["confianca_minima"], epi["confianca_epi"]) if epi.get("ligado") else config["confianca_minima"]
+    chave = (config["modelo"], str(config["dispositivo"]), config["imgsz"], confianca, modelo_pessoas,
+             epi.get("confianca_pessoa"))
     with _trava_carga:
         if chave not in _detectores:
-            _detectores[chave] = Detector(config["modelo"], str(config["dispositivo"]),
-                                          config["imgsz"], config["confianca_minima"])
+            _detectores[chave] = Detector(config["modelo"], str(config["dispositivo"]), config["imgsz"], confianca,
+                                          modelo_pessoas, epi.get("confianca_pessoa", 0.5))
         return _detectores[chave]
 
 

@@ -6,8 +6,11 @@ from datetime import datetime
 import cv2
 
 from app.visao.config import PASTA_INCIDENTES
+from app.visao.epi import NOMES_DOS_TIPOS, SEM_AMBOS
+from app.visao.eventos import NovoIncidente, emitir_novo_incidente
 from src.dao.incidente_dao import IncidenteDAO
 from src.dao.log_dao import LogDAO
+from src.models import Camera, GravidadeEnum, TipoInfracao
 from src.dao.tipo_infracao_dao import TipoInfracaoDAO
 from src.database import abrir_sessao
 
@@ -28,6 +31,27 @@ def resolver_mapa(mapa_classes: dict, sessao) -> dict:
             continue
         resolvido[str(classe)] = tipo.id_tipo_infracao
     return resolvido
+
+
+def garantir_tipos_epi(config_epi: dict, sessao) -> dict:
+    """
+    Cria (ou acerta a gravidade de) os tipos "Sem capacete", "Sem óculos" e "Sem capacete e óculos".
+    Devolve {classe de falta: id_tipo_infracao}, pronto para entrar no mapa de classes.
+    """
+    if not config_epi.get("ligado"):
+        return {}
+    tipos = {}
+    for classe, nome in NOMES_DOS_TIPOS.items():
+        gravidade = GravidadeEnum(config_epi["gravidade_ambos" if classe == SEM_AMBOS else "gravidade_um_epi"])
+        tipo = sessao.query(TipoInfracao).filter(TipoInfracao.nome == nome).first()
+        if tipo is None:
+            tipo = TipoInfracao(nome=nome, gravidade=gravidade, norma_relacionada="NR-6")
+            sessao.add(tipo)
+        elif tipo.gravidade != gravidade:
+            tipo.gravidade = gravidade
+        tipos[classe] = tipo
+    sessao.commit()
+    return {classe: tipo.id_tipo_infracao for classe, tipo in tipos.items()}
 
 
 def salvar_foto(quadro, nome_arquivo: str, qualidade: int = 85, pasta: str = PASTA_INCIDENTES) -> str:
@@ -61,6 +85,14 @@ def salvar_incidente(id_camera: int, codigo_camera: str, id_tipo: int, confianca
             detalhes=f"{codigo_camera}: {tipo.nome} (gravidade {gravidade}, confianca {confianca:.0%})",
         )
         log.info("incidente #%s: %s em %s (%.0f%%)", incidente.id_incidente, tipo.nome, codigo_camera, confianca * 100)
+        camera = sessao.get(Camera, id_camera)
+        setor = camera.setor if camera is not None else None
+        emitir_novo_incidente(NovoIncidente(
+            id_incidente=incidente.id_incidente, id_camera=id_camera, codigo_camera=codigo_camera,
+            id_setor=setor.id_setor if setor else None, nome_setor=setor.nome_setor if setor else None,
+            id_tipo=id_tipo, tipo=tipo.nome, gravidade=gravidade, confianca=float(incidente.confianca_ia),
+            data_hora=agora, foto=caminho,
+        ))
         return incidente.id_incidente
     finally:
         if propria:

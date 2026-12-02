@@ -3,6 +3,8 @@ import os
 
 import yaml
 
+from app.visao.epi import PADRAO_EPI, normalizar_gravidade
+
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ARQUIVO_CONFIG = os.path.join(RAIZ, "visao_computacional", "config_deteccao.yaml")
 PASTA_INCIDENTES = os.path.join(RAIZ, "static", "uploads", "incidentes")
@@ -17,6 +19,7 @@ PADRAO = {
     "espera_segundos": 30,
     "qualidade_jpeg": 70,
     "mapa_classes": {},
+    "epi": PADRAO_EPI,
 }
 
 
@@ -37,4 +40,17 @@ def carregar_config(caminho: str = ARQUIVO_CONFIG) -> dict:
     config["espera_segundos"] = float(config["espera_segundos"])
     config["qualidade_jpeg"] = min(100, max(1, int(config["qualidade_jpeg"])))
     config["modelo"] = caminho_do_projeto(str(config["modelo"]))
+    config["epi"] = _config_epi(config.get("epi"))
     return config
+
+
+def _config_epi(valores) -> dict:
+    epi = {**PADRAO_EPI, **(valores or {})}
+    epi["ligado"] = bool(epi["ligado"])
+    epi["modelo_pessoas"] = caminho_do_projeto(str(epi["modelo_pessoas"]))
+    for chave in ("confianca_pessoa", "confianca_epi", "altura_minima"):
+        epi[chave] = float(epi[chave])
+    epi["exigidos"] = [str(e).strip().upper() for e in (epi["exigidos"] or [])]
+    epi["gravidade_um_epi"] = normalizar_gravidade(epi["gravidade_um_epi"], "media")
+    epi["gravidade_ambos"] = normalizar_gravidade(epi["gravidade_ambos"], "grave")
+    return epi

@@ -6,19 +6,23 @@ import atexit
 import logging
 import threading
 import time
+from datetime import datetime
 
 import cv2
 
 from app.visao.config import carregar_config
-from app.visao.detector import MedidorFps, desenhar, obter_detector
+from app.visao import epi
+from app.visao.detector import CLASSE_PESSOA, MedidorFps, desenhar, obter_detector
 from app.visao.fonte import Captura, dica_de_conexao
-from app.visao.incidentes import registrar_evento, resolver_mapa, salvar_incidente
+from app.visao.incidentes import garantir_tipos_epi, registrar_evento, resolver_mapa, salvar_incidente
 
 log = logging.getLogger("atalaia.cameras")
 
 ESPERA_MINIMA = 2     # segundos ate a primeira nova tentativa de conexao
 ESPERA_MAXIMA = 30    # dobra a cada falha ate este limite
 ESPECTADOR_SEGUNDOS = 5   # so gera o JPEG do video ao vivo se alguem pediu nos ultimos 5 s
+CONTAGEM_SEGUNDOS = 1     # a conformidade conta cada pessoa no maximo uma vez por segundo
+GRAVAR_CONTAGEM_SEGUNDOS = 10   # e soma as contagens no banco a cada 10 s
 
 
 class ControleEspera:
@@ -61,8 +65,13 @@ class ServicoCamera(threading.Thread):
 
         self._parar = threading.Event()
         self._detector = None
-        self._deteccoes = []
+        self._deteccoes = []               # o que o YOLO viu: EPIs e pessoas
+        self._faltas = []                  # pessoas sem EPI (SEM_CAPACETE, SEM_OCULOS, SEM_CAPACETE_E_OCULOS)
+        self.ultima_deteccao = None        # ultima leitura de EPI da camera (dict; ver _registrar_leitura)
         self._contador = 0
+        self._contagem = [0, 0]            # [pessoas conferidas, conformes] ainda nao gravadas
+        self._ultima_contagem = 0.0
+        self._ultima_gravacao = time.monotonic()
         self._medidor = MedidorFps()
         self._condicao = threading.Condition()
         self._jpeg = None
@@ -95,6 +104,7 @@ class ServicoCamera(threading.Thread):
                 self._mudar_status("offline", f"Erro inesperado: {erro}")
             finally:
                 captura.fechar()
+                self._gravar_contagem(forcar=True)
             self._parar.wait(espera)
             espera = min(espera * 2, ESPERA_MAXIMA)
 
@@ -136,7 +146,7 @@ class ServicoCamera(threading.Thread):
         if self._detector is None and self.erro_modelo is None:
             try:
                 self._detector = self._fabrica_detector(self.config)
-                desconhecidas = set(self.mapa) - set(self._detector.nomes.values())
+                desconhecidas = set(self.mapa) - set(self._detector.nomes.values()) - set(epi.CLASSES_DE_FALTA)
                 if desconhecidas:
                     log.warning("mapa_classes cita classes que o modelo nao tem: %s", ", ".join(sorted(desconhecidas)))
             except Exception as erro:
@@ -156,6 +166,7 @@ class ServicoCamera(threading.Thread):
             except Exception as erro:
                 log.warning("camera %s: falha na deteccao: %s", self.codigo, erro)
                 self._deteccoes = []
+            self._avaliar_epi(quadro)
             alertas = self._alertas_liberados()
             if alertas:
                 anotado = self._anotar(quadro)
@@ -174,7 +185,7 @@ class ServicoCamera(threading.Thread):
     def _alertas_liberados(self) -> list:
         """Melhor deteccao de cada tipo mapeado, acima da confianca minima e fora do tempo de espera."""
         melhores = {}
-        for d in self._deteccoes:
+        for d in self._deteccoes + self._faltas:
             id_tipo = self.mapa.get(d.classe)
             if id_tipo is None or d.confianca < self.config["confianca_minima"]:
                 continue
@@ -182,13 +193,66 @@ class ServicoCamera(threading.Thread):
                 melhores[id_tipo] = d
         return [(t, d) for t, d in melhores.items() if self.espera.liberar(self.id_camera, t)]
 
+    def _avaliar_epi(self, quadro):
+        """Quem esta sem o que: atualiza as faltas, a ultima leitura da camera e a contagem de conformidade."""
+        config_epi = self.config["epi"]
+        pessoas = epi.analisar(self._deteccoes, config_epi, quadro.shape[0]) if config_epi["ligado"] else []
+        self._faltas = epi.faltas_como_deteccoes(pessoas)
+        self._registrar_leitura(pessoas, config_epi)
+        agora = time.monotonic()
+        if pessoas and agora - self._ultima_contagem >= CONTAGEM_SEGUNDOS:
+            self._ultima_contagem = agora
+            self._contagem[0] += len(pessoas)
+            self._contagem[1] += sum(1 for p in pessoas if p.conforme)
+        self._gravar_contagem()
+
+    def _registrar_leitura(self, pessoas, config_epi):
+        """Guarda a ultima deteccao: estado de cada EPI + o que o modelo viu (o painel da camera le isto)."""
+        self.ultima_deteccao = {
+            "id_camera": self.id_camera,
+            "camera": self.codigo,
+            "hora": datetime.now().isoformat(timespec="seconds"),
+            "pessoas": len(pessoas),
+            "epis": epi.estado_dos_epis(pessoas, config_epi["exigidos"] if config_epi["ligado"] else []),
+            "detalhes": [
+                {"caixa": list(p.caixa), "confianca": round(p.confianca, 2), "conforme": p.conforme,
+                 "usando": dict(p.usando), "faltando": p.faltando}
+                for p in pessoas
+            ],
+            "deteccoes": [{"classe": d.classe, "confianca": round(d.confianca, 2), "caixa": list(d.caixa)}
+                          for d in self._deteccoes],
+        }
+
+    def _gravar_contagem(self, forcar: bool = False):
+        """Soma no banco as pessoas conferidas desde a ultima vez (a cada 10 s, ou ao parar)."""
+        agora = time.monotonic()
+        if not self._contagem[0] or not (forcar or agora - self._ultima_gravacao >= GRAVAR_CONTAGEM_SEGUNDOS):
+            return
+        verificadas, conformes = self._contagem
+        self._contagem = [0, 0]
+        self._ultima_gravacao = agora
+        try:
+            from src.dao.verificacao_epi_dao import VerificacaoEpiDAO
+            from src.database import abrir_sessao
+            sessao = abrir_sessao()
+            try:
+                VerificacaoEpiDAO(sessao).somar(self.id_camera, verificadas, conformes)
+            finally:
+                sessao.close()
+        except Exception as erro:
+            self._contagem[0] += verificadas   # tenta de novo na proxima
+            self._contagem[1] += conformes
+            log.warning("camera %s: nao foi possivel gravar a conformidade: %s", self.codigo, erro)
+
     def _salvar_incidente(self, servico, id_tipo, deteccao, quadro_anotado):
         return salvar_incidente(self.id_camera, self.codigo, id_tipo, deteccao.confianca,
                                 quadro_anotado, self.config["qualidade_jpeg"])
 
     def _anotar(self, quadro):
         aviso = "SEM MODELO" if self.erro_modelo else None
-        return desenhar(quadro, self._deteccoes, set(self.mapa), self.fps or None, aviso)
+        com_falta = {d.caixa for d in self._faltas}
+        visiveis = [d for d in self._deteccoes if not (d.classe == CLASSE_PESSOA and d.caixa in com_falta)]
+        return desenhar(quadro, visiveis + self._faltas, set(self.mapa), self.fps or None, aviso)
 
     def _medir_fps(self):
         self.fps = self._medidor.marcar()
@@ -219,6 +283,7 @@ class ServicoCamera(threading.Thread):
             "fps": round(self.fps, 1),
             "mensagem": self.mensagem,
             "modelo": self.erro_modelo is None,
+            "deteccao": self.ultima_deteccao,
         }
 
 
@@ -260,7 +325,7 @@ class GerenciadorCameras:
                 c.id_camera: (c.codigo_identificador, c.url_rtsp_stream.strip(), c.fps_operacao)
                 for c in CameraDAO(sessao).listar_todas() if c.status == StatusCameraEnum.ativa
             }
-            mapa = resolver_mapa(self.config["mapa_classes"], sessao)
+            mapa = {**garantir_tipos_epi(self.config["epi"], sessao), **resolver_mapa(self.config["mapa_classes"], sessao)}
         finally:
             if propria:
                 sessao.close()
@@ -285,6 +350,11 @@ class GerenciadorCameras:
 
     def servico(self, id_camera: int) -> ServicoCamera | None:
         return self.servicos.get(id_camera)
+
+    def ultima_deteccao(self, id_camera: int) -> dict | None:
+        """Ultima leitura de EPI da camera (None se a camera nao tem servico ou ainda nao analisou nada)."""
+        servico = self.servicos.get(id_camera)
+        return servico.ultima_deteccao if servico else None
 
     def situacao(self) -> dict:
         return {str(i): s.situacao() for i, s in list(self.servicos.items())}

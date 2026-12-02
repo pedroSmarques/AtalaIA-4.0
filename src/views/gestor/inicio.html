@@ -53,8 +53,8 @@
     </div>
     <div class="card-corpo">
       <p class="card-rotulo">CONFORMIDADE</p>
-      <p class="card-valor">{{ conformidade_pct }}%</p>
-      <p class="card-desc">do turno atual</p>
+      <p class="card-valor">{% if conformidade_pct is none %}—{% else %}{{ conformidade_pct|round(1)|string|replace('.0', '') }}%{% endif %}</p>
+      <p class="card-desc">{% if conformidade_pct is none %}sem pessoas conferidas hoje{% else %}das pessoas conferidas hoje{% endif %}</p>
     </div>
   </div>
 </div>
