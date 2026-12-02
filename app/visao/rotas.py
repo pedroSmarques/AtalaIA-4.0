@@ -1,5 +1,7 @@
 """Rotas do ao vivo: video MJPEG por camera, situacao das cameras e novidades de incidentes."""
 import time
+import unicodedata
+from datetime import datetime
 
 from flask import Blueprint, Response, abort, current_app, jsonify, request, stream_with_context
 from sqlalchemy import func
@@ -68,6 +70,67 @@ def video(id_camera: int):
 def situacao():
     gerenciador = _gerenciador()
     return jsonify(gerenciador.situacao() if gerenciador else {})
+
+
+# EPIs mostrados no painel de detalhe: nome -> classes do modelo que o indicam presente / ausente
+EPIS = {
+    "Capacete": {"presente": {"CAPACETE"}, "ausente": {"SEM_CAPACETE"}},
+    "Óculos": {"presente": {"OCULOS"}, "ausente": {"SEM_OCULOS"}},
+}
+CLASSES_PESSOA = {"PESSOA", "PERSON"}
+_ultima_leitura: dict[int, dict] = {}   # id da camera -> ultima leitura online (mostrada quando cai)
+
+
+def _normalizar(classe: str) -> str:
+    sem_acento = unicodedata.normalize("NFD", str(classe)).encode("ascii", "ignore").decode()
+    return sem_acento.strip().upper().replace(" ", "_")
+
+
+def _ler_epis(deteccoes) -> list[dict]:
+    """Estado de cada EPI no quadro: detectado, ausente (so se o modelo tem classe de falta/pessoa) ou sem_pessoa."""
+    melhores: dict[str, float] = {}
+    for d in list(deteccoes):
+        classe = _normalizar(d.classe)
+        melhores[classe] = max(melhores.get(classe, 0.0), float(d.confianca))
+    ha_pessoa = any(c in melhores for c in CLASSES_PESSOA)
+    epis = []
+    for nome, classes in EPIS.items():
+        presente = max((melhores[c] for c in classes["presente"] if c in melhores), default=None)
+        ausente = max((melhores[c] for c in classes["ausente"] if c in melhores), default=None)
+        if presente is not None:
+            estado, confianca = "detectado", presente
+        elif ausente is not None or ha_pessoa:
+            estado, confianca = "ausente", ausente
+        else:
+            estado, confianca = "sem_pessoa", None
+        epis.append({"nome": nome, "estado": estado,
+                     "confianca": None if confianca is None else round(confianca * 100)})
+    return epis
+
+
+@visao_bp.route("/cameras/<int:id_camera>/detalhe")
+@perfil_requerido(*TODOS)
+def detalhe(id_camera: int):
+    """Ultima leitura de EPI da camera (so leitura): estado, FPS e o que o YOLO viu no ultimo quadro analisado."""
+    gerenciador = _gerenciador()
+    servico = gerenciador.servico(id_camera) if gerenciador else None
+    if servico is None:
+        abort(404)
+    if servico.status == "online":
+        _ultima_leitura[id_camera] = {"horario": datetime.now().isoformat(timespec="seconds"),
+                                      "epis": _ler_epis(servico._deteccoes)}
+    leitura = _ultima_leitura.get(id_camera) or {"horario": None, "epis": _ler_epis([])}
+    resposta = jsonify({
+        "camera": servico.codigo,
+        "status": servico.status,
+        "fps": round(servico.fps, 1),
+        "mensagem": servico.mensagem,
+        "modelo": servico.erro_modelo is None,
+        "horario": leitura["horario"],
+        "epis": leitura["epis"],
+    })
+    resposta.headers["Cache-Control"] = "no-store"
+    return resposta
 
 
 @visao_bp.route("/novidades")

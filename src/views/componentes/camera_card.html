@@ -1,11 +1,14 @@
 {#
   Cartão de câmera. Câmeras ativas mostram o vídeo ao vivo (MJPEG com as caixas do YOLO);
   o status online/offline e o FPS medido são atualizados por static/js/cameras.js a cada 5 s.
+  Clicar no cartão abre o painel de detalhe (static/js/camera_detalhe.js).
   Uso: {% from 'componentes/camera_card.html' import camera_card %}{{ camera_card(cam) }}
 #}
 {% macro camera_card(cam) %}
 {% set estado = cam.status.value %}
-<article class="cam-card" aria-label="Câmera {{ cam.codigo_identificador }}, {{ estado }}"{% if estado == 'ativa' %} data-camera="{{ cam.id_camera }}"{% endif %}>
+<article class="cam-card cam-clicavel" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Câmera {{ cam.codigo_identificador }}, {{ estado }}. Abrir detalhes"
+         data-codigo="{{ cam.codigo_identificador }}" data-id="{{ cam.id_camera }}" data-setor="{{ cam.setor.nome_setor }}" data-fps-config="{{ cam.fps_operacao }}" data-estado="{{ estado }}"
+         {%- if estado == 'ativa' %} data-camera="{{ cam.id_camera }}" data-detalhe="{{ url_for('visao.detalhe', id_camera=cam.id_camera) }}" data-video="{{ url_for('visao.video', id_camera=cam.id_camera) }}"{% endif %}>
   <div class="cam-feed">
     {% if estado == 'ativa' %}
     <span class="ao-vivo cam-conexao conectando" data-conexao role="status"><span class="ao-vivo-ponto" aria-hidden="true"></span><span data-conexao-texto>Conectando</span></span>

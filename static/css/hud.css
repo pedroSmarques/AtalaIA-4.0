@@ -222,6 +222,70 @@ html.modal-aberto .toast { background: var(--vidro-solido); -webkit-backdrop-fil
 .cam-conexao.conectando .ao-vivo-ponto::after, .cam-conexao.offline .ao-vivo-ponto::after { animation: none; }
 .cam-mensagem { font-size: 11px; line-height: 1.4; color: var(--vermelho, #f05252); }
 
+/* ---------- detalhe da câmera (modal no computador, tela cheia no celular) ---------- */
+.cam-clicavel { cursor: pointer; }
+.cam-clicavel:focus-visible { outline: 2px solid var(--ciano); outline-offset: 2px; }
+.modal.cam-detalhe { max-width: 1040px; }
+.cam-det-corpo { display: flex; flex-direction: column; gap: 16px; }
+.cam-det-ident {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px;
+  padding: 12px 14px; background: var(--card); border: 1px solid var(--borda); border-radius: var(--r-lg);
+}
+.cam-det-par { min-width: 0; }
+.cam-det-par dt { font-size: 10px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--suave); }
+.cam-det-par dd { margin-top: 2px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #fff; overflow-wrap: anywhere; }
+.cam-det-relogio { grid-column: 1 / -1; }
+.cam-det-status {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+  background: rgba(148, 163, 189, .1); color: var(--suave);
+}
+.cam-det-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.cam-det-status.online, .cam-det-status.ativa { background: var(--bg-verde); color: var(--verde); }
+.cam-det-status.offline { background: var(--bg-vermelho); color: var(--vermelho); }
+.cam-det-status.conectando, .cam-det-status.manutenção { background: var(--bg-amarelo); color: var(--amarelo); }
+
+.cam-det-area { display: flex; flex-direction: column; gap: 16px; }
+.cam-det-video {
+  position: relative; aspect-ratio: 16 / 9; overflow: hidden; display: grid; place-items: center;
+  background: #05080f; border: 1px solid var(--borda); border-radius: var(--r-lg);
+}
+.cam-det-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+#camDetUltima { filter: grayscale(.85) brightness(.6); }
+.cam-det-aviso {
+  position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 2; padding: 8px 12px;
+  font-size: 12px; line-height: 1.4; color: #fff; text-align: center;
+  background: rgba(5, 8, 15, .82); border: 1px solid var(--bg-vermelho); border-radius: var(--r-md);
+}
+
+.cam-det-epi { padding: 14px; background: var(--card); border: 1px solid var(--borda); border-radius: var(--r-lg); }
+.cam-det-epi-titulo { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 10px; }
+.cam-det-epi-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.cam-det-epi-item {
+  display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-md);
+  border: 1px solid var(--borda); background: var(--lateral);
+}
+.cam-det-epi-item > svg { flex: none; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cam-det-epi-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cam-det-epi-nome { font-size: 15px; color: #fff; }
+.cam-det-epi-estado { font-size: 13px; font-weight: 600; }
+.cam-det-epi-conf { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; color: #fff; }
+.cam-det-epi-item.detectado { color: var(--verde); background: var(--bg-verde); border-color: rgba(45, 212, 160, .35); }
+.cam-det-epi-item.ausente { color: var(--vermelho); background: var(--bg-vermelho); border-color: rgba(239, 68, 68, .4); }
+.cam-det-epi-item.sem_pessoa { color: var(--amarelo); background: var(--bg-amarelo); border-color: rgba(245, 179, 36, .35); }
+.cam-det-epi-item.sem_leitura { color: var(--suave); }
+.cam-det-epi-nota { margin-top: 10px; font-size: 12px; color: var(--suave); }
+
+@media (min-width: 640px) { .cam-det-ident { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) {
+  .cam-det-ident { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cam-det-relogio { grid-column: auto; }
+  .cam-det-area { flex-direction: row; align-items: flex-start; }
+  .cam-det-video { flex: 1 1 0; min-width: 0; }
+  .cam-det-epi { flex: 0 0 300px; }
+}
+@media (prefers-reduced-motion: reduce) { .cam-detalhe { transition: none !important; } }
+
 /* avatar com foto: brilho enquanto a imagem carrega */
 .av.skeleton { background: #243049; }
 
