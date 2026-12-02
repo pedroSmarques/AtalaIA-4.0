@@ -15,17 +15,17 @@ REM FLASK_DEBUG=0: o depurador do Flask nunca pode ficar exposto na internet.
 set ATALAIA_TUNEL=1
 set FLASK_DEBUG=0
 
-where cloudflared >nul 2>&1
-if errorlevel 1 if not exist "%ProgramFiles(x86)%\cloudflared\cloudflared.exe" if not exist "%ProgramFiles%\cloudflared\cloudflared.exe" (
-    echo [ERRO] O cloudflared nao esta instalado. Instale com:
-    echo        winget install --id Cloudflare.cloudflared
+where ngrok >nul 2>&1
+if errorlevel 1 (
+    echo [ERRO] O ngrok nao esta instalado. Instale com:  winget install ngrok.ngrok
+    echo        Depois rode uma vez:  ngrok config add-authtoken SEU_TOKEN
     pause
     exit /b 1
 )
 
-REM Janela do tunel: espera o sistema ligar e mostra o endereco https em destaque
+REM Janela do tunel: espera o sistema ligar e abre o ngrok no dominio fixo do .env (NGROK_DOMINIO, PORTA)
 start "ATALAIA - Tunel https" python scripts\tunel_celular.py
 
-echo Ligando o sistema. O endereco https aparece na janela "Tunel https".
+echo Ligando o sistema. O endereco fixo https aparece na janela "Tunel https".
 echo.
 call iniciar.bat

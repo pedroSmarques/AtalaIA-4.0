@@ -105,7 +105,9 @@ echo  Cameras: fonte de cada camera no cadastro; ajustes em visao_computacional\
 echo  Para encerrar: pressione Ctrl+C nesta janela.
 echo.
 
-start "" cmd /c "timeout /t 3 /nobreak >nul && start http://localhost:5000"
+set "PORTA_ATALAIA=5000"
+for /f "tokens=2 delims==" %%P in ('findstr /b /c:"PORTA=" .env') do set "PORTA_ATALAIA=%%P"
+start "" cmd /c "timeout /t 3 /nobreak >nul && start http://localhost:!PORTA_ATALAIA!"
 .venv\Scripts\python.exe run.py
 
 pause

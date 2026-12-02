@@ -7,7 +7,7 @@ from app import criar_app
 
 app = criar_app()
 
-PORTA = int(os.environ.get("ATALAIA_PORTA", "5000"))
+PORTA = int(os.environ.get("PORTA") or os.environ.get("ATALAIA_PORTA") or "5000")
 
 
 def ip_da_rede() -> str | None:

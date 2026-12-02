@@ -41,7 +41,7 @@ YOLO → salvar_incidente → app/visao/eventos.py (ponto único de "novo incide
 ## Teste no Android (Chrome)
 
 1. No PC, abra o **`iniciar-celular.bat`** (push exige https; veja [acesso-celular.md](acesso-celular.md)).
-2. No celular, abra o endereço `https://….trycloudflare.com` no **Chrome** e entre como **gestor**.
+2. No celular, abra o endereço `https://cortex-scribble-husked.ngrok-free.dev` no **Chrome** e entre como **gestor**.
 3. (Recomendado) Menu ⋮ → **Instalar app** e abra pelo ícone **Atalaia**.
 4. Toque em **Ativar** no aviso "Ativar notificações" (ou em Meu perfil → Notificações) → **Permitir**.
 5. Em **Meu perfil**, toque em **Enviar notificação de teste**. Bloqueie a tela: o aviso deve chegar em segundos.

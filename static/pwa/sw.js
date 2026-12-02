@@ -5,7 +5,7 @@
  * internet e recebe as notificacoes push. Nao guarda telas nem dados: as
  * paginas mostram informacoes de seguranca e precisam estar sempre atualizadas.
  */
-const VERSAO = 'atalaia-sw-2';
+const VERSAO = 'atalaia-sw-3';
 const ICONE = '/static/img/pwa/icone-192.png';
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -30,6 +30,8 @@ self.addEventListener('fetch', (evento) => {
   const pedido = evento.request;
   // So as telas (navegacao) ganham o aviso; imagens, scripts e video seguem direto para a rede
   if (pedido.mode !== 'navigate') return;
+  // Rede primeiro, sempre: qualquer resposta do servidor (200, 302, 404, 500, pagina do ngrok)
+  // e entregue como veio. A tela "Sem conexao" so aparece se o fetch falhar de verdade.
   evento.respondWith(
     fetch(pedido).catch(() => new Response(PAGINA_SEM_CONEXAO, {
       status: 503,

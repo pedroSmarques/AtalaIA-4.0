@@ -79,12 +79,14 @@ def cliente_tunel(app):
 def test_tunel_cookies_secure_e_redirecionamento_https(cliente_tunel, usuarios_teste):
     r = cliente_tunel.post(
         "/login", data={"email": usuarios_teste["tecnico_email"], "senha_hash": usuarios_teste["senha"]},
-        headers={"X-Forwarded-Proto": "https", "X-Forwarded-Host": "exemplo.trycloudflare.com"},
+        headers={"X-Forwarded-Proto": "https", "X-Forwarded-Host": "cortex-scribble-husked.ngrok-free.dev"},
     )
     assert r.status_code == 302
     cookies = r.headers.getlist("Set-Cookie")
     assert cookies and all("Secure" in c for c in cookies if "access_token" in c)
     assert r.headers["Location"].endswith("/tecnico/") or "/tecnico" in r.headers["Location"]
+    # Redirecionamento absoluto sai no dominio fixo, em https
+    assert not r.headers["Location"].startswith("http://")
 
 
 def test_sem_tunel_cookie_nao_e_secure(cliente, usuarios_teste):
