@@ -44,6 +44,12 @@ _ENUMS_NOVOS = [
 ]
 
 
+# Colunas que ficaram pequenas e foram alargadas: (tabela, coluna, tamanho novo, definicao SQL completa)
+_COLUNAS_ALARGADAS = [
+    ("Setor", "nome_setor", 60, "VARCHAR(60) NOT NULL"),
+]
+
+
 def garantir_colunas_novas():
     """
     Adiciona ao banco ja existente as colunas criadas depois da primeira versao.
@@ -67,6 +73,24 @@ def garantir_colunas_novas():
         with engine.begin() as conexao:
             conexao.execute(text(f"ALTER TABLE {nome_real} ADD COLUMN {coluna} {definicao}"))
     _garantir_enums_novos(engine)
+    _garantir_colunas_alargadas(engine)
+
+
+def _garantir_colunas_alargadas(engine):
+    """MySQL: alarga colunas VARCHAR que ficaram curtas (ex.: nome do setor, 50 -> 60). No SQLite o tamanho nao vale."""
+    if engine.dialect.name != "mysql":
+        return
+    from sqlalchemy import inspect, text
+    inspetor = inspect(engine)
+    for tabela, coluna, tamanho, definicao in _COLUNAS_ALARGADAS:
+        nome_real = next((t for t in inspetor.get_table_names() if t.lower() == tabela.lower()), None)
+        if nome_real is None:
+            continue
+        info = next((c for c in inspetor.get_columns(nome_real) if c["name"].lower() == coluna.lower()), None)
+        if info is None or (getattr(info["type"], "length", None) or 0) >= tamanho:
+            continue
+        with engine.begin() as conexao:
+            conexao.execute(text(f"ALTER TABLE {nome_real} MODIFY COLUMN {coluna} {definicao}"))
 
 
 def _garantir_enums_novos(engine):

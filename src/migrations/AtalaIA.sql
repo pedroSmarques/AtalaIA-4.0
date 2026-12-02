@@ -13,7 +13,7 @@ USE atalaia;
 
 CREATE TABLE setor (
     id_setor INT AUTO_INCREMENT PRIMARY KEY,
-    nome_setor VARCHAR(50) NOT NULL,
+    nome_setor VARCHAR(60) NOT NULL,
     descricao TEXT,
     nivel_risco ENUM('baixo', 'medio', 'alto', 'critico') NOT NULL
 );

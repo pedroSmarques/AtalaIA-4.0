@@ -14,7 +14,7 @@ class Setor(Base):
     __tablename__ = "Setor"
 
     id_setor = Column(Integer, primary_key=True, autoincrement=True)
-    nome_setor = Column(String(50), nullable=False)
+    nome_setor = Column(String(60), nullable=False)
     descricao = Column(Text, nullable=True)
     nivel_risco = Column(Enum(NivelRiscoEnum), nullable=False)
 

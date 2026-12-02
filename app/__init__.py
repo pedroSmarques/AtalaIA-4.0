@@ -29,6 +29,8 @@ def criar_app(config_class=Config):
     inicializar_banco(app.config["DATABASE_URL"])
     try:
         garantir_colunas_novas()   # bancos antigos ganham as colunas novas sozinhos
+        from app.setores import semear_setores_padrao
+        semear_setores_padrao()    # setores industriais comuns (nao duplica ao rodar de novo)
     except Exception:
         pass                       # banco fora do ar: o erro aparece na primeira consulta
 

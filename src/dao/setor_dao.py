@@ -6,7 +6,9 @@ class SetorDAO:
         self.db = db
 
     def listar_todos(self) -> list[Setor]:
-        return self.db.query(Setor).all()
+        """Todos os setores, em ordem alfabetica (sem diferenciar maiuscula nem acento)."""
+        from app.setores import chave_do_nome
+        return sorted(self.db.query(Setor).all(), key=lambda s: chave_do_nome(s.nome_setor))
 
     def buscar_por_id(self, id_setor: int) -> Setor | None:
         return self.db.query(Setor).filter(Setor.id_setor == id_setor).first()
