@@ -987,9 +987,29 @@ html.modal-aberto { overflow: hidden; }
   box-shadow: 0 8px 32px rgba(0,0,0,.4);
 }
 .push-banner svg { width: 20px; height: 20px; color: var(--ciano); flex-shrink: 0; }
-.push-banner p { flex: 1; font-size: 13px; color: var(--texto); }
+.push-banner-texto { flex: 1; min-width: 0; }
+.push-banner-texto strong { display: block; font-size: 13px; color: var(--texto); margin-bottom: 2px; }
+.push-banner p { font-size: 12px; color: var(--suave); }
 .push-banner .push-acoes { display: flex; gap: 8px; flex-shrink: 0; }
-.push-banner.oculto { display: none; }
+.push-banner[hidden], .push-banner [hidden], [data-push-card] [hidden] { display: none !important; }
+@media (max-width: 560px) {
+  .push-banner { flex-wrap: wrap; }
+  .push-banner .push-acoes { width: 100%; justify-content: flex-end; }
+}
+
+/* Card de notificações (Meu perfil) */
+.push-estado {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 600; color: var(--suave);
+}
+.push-estado::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.push-estado-ok { color: var(--verde, #3ccf91); }
+.push-estado-erro { color: var(--vermelho, #ff5d6c); }
+.push-estado-aviso { color: var(--amarelo, #f5b74a); }
+.push-ajuda { font-size: 13px; color: var(--suave); margin: 12px 0 0; line-height: 1.5; }
+.push-ajuda ol { margin: 6px 0 0; padding-left: 20px; }
+.push-acoes-card { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.push-acoes-card form { margin: 0; }
 
 /* =====================================================
    CARDS DE SEÇÃO

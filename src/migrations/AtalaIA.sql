@@ -119,4 +119,17 @@ CREATE TABLE IF NOT EXISTS VerificacaoEpi (
     FOREIGN KEY (fk_Camera_id_camera) REFERENCES Camera(id_camera)
 );
 
+-- Aparelhos inscritos nas notificações push (um usuário pode ter vários: celular, PC...)
+CREATE TABLE IF NOT EXISTS InscricaoPush (
+    id_inscricao INT AUTO_INCREMENT PRIMARY KEY,
+    endpoint VARCHAR(500) NOT NULL,
+    chave_p256dh VARCHAR(200) NOT NULL,
+    chave_auth VARCHAR(100) NOT NULL,
+    navegador VARCHAR(255) NULL,
+    data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP,
+    fk_Usuarios_id_usuario INT NOT NULL,
+    UNIQUE KEY uq_inscricao_endpoint (endpoint),
+    FOREIGN KEY (fk_Usuarios_id_usuario) REFERENCES Usuarios(id_usuario) ON DELETE CASCADE
+);
+
 -- FIM DO SCRIPT

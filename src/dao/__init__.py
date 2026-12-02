@@ -6,3 +6,4 @@ from .incidente_dao import IncidenteDAO
 from .notificacao_push_dao import NotificacaoPushDAO
 from .log_dao import LogDAO
 from .verificacao_epi_dao import VerificacaoEpiDAO
+from .inscricao_push_dao import InscricaoPushDAO

@@ -14,9 +14,13 @@
   <script src="{{ url_for('static', filename='js/base.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/ao_vivo.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/cameras.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/push.js') }}" defer></script>
 </head>
 {% from 'componentes/avatar.html' import avatar %}
-<body data-novidades="{{ url_for('visao.novidades') }}" data-situacao-cameras="{{ url_for('visao.situacao') }}">
+<body data-novidades="{{ url_for('visao.novidades') }}" data-situacao-cameras="{{ url_for('visao.situacao') }}"
+      data-push-chave="{{ push_chave_publica() if push_configurado() else '' }}"
+      data-push-inscrever="{{ url_for('notificacoes.inscrever') }}" data-push-cancelar="{{ url_for('notificacoes.cancelar') }}"
+      data-csrf="{{ csrf_token }}">
 {% include 'componentes/mensagens.html' %}
 <div class="layout">
 
@@ -80,14 +84,22 @@
 
 {% if tipos_relatorio(usuario_cargo) %}{% include 'componentes/relatorio_modal.html' %}{% endif %}
 
-<div id="pushBanner" class="push-banner" role="banner">
-  <svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>
-  <p>Receba alertas instantâneos de novos incidentes.</p>
+{# "Ativar notificações" para gestor e supervisor. Só aparece se o aparelho ainda não ativou
+   (static/js/push.js); a permissão é pedida apenas ao tocar no botão. #}
+{% if usuario_cargo in ('Gestor', 'Supervisor') %}
+<div id="pushBanner" class="push-banner" role="region" aria-label="Ativar notificações" data-push-banner hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>
+  <div class="push-banner-texto">
+    <strong>Ativar notificações</strong>
+    <p>Receba no celular cada nova infração de EPI, mesmo com o app fechado.</p>
+    <p data-push-ios hidden>No iPhone, primeiro toque em <b>Compartilhar</b> → <b>Adicionar à Tela de Início</b> e abra o app pelo ícone.</p>
+  </div>
   <div class="push-acoes">
-    <button id="btnPermitirPush" class="btn btn-primario btn-sm">Permitir</button>
-    <button id="btnRecusarPush" class="btn btn-secundario btn-sm">Agora não</button>
+    <button type="button" class="btn btn-primario btn-sm" data-push-ativar>Ativar</button>
+    <button type="button" class="btn btn-secundario btn-sm" data-push-fechar>Agora não</button>
   </div>
 </div>
+{% endif %}
 
 </body>
 </html>

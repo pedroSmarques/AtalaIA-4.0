@@ -34,5 +34,11 @@ class Config:
     # Limite do corpo de qualquer requisicao (a foto aceita e de ate 2 MB; o resto e margem)
     MAX_CONTENT_LENGTH = 4 * 1024 * 1024
 
+    # Notificacoes push (Web Push). As chaves ficam no .env: scripts/gerar_chaves_vapid.py
+    # Sem elas o sistema funciona normalmente, so nao envia push.
+    VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
+    VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
+    VAPID_CONTATO = os.environ.get("VAPID_CONTATO", "mailto:seguranca@atalaia.com")
+
     # Banco de dados
     DATABASE_URL = os.environ.get("DATABASE_URL", "mysql+pymysql://root:@localhost:3306/atalaia")

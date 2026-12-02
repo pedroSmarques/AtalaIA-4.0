@@ -90,5 +90,50 @@
     </form>
   </section>
 
+  {# ---------- Notificações push (static/js/push.js) ---------- #}
+  <section class="secao-card" aria-labelledby="tituloPush" data-push-card>
+    <div class="secao-card-header">
+      <div>
+        <h2 class="secao-card-titulo" id="tituloPush">Notificações</h2>
+        <p class="secao-card-sub">
+          {% if usuario_cargo == 'Tecnico' %}Aviso no celular quando uma câmera ficar offline.
+          {% else %}Aviso no celular a cada nova infração de EPI, mesmo com o app fechado.{% endif %}
+        </p>
+      </div>
+    </div>
+
+    <p><span class="push-estado" data-push-estado aria-live="polite">Verificando este aparelho…</span></p>
+
+    <div class="push-ajuda" data-push-ajuda="ios-instalar" hidden>
+      No iPhone, as notificações só funcionam com o app na Tela de Início (iOS 16.4 ou superior):
+      <ol>
+        <li>No <b>Safari</b>, toque em <b>Compartilhar</b> (quadrado com seta).</li>
+        <li>Escolha <b>Adicionar à Tela de Início</b> → <b>Adicionar</b>.</li>
+        <li>Abra o ATALAIA pelo ícone e volte a esta tela para ativar.</li>
+      </ol>
+    </div>
+    <p class="push-ajuda" data-push-ajuda="negado" hidden>
+      Você bloqueou as notificações. Para liberar: no Android, toque no cadeado ao lado do endereço → <b>Permissões</b> →
+      <b>Notificações</b>; no iPhone, <b>Ajustes</b> → <b>Notificações</b> → <b>Atalaia</b>. Depois recarregue esta página.
+    </p>
+    <p class="push-ajuda" data-push-ajuda="sem-https" hidden>
+      Notificações só funcionam com o endereço <b>https</b>. Abra o sistema pelo link do <code>iniciar-celular.bat</code>.
+    </p>
+    <p class="push-ajuda" data-push-ajuda="sem-suporte" hidden>
+      Use o Chrome (Android/PC) ou o app instalado no iPhone.
+    </p>
+
+    <div class="push-acoes-card">
+      <button type="button" class="btn btn-primario" data-push-ativar hidden>Ativar notificações</button>
+      <button type="button" class="btn btn-secundario" data-push-desativar hidden>Desativar neste aparelho</button>
+      {% if usuario_cargo == 'Gestor' %}
+      <form method="post" action="{{ url_for('notificacoes.enviar_teste') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn-secundario" data-push-teste>Enviar notificação de teste</button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+
 </div>
 {% endblock %}

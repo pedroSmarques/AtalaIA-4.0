@@ -67,6 +67,7 @@
     </div>
 
     <form action="{{ url_for('autenticacao.login') }}" method="post">
+      {% if request.values.get('proxima') %}<input type="hidden" name="proxima" value="{{ request.values.get('proxima') }}">{% endif %}
       <input type="hidden" name="cargo" id="cargoSelecionado" value="supervisor">
 
       <div class="campo">

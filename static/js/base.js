@@ -39,32 +39,7 @@ function initNotificacoes() {
   });
 }
 
-// Banner de permissão de notificações push
-function initPushBanner() {
-  const banner = document.getElementById('pushBanner');
-  if (!banner) return;
-
-  // só mostra se o navegador suporta e ainda não foi decidido
-  if (!('Notification' in window) || Notification.permission !== 'default') {
-    banner.classList.add('oculto');
-    return;
-  }
-
-  document.getElementById('btnPermitirPush')?.addEventListener('click', () => {
-    Notification.requestPermission().then(p => {
-      banner.classList.add('oculto');
-      // Back-end: após permissão concedida, o SW deve registrar e enviar o token_push ao servidor
-      if (p === 'granted') console.info('[Atalaia] Push permitido — registrar SW e enviar token_push.');
-    });
-  });
-
-  document.getElementById('btnRecusarPush')?.addEventListener('click', () => {
-    banner.classList.add('oculto');
-    sessionStorage.setItem('pushBannerRecusado', '1');
-  });
-
-  if (sessionStorage.getItem('pushBannerRecusado')) banner.classList.add('oculto');
-}
+// Banner e card de notificações push: static/js/push.js
 
 // Filtros de tabela genéricos (data-filtro / data-status)
 function initFiltros() {
@@ -651,7 +626,6 @@ initAvatares();
 initPerfil();
 initNavegacao();
 initNotificacoes();
-initPushBanner();
 initFiltros();
 initModais();
 initFormularios();

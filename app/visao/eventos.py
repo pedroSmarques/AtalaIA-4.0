@@ -59,3 +59,24 @@ def emitir_novo_incidente(incidente: NovoIncidente) -> None:
             ouvinte(incidente)
         except Exception as erro:
             log.error("ouvinte de novo incidente %s falhou: %s", getattr(ouvinte, "__name__", ouvinte), erro)
+
+
+# ---------- camera offline ----------
+# Mesmo esquema: `funcao(id_camera, codigo, quando)` e chamada quando uma camera que estava online cai.
+_ouvintes_offline: list = []
+
+
+def ao_camera_offline(funcao):
+    """Registra `funcao(id_camera, codigo, quando)` como ouvinte. Devolve a propria funcao."""
+    if funcao not in _ouvintes_offline:
+        _ouvintes_offline.append(funcao)
+    return funcao
+
+
+def emitir_camera_offline(id_camera: int, codigo: str, quando: datetime | None = None) -> None:
+    quando = quando or datetime.now()
+    for ouvinte in list(_ouvintes_offline):
+        try:
+            ouvinte(id_camera, codigo, quando)
+        except Exception as erro:
+            log.error("ouvinte de camera offline %s falhou: %s", getattr(ouvinte, "__name__", ouvinte), erro)

@@ -37,7 +37,7 @@ if not exist ".venv\Scripts\python.exe" (
 
 REM ---- 3. Instalar dependencias -----------------------------------
 echo [3/6] Verificando dependencias...
-.venv\Scripts\python.exe -c "import flask, cv2, yaml, ultralytics" >nul 2>&1
+.venv\Scripts\python.exe -c "import flask, cv2, yaml, ultralytics, pywebpush" >nul 2>&1
 
 if errorlevel 1 (
     echo       Instalando... ^(pode demorar alguns minutos na primeira vez^)
@@ -80,6 +80,8 @@ if not exist ".env" (
 ) else (
     echo [4/6] Arquivo .env encontrado.
 )
+REM Chaves das notificacoes push: geradas uma vez (o script nao mexe se ja existirem)
+.venv\Scripts\python.exe scripts\gerar_chaves_vapid.py >nul
 
 REM ---- 5. Preparar banco e usuarios -------------------------------
 echo [5/6] Preparando banco de dados e usuarios de teste...

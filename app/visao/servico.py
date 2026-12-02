@@ -14,6 +14,7 @@ from app.visao.config import carregar_config
 from app.visao import epi
 from app.visao.detector import CLASSE_PESSOA, MedidorFps, desenhar, obter_detector
 from app.visao.fonte import Captura, dica_de_conexao
+from app.visao.eventos import emitir_camera_offline
 from app.visao.incidentes import garantir_tipos_epi, registrar_evento, resolver_mapa, salvar_incidente
 
 log = logging.getLogger("atalaia.cameras")
@@ -135,6 +136,8 @@ class ServicoCamera(threading.Thread):
         if status == "offline":
             log.warning("camera %s offline: %s", self.codigo, mensagem)
             registrar_evento("CAMERA_OFFLINE", f"{self.codigo}: {mensagem}", self.id_camera)
+            if anterior == "online":   # caiu depois de funcionar (nao avisa a cada tentativa ao ligar o sistema)
+                emitir_camera_offline(self.id_camera, self.codigo)
         elif status == "online":
             log.info("camera %s online (%s)", self.codigo, self.fonte)
             if anterior == "offline":

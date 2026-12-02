@@ -1,14 +1,12 @@
 /*
  * Service worker basico do ATALAIA 4.0.
  *
- * Por enquanto so deixa o sistema instalavel e mostra um aviso quando o
- * celular fica sem internet. Nao guarda telas nem dados: as paginas mostram
- * informacoes de seguranca e precisam estar sempre atualizadas.
- *
- * (Notificacoes push serao adicionadas abaixo, nos eventos "push" e
- * "notificationclick".)
+ * Deixa o sistema instalavel, mostra um aviso quando o celular fica sem
+ * internet e recebe as notificacoes push. Nao guarda telas nem dados: as
+ * paginas mostram informacoes de seguranca e precisam estar sempre atualizadas.
  */
-const VERSAO = 'atalaia-sw-1';
+const VERSAO = 'atalaia-sw-2';
+const ICONE = '/static/img/pwa/icone-192.png';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -38,4 +36,44 @@ self.addEventListener('fetch', (evento) => {
       headers: { 'Content-Type': 'text/html; charset=utf-8' },
     }))
   );
+});
+
+// ---------- Notificacoes push ----------
+// O servidor manda {titulo, corpo, tag, url}. Sem foto e sem nome de pessoa.
+self.addEventListener('push', (evento) => {
+  let dados = {};
+  try {
+    dados = evento.data ? evento.data.json() : {};
+  } catch (erro) {
+    dados = { corpo: evento.data ? evento.data.text() : '' };
+  }
+  evento.waitUntil(self.registration.showNotification(dados.titulo || 'ATALAIA', {
+    body: dados.corpo || '',
+    icon: ICONE,
+    lang: 'pt-BR',
+    tag: dados.tag || undefined,       // mesma camera: o aviso novo substitui o anterior
+    renotify: Boolean(dados.tag),      // ...mas ainda vibra/toca de novo
+    vibrate: [200, 100, 200],
+    data: { url: dados.url || '/' },
+  }));
+});
+
+// Ao tocar: abre o detalhe do incidente. Se a sessao expirou, o servidor
+// manda para o login e volta ao incidente depois de entrar.
+self.addEventListener('notificationclick', (evento) => {
+  evento.notification.close();
+  const destino = new URL((evento.notification.data && evento.notification.data.url) || '/', self.location.origin);
+  if (destino.origin !== self.location.origin) return;   // so abre telas do proprio sistema
+
+  evento.waitUntil((async () => {
+    const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const janela of janelas) {
+      if (new URL(janela.url).origin !== destino.origin) continue;
+      try {
+        await janela.focus();
+        if ('navigate' in janela) return await janela.navigate(destino.href);
+      } catch (erro) { /* janela que o service worker nao controla: abre outra */ }
+    }
+    return self.clients.openWindow(destino.href);
+  })());
 });

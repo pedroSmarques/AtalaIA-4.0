@@ -32,6 +32,8 @@ class Usuario(Base):
     setores = relationship("Setor", secondary=setor_usuario, back_populates="usuarios")
     incidentes_atendidos = relationship("Incidente", back_populates="responsavel")
     notificacoes = relationship("NotificacaoPush", back_populates="usuario")
+    inscricoes_push = relationship("InscricaoPush", back_populates="usuario",
+                                   cascade="all, delete-orphan", passive_deletes=True)
     logs = relationship("Log", back_populates="usuario")
 
     def __repr__(self):

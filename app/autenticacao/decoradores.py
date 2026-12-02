@@ -1,11 +1,22 @@
 from functools import wraps
-from flask import redirect, url_for, abort, flash, g
+from flask import redirect, url_for, abort, flash, g, request
 from flask_jwt_extended import (
     verify_jwt_in_request, get_jwt, get_jwt_identity,
     create_access_token, set_access_cookies,
 )
 from flask_jwt_extended.exceptions import NoAuthorizationError, CSRFError
 from jwt.exceptions import ExpiredSignatureError
+
+
+def _ir_para_login():
+    """
+    Manda para o login lembrando a tela pedida (ex.: o incidente aberto por uma notificacao),
+    para voltar a ela depois de entrar. So vale para GET: um POST nao pode ser repetido assim.
+    """
+    if request.method == "GET":
+        destino = request.path + (f"?{request.query_string.decode()}" if request.query_string else "")
+        return redirect(url_for("autenticacao.login", proxima=destino))
+    return redirect(url_for("autenticacao.login"))
 
 
 def perfil_requerido(*perfis):
@@ -39,12 +50,12 @@ def perfil_requerido(*perfis):
                     claims = refresh_claims
                 except Exception:
                     flash("Sua sessao expirou. Faca login novamente.", "aviso")
-                    return redirect(url_for("autenticacao.login"))
+                    return _ir_para_login()
             except CSRFError:
                 # Token CSRF ausente ou invalido: recusa o POST (nao e falta de login)
                 abort(403)
             except Exception:
-                return redirect(url_for("autenticacao.login"))
+                return _ir_para_login()
 
             if claims is None or claims.get("cargo") not in perfis:
                 abort(403)

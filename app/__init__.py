@@ -44,6 +44,7 @@ def criar_app(config_class=Config):
     from app.relatorios.rotas import relatorios_bp
     from app.visao.rotas import visao_bp
     from app.pwa import pwa_bp
+    from app.notificacoes.rotas import notificacoes_bp
 
     app.register_blueprint(autenticacao_bp)
     app.register_blueprint(gestor_bp)
@@ -53,6 +54,14 @@ def criar_app(config_class=Config):
     app.register_blueprint(relatorios_bp)
     app.register_blueprint(visao_bp)
     app.register_blueprint(pwa_bp)
+    app.register_blueprint(notificacoes_bp)
+
+    # Notificacoes push: chaves VAPID e envio ao surgir incidente / camera offline
+    from app.notificacoes import registrar_notificacoes
+    from app.notificacoes import push
+    registrar_notificacoes(app)
+    app.jinja_env.globals["push_configurado"] = push.configurado
+    app.jinja_env.globals["push_chave_publica"] = push.chave_publica
 
     # Filtros de template para avatares
     from app.contexto import iniciais_do_nome, url_da_foto, rotulo_do_cargo
@@ -92,7 +101,7 @@ def criar_app(config_class=Config):
             set_access_cookies(resposta, novo)
         # Telas autenticadas nunca ficam em cache: o botao "voltar" depois do logout
         # nao pode reabrir o painel a partir do cache do navegador.
-        if request.blueprint in ("gestor", "supervisor", "tecnico", "autenticacao", "perfil", "relatorios", "visao"):
+        if request.blueprint in ("gestor", "supervisor", "tecnico", "autenticacao", "perfil", "relatorios", "visao", "notificacoes"):
             resposta.headers["Cache-Control"] = "no-store, max-age=0"
             resposta.headers["Pragma"] = "no-cache"
         return resposta

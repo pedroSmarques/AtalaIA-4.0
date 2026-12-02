@@ -21,6 +21,9 @@ class ConfigTeste(Config):
     # Desativa CSRF nos testes para simplificar (testamos CSRF separado)
     JWT_COOKIE_CSRF_PROTECT = False
     WTF_CSRF_ENABLED = False
+    # Push desligado por padrao: nenhum teste manda nada pela rede (tests/test_notificacoes_push.py liga com chaves falsas)
+    VAPID_PUBLIC_KEY = ""
+    VAPID_PRIVATE_KEY = ""
 
 
 @pytest.fixture(scope="session")

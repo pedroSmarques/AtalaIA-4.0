@@ -23,14 +23,26 @@ _DESTINO_POR_CARGO = {
 }
 
 
+def proxima_segura(valor: str | None) -> str | None:
+    """
+    Tela para onde voltar depois do login (ex.: incidente aberto pela notificacao).
+    So aceita caminho interno ("/gestor/alertas/5"): nada de outro site ("//x.com", "https://...").
+    """
+    if not valor or not valor.startswith("/") or valor.startswith("//") or "\\" in valor:
+        return None
+    return valor
+
+
 @autenticacao_bp.route("/login", methods=["GET", "POST"])
 def login():
-    # Se ja tem token valido, redireciona direto para o dashboard
+    proxima = proxima_segura(request.values.get("proxima"))
+
+    # Se ja tem token valido, redireciona direto para o dashboard (ou para a tela pedida)
     try:
         verify_jwt_in_request(locations=["cookies"], optional=True)
         claims = get_jwt()
         if claims and claims.get("cargo") in _DESTINO_POR_CARGO:
-            return redirect(url_for(_DESTINO_POR_CARGO[claims["cargo"]]))
+            return redirect(proxima or url_for(_DESTINO_POR_CARGO[claims["cargo"]]))
     except Exception:
         pass
 
@@ -59,7 +71,7 @@ def login():
         token_renovacao = create_refresh_token(identity=identidade, additional_claims=claims_extras)
 
         destino = _DESTINO_POR_CARGO.get(usuario.cargo.value, "autenticacao.login")
-        resposta = make_response(redirect(url_for(destino)))
+        resposta = make_response(redirect(proxima or url_for(destino)))
         set_access_cookies(resposta, token_acesso)
         set_refresh_cookies(resposta, token_renovacao)
 

@@ -30,6 +30,9 @@ def notificar(incidente):   # NovoIncidente
 `foto` (caminho relativo a `static/`).
 Roda na thread da câmera: seja rápido (para algo lento, abra uma thread). Erro no ouvinte vai para o log e não para a detecção.
 
+Ouvinte já ligado: `app/notificacoes/push.py` (push para gestores e supervisores, ver [notificacoes-web-push.md](notificacoes-web-push.md)).
+Também há `ao_camera_offline(funcao(id_camera, codigo, quando))`, chamado quando uma câmera online cai.
+
 ## Última detecção por câmera
 
 `GerenciadorCameras.ultima_deteccao(id_camera)` / `ServicoCamera.ultima_deteccao` (também em `situacao()["deteccao"]`,

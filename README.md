@@ -25,6 +25,7 @@ O ATALAIA monitora câmeras de segurança em tempo real, detecta automaticamente
   - > **Envio por e-mail é SIMULADO.** O sistema valida o destinatário, gera o relatório, mostra "Enviando..." e a confirmação, e registra a ação nos logs, mas **não envia e-mail de verdade**. O envio real (SMTP ou serviço de e-mail) é a próxima etapa; o ponto de troca está marcado em `app/relatorios/rotas.py`.
 - **Cadastros**: usuários (criar, editar, bloquear/desbloquear), setores e câmeras (criar, editar). Toda ação fica registrada em **Logs do sistema**.
 - **Câmeras ao vivo com IA**: cada câmera ativa roda em segundo plano com o YOLO; a Central de Câmeras mostra o vídeo com as caixas, status online/offline e FPS. Incidentes detectados são gravados com foto e aparecem sozinhos no dashboard e nos alertas (toast). Veja a seção [Câmera](#câmera).
+- **Notificações push no celular**: gestores e supervisores recebem cada nova infração de EPI (setor, EPI ausente, câmera, gravidade e hora; sem foto nem nome) e técnicos recebem câmera offline. Tocar abre o incidente. Ative em **Meu perfil → Notificações**; o gestor tem o botão **Enviar notificação de teste**. Veja [docs/notificacoes-web-push.md](docs/notificacoes-web-push.md).
 - **Visual HUD**: transições entre telas (View Transitions), vidro em cabeçalho/menus/modais/avisos, brilho de borda nos cards, avisos (toasts) com barra de tempo. Respeita `prefers-reduced-motion`, `prefers-reduced-transparency` e `prefers-contrast`.
 
 ---
@@ -52,6 +53,7 @@ Atalaia 4.0/
 │   ├── perfil/             # Meu perfil: nome, foto (Pillow) e senha
 │   ├── relatorios/         # Relatórios em PDF (fpdf2) e envio simulado
 │   ├── visao/              # Câmeras: fonte, YOLO, serviço em segundo plano, rota do vídeo
+│   ├── notificacoes/       # Web Push: inscrição dos aparelhos e envio (pywebpush)
 │   └── rotas/              # Blueprints: gestor, supervisor, tecnico
 ├── src/
 │   ├── database.py         # Engine e sessão SQLAlchemy
@@ -61,12 +63,13 @@ Atalaia 4.0/
 │   └── views/              # HTML Jinja2 (login, gestor, supervisor, tecnico, perfil, componentes)
 ├── static/                 # Arquivos servidos pelo Flask
 │   ├── css/                # base.css (identidade), hud.css (visual HUD), toast.css, login.css
-│   ├── js/                 # base.js, toast.js, ao_vivo.js (alertas a cada 5 s), cameras.js
+│   ├── js/                 # base.js, toast.js, ao_vivo.js (alertas a cada 5 s), cameras.js, push.js
+│   ├── pwa/                # sw.js (service worker: app instalável e notificações push)
 │   ├── img/                # logo e imagens
 │   └── uploads/            # avatares/ e incidentes/ (criadas sozinhas, ignoradas pelo git)
 ├── visao_computacional/    # Modelo treinado, config_deteccao.yaml, testar_camera.py, treinar.py
 ├── tests/                  # Testes automatizados (pytest)
-├── docs/                   # Documentação do projeto
+├── docs/                   # Documentação do projeto (veja "Documentação" abaixo)
 ├── criar_usuarios_teste.py # Script para criar contas iniciais
 ├── run.py                  # Inicia o servidor
 ├── requirements.txt
@@ -212,5 +215,15 @@ Acesse: **http://localhost:5000**
 | `DATABASE_URL` | URL de conexão com o banco | `mysql+pymysql://root:@localhost/atalaia` |
 | `FLASK_ENV` | Ambiente (`development` ou `production`) | `development` |
 | `FLASK_DEBUG` | Modo debug (`1` = ativo) | `1` |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Chaves das notificações push (geradas pelo `iniciar.bat`) | `scripts/gerar_chaves_vapid.py` |
+| `VAPID_CONTATO` | Contato enviado aos serviços de push | `mailto:seguranca@atalaia.com` |
 
 Em produção, defina `FLASK_ENV=production` para ativar os cookies Secure (HTTPS obrigatório).
+
+---
+
+## Documentação
+
+- [Detecção de EPI](docs/deteccao.md): fluxo câmera → YOLO → incidente, regra de EPI e ponto único de "novo incidente".
+- [Acesso pelo celular](docs/acesso-celular.md): mesma rede Wi-Fi, túnel https e instalação como app no Android e no iPhone.
+- [Notificações Web Push](docs/notificacoes-web-push.md): o que é enviado, para quem, e o passo a passo do teste no Android e no iPhone.
