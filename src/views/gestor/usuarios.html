@@ -74,7 +74,7 @@
       </div>
       <div class="item-card-linha">
         <span class="item-card-rotulo">CARGO</span>
-        <span class="item-card-cargo">{{ u.cargo.value }}</span>
+        <span class="item-card-cargo">{{ u.cargo | rotulo_cargo }}</span>
       </div>
       <div class="item-card-acoes">
         <button type="button" class="btn btn-secundario" aria-label="Editar {{ u.nome }}"
@@ -104,7 +104,7 @@
           <span style="font-weight:600;color:#fff;font-size:14px;overflow-wrap:anywhere">{{ u.nome }}</span>
         </span>
         <span style="font-size:13px;color:var(--suave);overflow-wrap:anywhere">{{ u.email }}</span>
-        <span style="font-size:13px;color:var(--ciano)">{{ u.cargo.value }}</span>
+        <span style="font-size:13px;color:var(--ciano)">{{ u.cargo | rotulo_cargo }}</span>
         <span><b class="status {{ u.status_conta.value }}">{{ u.status_conta.value | upper }}</b></span>
         <span style="display:flex;gap:8px">
           <button type="button" class="seta" title="Editar" aria-label="Editar {{ u.nome }}"

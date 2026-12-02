@@ -12,7 +12,11 @@ class Config:
     # JWT
     JWT_SECRET_KEY = os.environ["JWT_SECRET_KEY"]
     JWT_TOKEN_LOCATION = ["cookies"]
-    JWT_COOKIE_SECURE = os.environ.get("FLASK_ENV") == "production"
+    # Acesso pelo celular via tunel https (iniciar-celular.bat): o bat liga ATALAIA_TUNEL=1.
+    # Atras do tunel o navegador fala https, entao os cookies passam a ser "Secure".
+    ATRAS_DE_TUNEL = os.environ.get("ATALAIA_TUNEL") == "1"
+    JWT_COOKIE_SECURE = ATRAS_DE_TUNEL or os.environ.get("FLASK_ENV") == "production"
+    PREFERRED_URL_SCHEME = "https" if ATRAS_DE_TUNEL else "http"
     JWT_COOKIE_SAMESITE = "Lax"
     JWT_COOKIE_HTTPONLY = True
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=15)

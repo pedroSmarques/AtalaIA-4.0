@@ -17,6 +17,14 @@ def criar_app(config_class=Config):
     )
     app.config.from_object(config_class)
 
+    # Atras do tunel https o Flask so enxerga http local. O ProxyFix le os cabecalhos
+    # X-Forwarded-* do tunel para saber o endereco e o protocolo reais (cookies Secure,
+    # redirecionamentos e links ficam em https). So liga com o tunel: sem proxy confiavel
+    # esses cabecalhos poderiam ser forjados.
+    if app.config.get("ATRAS_DE_TUNEL"):
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
     # Inicializa o banco de dados
     inicializar_banco(app.config["DATABASE_URL"])
     try:
@@ -35,6 +43,7 @@ def criar_app(config_class=Config):
     from app.perfil.rotas import perfil_bp
     from app.relatorios.rotas import relatorios_bp
     from app.visao.rotas import visao_bp
+    from app.pwa import pwa_bp
 
     app.register_blueprint(autenticacao_bp)
     app.register_blueprint(gestor_bp)
@@ -43,11 +52,13 @@ def criar_app(config_class=Config):
     app.register_blueprint(perfil_bp)
     app.register_blueprint(relatorios_bp)
     app.register_blueprint(visao_bp)
+    app.register_blueprint(pwa_bp)
 
     # Filtros de template para avatares
-    from app.contexto import iniciais_do_nome, url_da_foto
+    from app.contexto import iniciais_do_nome, url_da_foto, rotulo_do_cargo
     app.jinja_env.filters["iniciais"] = iniciais_do_nome
     app.jinja_env.filters["url_foto"] = url_da_foto
+    app.jinja_env.filters["rotulo_cargo"] = rotulo_do_cargo
 
     # Modal de relatorio: quais tipos o cargo pode gerar e o periodo inicial dos campos
     from app.relatorios.servico import tipos_do_perfil, periodo_padrao

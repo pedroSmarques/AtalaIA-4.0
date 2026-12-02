@@ -98,7 +98,7 @@ if errorlevel 1 (
 REM ---- 6. Iniciar servidor ----------------------------------------
 echo [6/6] Iniciando servidor e os servicos das cameras ativas...
 echo.
-echo  Acesse: http://localhost:5000
+echo  O endereco do celular (mesma rede) aparece logo abaixo.
 echo  Cameras: fonte de cada camera no cadastro; ajustes em visao_computacional\config_deteccao.yaml
 echo  Para encerrar: pressione Ctrl+C nesta janela.
 echo.

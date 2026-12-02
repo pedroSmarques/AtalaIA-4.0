@@ -1,0 +1,8 @@
+{# Tags de app instalavel (Android e iPhone). Usado no <head> do layout-base e do login. #}
+<link rel="manifest" href="{{ url_for('pwa.manifesto') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='img/pwa/apple-touch-icon.png') }}">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Atalaia">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script src="{{ url_for('static', filename='js/pwa.js') }}" defer></script>

@@ -14,6 +14,16 @@ def iniciais_do_nome(nome: str) -> str:
     return "".join(p[0].upper() for p in partes) or "??"
 
 
+# O valor guardado no banco continua "Tecnico"; so o texto mostrado na tela muda.
+_ROTULOS_DE_CARGO = {"Tecnico": "Técnico de TI"}
+
+
+def rotulo_do_cargo(cargo) -> str:
+    """'Tecnico' -> 'Técnico de TI' (texto da tela). Outros cargos ficam como estao."""
+    valor = getattr(cargo, "value", cargo) or ""
+    return _ROTULOS_DE_CARGO.get(valor, valor)
+
+
 def url_da_foto(arquivo: str | None) -> str | None:
     """Nome do arquivo guardado no banco -> URL publica (ou None se nao houver foto)."""
     if not arquivo:
