@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, abort, request, redirect, url_for,
 from app.autenticacao.decoradores import perfil_requerido
 from app.auditoria import registrar_acao
 from app.contexto import contexto_usuario as _contexto_usuario
+from app.setores import ler_setor_do_form, nome_livre, validar_nome
 from app.validacao import limpar_texto
 from src.database import abrir_sessao
 from app.visao.fonte import fonte_valida
@@ -11,7 +12,7 @@ from src.dao.log_dao import LogDAO
 from src.dao.setor_dao import SetorDAO
 from src.dao.verificacao_epi_dao import VerificacaoEpiDAO
 from src.models import (
-    NivelRiscoEnum, StatusAtendimentoEnum, StatusCameraEnum,
+    CargoEnum, NivelRiscoEnum, StatusAtendimentoEnum, StatusCameraEnum,
 )
 from datetime import date
 
@@ -163,11 +164,11 @@ def _valor_enum(enum_cls, texto: str):
 # ---------- Setores ----------
 
 def _ler_setor():
-    nome = limpar_texto(request.form.get("nome_setor"))
+    nome, erro_nome = validar_nome(request.form.get("nome_setor"))
     descricao = (request.form.get("descricao") or "").strip() or None
     nivel = _valor_enum(NivelRiscoEnum, request.form.get("nivel_risco", ""))
-    if not nome or len(nome) > 50:
-        return None, "Informe o nome do setor (até 50 caracteres)."
+    if erro_nome:
+        return None, erro_nome
     if nivel is None:
         return None, "Escolha o nível de risco."
     if descricao and len(descricao) > 1000:
@@ -184,6 +185,9 @@ def criar_setor():
     nome, nivel, descricao = dados
     sessao = abrir_sessao()
     try:
+        _, erro = nome_livre(sessao, nome)   # nao repete outro setor (ignora acento e maiuscula)
+        if erro:
+            return _erro(erro, "gestor.setores")
         novo = SetorDAO(sessao).criar(nome, nivel, descricao)
         id_novo = novo.id_setor
     finally:
@@ -202,6 +206,11 @@ def editar_setor(id_setor: int):
     nome, nivel, descricao = dados
     sessao = abrir_sessao()
     try:
+        if SetorDAO(sessao).buscar_por_id(id_setor) is None:
+            abort(404)
+        _, erro = nome_livre(sessao, nome, ignorar_id=id_setor)
+        if erro:
+            return _erro(erro, "gestor.setores")
         if not SetorDAO(sessao).atualizar(id_setor, nome, nivel, descricao):
             abort(404)
     finally:
@@ -215,8 +224,9 @@ def editar_setor(id_setor: int):
 
 def ler_dados_da_camera(form, completo: bool = True):
     """
-    Valida os campos de camera. completo=True inclui codigo e setor (gestor);
-    completo=False so URL, FPS e status (tecnico). Devolve (dict, erro).
+    Valida os campos de camera. completo=True inclui o codigo (gestor; o setor e lido a parte,
+    em app/setores.py, porque pode criar um setor novo); completo=False so URL, FPS e status
+    (tecnico). Devolve (dict, erro).
     """
     url = (form.get("url_rtsp_stream") or "").strip()
     status = _valor_enum(StatusCameraEnum, form.get("status", ""))
@@ -236,12 +246,7 @@ def ler_dados_da_camera(form, completo: bool = True):
         codigo = limpar_texto(form.get("codigo_identificador"))
         if not codigo or len(codigo) > 50:
             return None, "Informe o código da câmera (até 50 caracteres)."
-        try:
-            id_setor = int(form.get("setor", ""))
-        except ValueError:
-            return None, "Escolha o setor da câmera."
         dados["codigo_identificador"] = codigo
-        dados["fk_Setor_id_setor"] = id_setor
     return dados, None
 
 
@@ -253,8 +258,10 @@ def criar_camera():
         return _erro(erro, "gestor.cameras")
     sessao = abrir_sessao()
     try:
-        if not SetorDAO(sessao).buscar_por_id(dados["fk_Setor_id_setor"]):
-            return _erro("O setor escolhido não existe.", "gestor.cameras")
+        # setor existente ou "Outro (digitar)": o novo so grava junto com a camera (o erro desfaz)
+        dados["fk_Setor_id_setor"], erro, _ = ler_setor_do_form(sessao, request.form, CargoEnum.Gestor)
+        if erro:
+            return _erro(erro, "gestor.cameras")
         if CameraDAO(sessao).buscar_por_codigo(dados["codigo_identificador"]):
             return _erro("Já existe uma câmera com este código.", "gestor.cameras")
         nova = CameraDAO(sessao).criar(
@@ -280,8 +287,9 @@ def editar_camera(id_camera: int):
         dao = CameraDAO(sessao)
         if not dao.buscar_por_id(id_camera):
             abort(404)
-        if not SetorDAO(sessao).buscar_por_id(dados["fk_Setor_id_setor"]):
-            return _erro("O setor escolhido não existe.", "gestor.cameras")
+        dados["fk_Setor_id_setor"], erro, _ = ler_setor_do_form(sessao, request.form, CargoEnum.Gestor)
+        if erro:
+            return _erro(erro, "gestor.cameras")
         outra = dao.buscar_por_codigo(dados["codigo_identificador"])
         if outra and outra.id_camera != id_camera:
             return _erro("Já existe uma câmera com este código.", "gestor.cameras")

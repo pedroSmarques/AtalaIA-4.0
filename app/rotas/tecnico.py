@@ -19,6 +19,7 @@ from app.manutencao.pdf import gerar_pdf_comunicado
 from app.manutencao.servico import avisar_problema
 from app.rotas.gestor import ler_dados_da_camera
 from app.seguranca.eventos import TIPOS as TIPOS_DE_EVENTO
+from app.setores import ler_setores_do_form
 from app.validacao import cpf_valido_formato, email_valido, erro_de_senha, limpar_texto
 from src.dao.camera_dao import CameraDAO
 from src.dao.configuracao_dao import ConfiguracaoDAO
@@ -102,16 +103,6 @@ def _cargo_gerenciado(texto: str):
     return cargo if cargo in CARGOS_GERENCIADOS else None
 
 
-def _ids_setores_do_form() -> list[int]:
-    ids = []
-    for valor in request.form.getlist("setores"):
-        try:
-            ids.append(int(valor))
-        except ValueError:
-            continue
-    return ids
-
-
 def _conta_gerenciada(dao: UsuarioDAO, id_usuario: int):
     """A conta alvo existe e e de gestor/supervisor (o tecnico nao mexe em conta de tecnico)."""
     usuario = dao.buscar_por_id(id_usuario)
@@ -169,11 +160,14 @@ def criar_usuario():
             return _erro("Já existe um usuário com este e-mail.", "tecnico.usuarios")
         if dao.buscar_por_cpf(cpf):
             return _erro("Já existe um usuário com este CPF.", "tecnico.usuarios")
+        ids_setores, erro_setor, _ = ler_setores_do_form(sessao, request.form, CargoEnum.Tecnico)
+        if erro_setor:
+            return _erro(erro_setor, "tecnico.usuarios")
         senha_hash = bcrypt.hashpw(senha.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
         novo = dao.criar(cpf, nome, email, senha_hash, cargo, StatusContaEnum.ativo)
         id_novo = novo.id_usuario
         dao.definir_troca_obrigatoria(id_novo, True)   # senha provisoria: troca no primeiro acesso
-        dao.definir_setores(id_novo, _ids_setores_do_form())
+        dao.definir_setores(id_novo, ids_setores)
     finally:
         sessao.close()
     registrar_acao("USUARIO_CRIADO", f"{email} ({cargo.value}), senha provisoria", tabela="Usuarios", id_registro=id_novo)
@@ -201,9 +195,12 @@ def editar_usuario(id_usuario: int):
         outro = dao.buscar_por_email(email)
         if outro and outro.id_usuario != id_usuario:
             return _erro("Já existe um usuário com este e-mail.", "tecnico.usuarios")
+        ids_setores, erro_setor, _ = ler_setores_do_form(sessao, request.form, CargoEnum.Tecnico)
+        if erro_setor:
+            return _erro(erro_setor, "tecnico.usuarios")
         # o status nao muda aqui: desativar/reativar tem tela propria (motivo + quem pediu)
         dao.atualizar(id_usuario, nome, email, cargo, atual.status_conta)
-        dao.definir_setores(id_usuario, _ids_setores_do_form())
+        dao.definir_setores(id_usuario, ids_setores)
     finally:
         sessao.close()
     registrar_acao("USUARIO_EDITADO", f"{email} ({cargo.value})", tabela="Usuarios", id_registro=id_usuario)

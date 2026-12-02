@@ -79,7 +79,7 @@ def test_gestor_cria_e_edita_setor(app, usuarios_teste):
 
 @pytest.mark.parametrize("dados", [
     {"nome_setor": "", "nivel_risco": "baixo"},
-    {"nome_setor": "x" * 51, "nivel_risco": "baixo"},
+    {"nome_setor": "x" * 61, "nivel_risco": "baixo"},
     {"nome_setor": "Ok", "nivel_risco": "extremo"},
 ])
 def test_setor_invalido_e_recusado(app, usuarios_teste, dados):
