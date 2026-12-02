@@ -84,7 +84,7 @@ def main():
         print("       No XAMPP, confira se o MySQL esta ligado (Start).")
         sys.exit(1)
 
-    print("=== Novo usuario Tecnico de TI — ATALAIA 4.0 ===\n")
+    print("=== Novo usuario Tecnico de TI - ATALAIA 4.0 ===\n")
     nome = perguntar("Nome completo", args.nome, lambda t: 2 <= len(t) <= 100, "Informe um nome de 2 a 100 caracteres.")
     email = perguntar("E-mail", args.email, email_valido, "E-mail invalido.").lower()
     cpf = perguntar("CPF (000.000.000-00)", args.cpf, cpf_valido_formato, "Use o formato 000.000.000-00.")
@@ -113,7 +113,7 @@ def main():
 
     print()
     print("=" * 62)
-    print(f"   Usuario criado: {nome} <{email}> — Tecnico de TI")
+    print(f"   Usuario criado: {nome} <{email}> - Tecnico de TI")
     if gerada:
         print()
         print(f"   >>>  SENHA GERADA:  {senha}  <<<")
