@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from 'componentes/formulario.html' import modal, campo, campo_select, campo_senha with context %}
+{% from 'componentes/formulario.html' import modal, campo, campo_select, campo_senha, campo_setores with context %}
 {% from 'componentes/avatar.html' import avatar %}
 {% block titulo %}Usuários{% endblock %}
 
@@ -10,17 +10,7 @@
 {%- endmacro %}
 
 {% macro setores_opcoes(prefixo) %}
-  {% if setores %}
-  <fieldset class="form-secao">
-    <legend class="form-secao-titulo">Setores que acompanha</legend>
-    <p class="campo-dica" style="margin:0 0 10px">Recebe os avisos de câmera destes setores. Nenhum marcado = todos os setores.</p>
-    <div class="setores-opcoes">
-      {% for s in setores %}
-      <label class="opcao"><input type="checkbox" name="setores" value="{{ s.id_setor }}" id="{{ prefixo }}Setor{{ s.id_setor }}"><span class="opcao-cartao">{{ s.nome_setor }}</span></label>
-      {% endfor %}
-    </div>
-  </fieldset>
-  {% endif %}
+  {{ campo_setores(prefixo, dica='Recebe os avisos de câmera destes setores. Nenhum marcado = todos os setores.') }}
 {% endmacro %}
 
 {# Botões de cada conta: editar + desativar/reativar (ambos pedem motivo e quem solicitou) #}

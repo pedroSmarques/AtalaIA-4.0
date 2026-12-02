@@ -72,7 +72,7 @@
   <fieldset class="form-secao">
     <legend class="form-secao-titulo">Identificação</legend>
     <div class="form-grid">
-      {{ campo('setNome', 'nome_setor', 'Nome do setor', obrigatorio=True, largo=True, maxlength=50, placeholder='Ex.: Soldagem') }}
+      {{ campo('setNome', 'nome_setor', 'Nome do setor', obrigatorio=True, largo=True, minlength=2, maxlength=60, placeholder='Ex.: Soldagem') }}
       {{ campo_texto_longo('setDescricao', 'descricao', 'Descrição', dica='Opcional. Ajuda a equipe a reconhecer a área.') }}
     </div>
   </fieldset>
@@ -92,7 +92,7 @@
   <fieldset class="form-secao">
     <legend class="form-secao-titulo">Identificação</legend>
     <div class="form-grid">
-      {{ campo('editSetNome', 'nome_setor', 'Nome do setor', obrigatorio=True, largo=True, maxlength=50, placeholder='Ex.: Soldagem') }}
+      {{ campo('editSetNome', 'nome_setor', 'Nome do setor', obrigatorio=True, largo=True, minlength=2, maxlength=60, placeholder='Ex.: Soldagem') }}
       {{ campo_texto_longo('editSetDescricao', 'descricao', 'Descrição', dica='Opcional. Ajuda a equipe a reconhecer a área.') }}
     </div>
   </fieldset>

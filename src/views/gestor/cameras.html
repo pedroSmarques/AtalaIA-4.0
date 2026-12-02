@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% from 'componentes/camera_card.html' import camera_card %}
-{% from 'componentes/formulario.html' import modal, campo, campo_select with context %}
+{% from 'componentes/formulario.html' import modal, campo, campo_select, campo_setor with context %}
 {% block titulo %}Câmeras{% endblock %}
 
 {% block conteudo %}
@@ -66,8 +66,6 @@
   </div>
 </div>
 
-{% set opcoes_setor = [] %}
-{% for st in setores %}{% set _ = opcoes_setor.append((st.id_setor | string, st.nome_setor)) %}{% endfor %}
 {% set opcoes_status = [('ativa', 'Ativa'), ('inativa', 'Inativa'), ('manutenção', 'Manutenção')] %}
 
 {% call modal('modalCamera', 'Nova câmera', sub='Cadastre uma câmera e vincule ao setor.', acao=url_for('gestor.criar_camera'),
@@ -76,7 +74,7 @@
     <legend class="form-secao-titulo">Identificação</legend>
     <div class="form-grid">
       {{ campo('camCodigo', 'codigo_identificador', 'Código identificador', obrigatorio=True, maxlength=50, placeholder='CAM-01') }}
-      {{ campo_select('camSetor', 'setor', 'Setor', opcoes_setor, obrigatorio=True) }}
+      {{ campo_setor('camSetor') }}
     </div>
   </fieldset>
   <fieldset class="form-secao">
@@ -95,7 +93,7 @@
     <legend class="form-secao-titulo">Identificação</legend>
     <div class="form-grid">
       {{ campo('editCamCodigo', 'codigo_identificador', 'Código identificador', obrigatorio=True, maxlength=50) }}
-      {{ campo_select('editCamSetor', 'setor', 'Setor', opcoes_setor, obrigatorio=True) }}
+      {{ campo_setor('editCamSetor') }}
     </div>
   </fieldset>
   <fieldset class="form-secao">

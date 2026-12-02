@@ -66,6 +66,63 @@
 </div>
 {% endmacro %}
 
+{# Setor: select com os setores do banco (variável `setores`, em ordem alfabética).
+   Gestor e técnico ganham a última opção "Outro (digitar)": o texto vai em <nome>_novo e o
+   setor é criado ao salvar. Supervisor só escolhe entre os existentes (o back-end também recusa).
+   Opcional (obrigatorio=False) ou obrigatório, a primeira opção é "Selecione o setor". #}
+{% macro campo_setor(id, nome='setor', rotulo='Setor', obrigatorio=True, largo=False, valor='', erro='') %}
+{% set pode_criar = usuario_cargo in ['Gestor', 'Tecnico'] %}
+<div class="campo campo-setor{{ ' campo-full' if largo }}{{ ' campo-erro' if erro }}" data-campo-setor
+     data-setores-existentes="{{ (setores or []) | map(attribute='nome_setor') | list | tojson | forceescape }}">
+  <label for="{{ id }}"{% if obrigatorio %} class="req"{% endif %}>{{ rotulo }}</label>
+  <select id="{{ id }}" name="{{ nome }}" data-setor-select{% if obrigatorio %} required{% endif %}
+          data-msg-obrigatorio="Selecione o setor."
+          {% if erro %}aria-invalid="true" aria-describedby="{{ id }}Erro"{% endif %}>
+    <option value="">Selecione o setor</option>
+    {% for s in setores or [] %}<option value="{{ s.id_setor }}"{% if valor | string == s.id_setor | string %} selected{% endif %}>{{ s.nome_setor }}</option>{% endfor %}
+    {% if pode_criar %}<option value="__outro__">Outro (digitar)</option>{% endif %}
+  </select>
+  {% if pode_criar %}
+  <div class="setor-novo" data-setor-novo hidden>
+    <label for="{{ id }}Novo" class="setor-novo-rotulo">Nome do novo setor</label>
+    <input type="text" id="{{ id }}Novo" name="{{ nome }}_novo" minlength="2" maxlength="60" autocomplete="off" disabled
+           placeholder="Ex.: Corte a laser" aria-describedby="{{ id }}NovoDica"
+           data-msg-obrigatorio="Digite o nome do novo setor.">
+    <p class="campo-dica" id="{{ id }}NovoDica">De 2 a 60 caracteres. O setor é criado ao salvar.</p>
+  </div>
+  {% endif %}
+  {% if erro %}<p class="msg-erro" id="{{ id }}Erro">{{ erro }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{# Vários setores (caixas de marcar) + "Outro (digitar)" para gestor/técnico. #}
+{% macro campo_setores(prefixo, nome='setores', rotulo='Setores que acompanha', dica='') %}
+{% set pode_criar = usuario_cargo in ['Gestor', 'Tecnico'] %}
+{% if setores or pode_criar %}
+<fieldset class="form-secao campo-setor" data-campo-setor data-setores-existentes="{{ (setores or []) | map(attribute='nome_setor') | list | tojson | forceescape }}">
+  <legend class="form-secao-titulo">{{ rotulo }}</legend>
+  {% if dica %}<p class="campo-dica" style="margin:0 0 10px">{{ dica }}</p>{% endif %}
+  <div class="setores-opcoes">
+    {% for s in setores or [] %}
+    <label class="opcao"><input type="checkbox" name="{{ nome }}" value="{{ s.id_setor }}" id="{{ prefixo }}Setor{{ s.id_setor }}"><span class="opcao-cartao">{{ s.nome_setor }}</span></label>
+    {% endfor %}
+    {% if pode_criar %}
+    <label class="opcao"><input type="checkbox" name="{{ nome }}_outro" value="1" id="{{ prefixo }}SetorOutro" data-setor-outro><span class="opcao-cartao">Outro (digitar)</span></label>
+    {% endif %}
+  </div>
+  {% if pode_criar %}
+  <div class="campo setor-novo" data-setor-novo hidden>
+    <label for="{{ prefixo }}SetorNovo" class="setor-novo-rotulo">Nome do novo setor</label>
+    <input type="text" id="{{ prefixo }}SetorNovo" name="{{ nome }}_novo" minlength="2" maxlength="60" autocomplete="off" disabled
+           placeholder="Ex.: Corte a laser" aria-describedby="{{ prefixo }}SetorNovoDica"
+           data-msg-obrigatorio="Digite o nome do novo setor.">
+    <p class="campo-dica" id="{{ prefixo }}SetorNovoDica">De 2 a 60 caracteres. O setor é criado ao salvar.</p>
+  </div>
+  {% endif %}
+</fieldset>
+{% endif %}
+{% endmacro %}
+
 {# Senha com botão mostrar/ocultar #}
 {% macro campo_senha(id, nome, rotulo, obrigatorio=False, dica='', largo=False, minimo=8, erro='', autocomplete='new-password') %}
 <div class="campo{{ ' campo-full' if largo }}{{ ' campo-erro' if erro }}">

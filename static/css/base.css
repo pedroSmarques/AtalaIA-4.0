@@ -762,6 +762,12 @@ html.mais-aberto { overflow: hidden; }
 }
 .campo select option { background: var(--lateral); color: var(--texto); }
 
+/* setor: campo "Outro (digitar)" logo abaixo do select */
+.setor-novo { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.setor-novo[hidden] { display: none; }
+.setor-novo-rotulo { font-size: 13px; font-weight: 600; color: var(--texto); }
+.campo-setor .setor-novo input { width: 100%; }
+
 /* senha com botão mostrar/ocultar */
 .input-icone { position: relative; display: flex; }
 .input-icone input { padding-right: 52px; }
