@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
-from src.models import Usuario, CargoEnum, StatusContaEnum
+from sqlalchemy import func
+from src.models import Setor, Usuario, CargoEnum, StatusContaEnum
 
 # Valor especial: "nao mexer neste campo" (diferente de None, que limpa o campo)
 _SEM_MUDANCA = object()
@@ -77,3 +78,47 @@ class UsuarioDAO:
             self.db.commit()
             return True
         return False
+
+    # ---------- gestao de contas pelo tecnico ----------
+    def listar_por_cargos(self, cargos: list[CargoEnum]) -> list[Usuario]:
+        return self.db.query(Usuario).filter(Usuario.cargo.in_(cargos)).order_by(Usuario.nome).all()
+
+    def contar_por_status(self) -> dict[str, int]:
+        """{'ativo': 3, 'inativo': 1, 'bloqueado': 0} (todas as contas)."""
+        contagem = {s.value: 0 for s in StatusContaEnum}
+        for status, total in self.db.query(Usuario.status_conta, func.count()).group_by(Usuario.status_conta):
+            contagem[getattr(status, "value", status)] = total
+        return contagem
+
+    def definir_setores(self, id_usuario: int, ids_setores: list[int]) -> None:
+        """Setores que a pessoa acompanha (recebe os avisos de camera desses setores). Vazio = todos."""
+        usuario = self.buscar_por_id(id_usuario)
+        if not usuario:
+            return
+        usuario.setores = self.db.query(Setor).filter(Setor.id_setor.in_(ids_setores)).all() if ids_setores else []
+        self.db.commit()
+
+    def ids_setores(self, id_usuario: int) -> list[int]:
+        usuario = self.buscar_por_id(id_usuario)
+        return [s.id_setor for s in usuario.setores] if usuario else []
+
+    def mudar_situacao(self, id_usuario: int, ativo: bool) -> Usuario | None:
+        """
+        Desativa (inativo) ou reativa a conta. Desativar sobe a versao da sessao:
+        todo token JWT ja emitido para a pessoa deixa de valer na proxima requisicao.
+        """
+        usuario = self.buscar_por_id(id_usuario)
+        if not usuario:
+            return None
+        usuario.status_conta = StatusContaEnum.ativo if ativo else StatusContaEnum.inativo
+        if not ativo:
+            usuario.versao_sessao = (usuario.versao_sessao or 0) + 1
+        self.db.commit()
+        self.db.refresh(usuario)
+        return usuario
+
+    def definir_troca_obrigatoria(self, id_usuario: int, obrigatoria: bool) -> None:
+        usuario = self.buscar_por_id(id_usuario)
+        if usuario:
+            usuario.troca_senha_obrigatoria = obrigatoria
+            self.db.commit()

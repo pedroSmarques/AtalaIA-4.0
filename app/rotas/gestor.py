@@ -1,12 +1,9 @@
-import bcrypt
 from flask import Blueprint, render_template, abort, request, redirect, url_for, flash
-from flask_jwt_extended import get_jwt_identity
 from app.autenticacao.decoradores import perfil_requerido
 from app.auditoria import registrar_acao
 from app.contexto import contexto_usuario as _contexto_usuario
-from app.validacao import cpf_valido_formato, email_valido, erro_de_senha, limpar_texto
+from app.validacao import limpar_texto
 from src.database import abrir_sessao
-from src.dao.usuario_dao import UsuarioDAO
 from app.visao.fonte import fonte_valida
 from src.dao.camera_dao import CameraDAO
 from src.dao.incidente_dao import IncidenteDAO
@@ -14,7 +11,7 @@ from src.dao.log_dao import LogDAO
 from src.dao.setor_dao import SetorDAO
 from src.dao.verificacao_epi_dao import VerificacaoEpiDAO
 from src.models import (
-    CargoEnum, NivelRiscoEnum, StatusAtendimentoEnum, StatusCameraEnum, StatusContaEnum,
+    NivelRiscoEnum, StatusAtendimentoEnum, StatusCameraEnum,
 )
 from datetime import date
 
@@ -106,19 +103,6 @@ def cameras():
     return render_template("gestor/cameras.html", **ctx)
 
 
-@gestor_bp.route("/usuarios")
-@perfil_requerido("Gestor")
-def usuarios():
-    ctx = _contexto_usuario()
-    sessao = abrir_sessao()
-    try:
-        dao = UsuarioDAO(sessao)
-        ctx["usuarios"] = dao.listar_todos()
-    finally:
-        sessao.close()
-    return render_template("gestor/usuarios.html", **ctx)
-
-
 @gestor_bp.route("/setores")
 @perfil_requerido("Gestor")
 def setores():
@@ -174,103 +158,7 @@ def _valor_enum(enum_cls, texto: str):
 
 
 # ---------- Usuarios ----------
-
-@gestor_bp.route("/usuarios", methods=["POST"])
-@perfil_requerido("Gestor")
-def criar_usuario():
-    nome = limpar_texto(request.form.get("nome"))
-    email = (request.form.get("email") or "").strip().lower()
-    cpf = (request.form.get("cpf") or "").strip()
-    cargo = _valor_enum(CargoEnum, request.form.get("cargo", ""))
-    senha = request.form.get("senha", "")
-
-    if not nome or len(nome) > 100:
-        return _erro("Informe o nome completo (até 100 caracteres).", "gestor.usuarios")
-    if not email_valido(email):
-        return _erro("Informe um e-mail válido, como nome@empresa.com.", "gestor.usuarios")
-    if not cpf_valido_formato(cpf):
-        return _erro("Informe o CPF completo: 000.000.000-00.", "gestor.usuarios")
-    if cargo is None:
-        return _erro("Escolha o cargo.", "gestor.usuarios")
-    mensagem = erro_de_senha(senha)
-    if mensagem:
-        return _erro(mensagem, "gestor.usuarios")
-
-    sessao = abrir_sessao()
-    try:
-        dao = UsuarioDAO(sessao)
-        if dao.buscar_por_email(email):
-            return _erro("Já existe um usuário com este e-mail.", "gestor.usuarios")
-        if dao.buscar_por_cpf(cpf):
-            return _erro("Já existe um usuário com este CPF.", "gestor.usuarios")
-        senha_hash = bcrypt.hashpw(senha.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
-        novo = dao.criar(cpf, nome, email, senha_hash, cargo, StatusContaEnum.ativo)
-        id_novo = novo.id_usuario
-    finally:
-        sessao.close()
-    registrar_acao("USUARIO_CRIADO", f"{email} ({cargo.value})", tabela="Usuarios", id_registro=id_novo)
-    flash(f"Usuário {nome} criado.", "sucesso")
-    return _voltar("gestor.usuarios")
-
-
-@gestor_bp.route("/usuarios/<int:id_usuario>/editar", methods=["POST"])
-@perfil_requerido("Gestor")
-def editar_usuario(id_usuario: int):
-    nome = limpar_texto(request.form.get("nome"))
-    email = (request.form.get("email") or "").strip().lower()
-    cargo = _valor_enum(CargoEnum, request.form.get("cargo", ""))
-    status = _valor_enum(StatusContaEnum, request.form.get("status_conta", ""))
-
-    if not nome or len(nome) > 100:
-        return _erro("Informe o nome completo (até 100 caracteres).", "gestor.usuarios")
-    if not email_valido(email):
-        return _erro("Informe um e-mail válido, como nome@empresa.com.", "gestor.usuarios")
-    if cargo is None or status is None:
-        return _erro("Escolha o cargo e a situação da conta.", "gestor.usuarios")
-
-    # evita o gestor se trancar para fora do proprio sistema
-    if id_usuario == int(get_jwt_identity()) and (cargo != CargoEnum.Gestor or status != StatusContaEnum.ativo):
-        return _erro("Você não pode mudar o seu próprio cargo nem bloquear a sua conta.", "gestor.usuarios")
-
-    sessao = abrir_sessao()
-    try:
-        dao = UsuarioDAO(sessao)
-        if not dao.buscar_por_id(id_usuario):
-            abort(404)
-        outro = dao.buscar_por_email(email)
-        if outro and outro.id_usuario != id_usuario:
-            return _erro("Já existe um usuário com este e-mail.", "gestor.usuarios")
-        dao.atualizar(id_usuario, nome, email, cargo, status)
-    finally:
-        sessao.close()
-    registrar_acao("USUARIO_EDITADO", f"{email} ({cargo.value}, {status.value})", tabela="Usuarios", id_registro=id_usuario)
-    flash("Usuário atualizado.", "sucesso")
-    return _voltar("gestor.usuarios")
-
-
-@gestor_bp.route("/usuarios/<int:id_usuario>/status", methods=["POST"])
-@perfil_requerido("Gestor")
-def alterar_status_usuario(id_usuario: int):
-    """Bloqueia ou desbloqueia a conta (um bloqueado nao consegue entrar)."""
-    status = _valor_enum(StatusContaEnum, request.form.get("status", ""))
-    if status not in (StatusContaEnum.ativo, StatusContaEnum.bloqueado):
-        abort(400)
-    if id_usuario == int(get_jwt_identity()):
-        return _erro("Você não pode bloquear a sua própria conta.", "gestor.usuarios")
-
-    sessao = abrir_sessao()
-    try:
-        usuario = UsuarioDAO(sessao).atualizar_status(id_usuario, status)
-        if not usuario:
-            abort(404)
-        nome = usuario.nome
-    finally:
-        sessao.close()
-    acao = "USUARIO_BLOQUEADO" if status == StatusContaEnum.bloqueado else "USUARIO_DESBLOQUEADO"
-    registrar_acao(acao, nome, tabela="Usuarios", id_registro=id_usuario)
-    flash(f"{nome} foi {'bloqueado' if status == StatusContaEnum.bloqueado else 'desbloqueado'}.", "sucesso")
-    return _voltar("gestor.usuarios")
-
+# Contas de gestor e supervisor sao geridas so pelo Tecnico de TI (app/rotas/tecnico.py).
 
 # ---------- Setores ----------
 

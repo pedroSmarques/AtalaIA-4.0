@@ -199,7 +199,9 @@ def test_inscricao_expirada_e_removida(cliente, usuarios_teste, camera_e_tipo, p
 
 
 # ---------- camera offline ----------
-def test_camera_offline_avisa_so_o_tecnico_uma_vez(cliente, usuarios_teste, camera_e_tipo, push_ligado):
+def test_camera_offline_avisa_tecnico_e_gestor_uma_vez(cliente, usuarios_teste, camera_e_tipo, push_ligado, monkeypatch):
+    from app.manutencao import servico as manutencao
+    monkeypatch.setattr(manutencao, "_ultima_queda", {})
     _inscrever(cliente, usuarios_teste, "tecnico_email", FCM + "tec")
     _inscrever(cliente, usuarios_teste, "gestor_email", FCM + "ges")
     id_camera, _ = camera_e_tipo
@@ -207,10 +209,14 @@ def test_camera_offline_avisa_so_o_tecnico_uma_vez(cliente, usuarios_teste, came
     emitir_camera_offline(id_camera, "CAM-01")
     emitir_camera_offline(id_camera, "CAM-01")   # repetido logo em seguida: nao manda de novo
 
-    assert [e["endpoint"] for e in push_ligado.enviados] == [FCM + "tec"]
-    dados = push_ligado.enviados[0]["dados"]
+    por_aparelho = {e["endpoint"]: e["dados"] for e in push_ligado.enviados}
+    assert len(push_ligado.enviados) == 2 and set(por_aparelho) == {FCM + "tec", FCM + "ges"}
+    dados = por_aparelho[FCM + "tec"]
     assert dados["titulo"] == "Câmera offline — Linha de Montagem"
     assert "CAM-01" in dados["corpo"] and dados["url"] == "/tecnico/cameras"
+    # gestor/supervisor do setor tambem sabem que a camera caiu (sem dado de incidente)
+    assert por_aparelho[FCM + "ges"]["titulo"] == "Câmera fora do ar — Linha de Montagem"
+    assert por_aparelho[FCM + "ges"]["url"] == "/gestor/cameras"
 
 
 # ---------- notificacao de teste ----------

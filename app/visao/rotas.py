@@ -134,7 +134,7 @@ def detalhe(id_camera: int):
 
 
 @visao_bp.route("/novidades")
-@perfil_requerido(*TODOS)
+@perfil_requerido("Gestor", "Supervisor")   # incidentes: o tecnico de TI nao ve (menor privilegio)
 def novidades():
     """
     Incidentes novos depois do id `depois` (para o toast) e uma assinatura que muda quando

@@ -8,3 +8,6 @@ from .notificacao_push import NotificacaoPush, StatusEnvioEnum
 from .log import Log
 from .verificacao_epi import VerificacaoEpi
 from .inscricao_push import InscricaoPush
+from .evento_seguranca import EventoSeguranca, GravidadeEventoEnum
+from .historico_conta import HistoricoConta
+from .configuracao import ConfiguracaoSistema

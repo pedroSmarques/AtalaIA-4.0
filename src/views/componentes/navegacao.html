@@ -14,6 +14,8 @@
   'setores':   '<path d="M3 9l9-6 9 6v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
   'relatorios':'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
   'logs':      '<path d="M4 6h16M4 12h16M4 18h8"/>',
+  'escudo':    '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M12 8v5M12 16v.1"/>',
+  'config':    '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
   'sair':      '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>'
 } %}
 {% from 'componentes/avatar.html' import avatar %}
@@ -23,8 +25,7 @@
     {'ep': 'gestor.inicio',     'rotulo': 'Dashboard',       'ic': 'dashboard',  'barra': true,  'tambem': []},
     {'ep': 'gestor.alertas',    'rotulo': 'Alertas',         'ic': 'alertas',    'barra': true,  'tambem': ['gestor.detalhe_alerta']},
     {'ep': 'gestor.cameras',    'rotulo': 'Câmeras',         'ic': 'cameras',    'barra': true,  'tambem': []},
-    {'ep': 'gestor.usuarios',   'rotulo': 'Usuários',        'ic': 'usuarios',   'barra': true,  'tambem': []},
-    {'ep': 'gestor.setores',    'rotulo': 'Setores',         'ic': 'setores',    'barra': false, 'tambem': []},
+    {'ep': 'gestor.setores',    'rotulo': 'Setores',         'ic': 'setores',    'barra': true,  'tambem': []},
     {'ep': 'gestor.relatorios', 'rotulo': 'Relatórios',      'ic': 'relatorios', 'barra': false, 'tambem': []},
     {'ep': 'gestor.logs',       'rotulo': 'Logs do sistema', 'ic': 'logs',       'barra': false, 'tambem': []}
   ],
@@ -35,9 +36,12 @@
     {'ep': 'supervisor.relatorio_ia', 'rotulo': 'Relatório com IA', 'ic': 'relatorios', 'barra': false, 'tambem': []}
   ],
   'tecnico': [
-    {'ep': 'tecnico.dashboard', 'rotulo': 'Dashboard', 'ic': 'dashboard', 'barra': true,  'tambem': []},
-    {'ep': 'tecnico.cameras',   'rotulo': 'Câmeras',   'ic': 'cameras',   'barra': true,  'tambem': []},
-    {'ep': 'tecnico.logs',      'rotulo': 'Logs',      'ic': 'logs',      'barra': false, 'tambem': []}
+    {'ep': 'tecnico.dashboard',     'rotulo': 'Dashboard',          'ic': 'dashboard', 'barra': true,  'tambem': []},
+    {'ep': 'tecnico.usuarios',      'rotulo': 'Usuários',           'ic': 'usuarios',  'barra': true,  'tambem': []},
+    {'ep': 'tecnico.cameras',       'rotulo': 'Câmeras',            'ic': 'cameras',   'barra': true,  'tambem': []},
+    {'ep': 'tecnico.logs',          'rotulo': 'Segurança',          'ic': 'escudo',    'barra': true,  'tambem': ['tecnico.detalhe_evento']},
+    {'ep': 'tecnico.auditoria',     'rotulo': 'Auditoria',          'ic': 'logs',      'barra': false, 'tambem': []},
+    {'ep': 'tecnico.configuracoes', 'rotulo': 'Configurações',      'ic': 'config',    'barra': false, 'tambem': []}
   ]
 } %}
 

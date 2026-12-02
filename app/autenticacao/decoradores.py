@@ -1,11 +1,14 @@
 from functools import wraps
-from flask import redirect, url_for, abort, flash, g, request
+from flask import redirect, url_for, abort, flash, g, request, make_response
 from flask_jwt_extended import (
     verify_jwt_in_request, get_jwt, get_jwt_identity,
-    create_access_token, set_access_cookies,
+    create_access_token, unset_jwt_cookies,
 )
 from flask_jwt_extended.exceptions import NoAuthorizationError, CSRFError
 from jwt.exceptions import ExpiredSignatureError
+
+# Telas que abrem mesmo com a troca de senha pendente (a propria tela de troca)
+_LIVRES_DA_TROCA = {"autenticacao.primeiro_acesso"}
 
 
 def _ir_para_login():
@@ -19,17 +22,60 @@ def _ir_para_login():
     return redirect(url_for("autenticacao.login"))
 
 
+def claims_da_conta(usuario) -> dict:
+    """Claims extras de todo token: cargo e versao da sessao (sobe quando a conta e desativada)."""
+    return {"cargo": usuario.cargo.value, "sv": usuario.versao_sessao or 0}
+
+
+def conferir_conta(claims) -> str:
+    """
+    Confere no banco, a cada requisicao, se o token ainda vale:
+    'revogada' (conta inativa/bloqueada/apagada, cargo mudou ou sessao derrubada),
+    'trocar_senha' (senha provisoria) ou 'ok'.
+    """
+    from src.database import abrir_sessao
+    from src.dao.usuario_dao import UsuarioDAO
+    from src.models import StatusContaEnum
+
+    try:
+        id_usuario = int(claims.get("sub"))
+    except (TypeError, ValueError):
+        return "revogada"
+    sessao = abrir_sessao()
+    try:
+        usuario = UsuarioDAO(sessao).buscar_por_id(id_usuario)
+        if (usuario is None or usuario.status_conta != StatusContaEnum.ativo
+                or usuario.cargo.value != claims.get("cargo")
+                or (usuario.versao_sessao or 0) != int(claims.get("sv", 0) or 0)):
+            return "revogada"
+        return "trocar_senha" if usuario.troca_senha_obrigatoria else "ok"
+    finally:
+        sessao.close()
+
+
+def derrubar_sessao():
+    """Apaga os cookies e manda para o login (conta desativada ou sessao revogada)."""
+    g._novo_token_acesso = None
+    flash("Sua sessão foi encerrada. Entre novamente.", "aviso")
+    resposta = make_response(redirect(url_for("autenticacao.login")))
+    unset_jwt_cookies(resposta)
+    return resposta
+
+
 def perfil_requerido(*perfis):
     """
     Decorator que exige login e verifica o cargo do usuario.
     Uso: @perfil_requerido("Gestor") ou @perfil_requerido("Gestor", "Supervisor")
     Sem token valido -> redireciona para /login.
+    Conta desativada / sessao derrubada -> apaga os cookies e vai para /login (na hora).
+    Senha provisoria -> so abre a tela de troca de senha.
     Cargo errado -> HTTP 403.
     Token de acesso expirado -> tenta renovar com o refresh token.
     """
     def decorador(f):
         @wraps(f)
         def wrapper(*args, **kwargs):
+            from app.seguranca.eventos import jwt_rejeitado, registrar_evento
             claims = None
 
             try:
@@ -43,21 +89,37 @@ def perfil_requerido(*perfis):
                     identidade = get_jwt_identity()
                     novo_token = create_access_token(
                         identity=identidade,
-                        additional_claims={"cargo": refresh_claims.get("cargo")},
+                        additional_claims={"cargo": refresh_claims.get("cargo"), "sv": refresh_claims.get("sv", 0)},
                     )
                     # Salva na requisicao para aplicar na resposta via after_request
                     g._novo_token_acesso = novo_token
                     claims = refresh_claims
-                except Exception:
+                except NoAuthorizationError:
+                    flash("Sua sessao expirou. Faca login novamente.", "aviso")
+                    return _ir_para_login()
+                except Exception as erro:
+                    jwt_rejeitado(suspeito=not isinstance(erro, ExpiredSignatureError), motivo=type(erro).__name__)
                     flash("Sua sessao expirou. Faca login novamente.", "aviso")
                     return _ir_para_login()
             except CSRFError:
                 # Token CSRF ausente ou invalido: recusa o POST (nao e falta de login)
+                registrar_evento("CSRF_INVALIDO", trecho=f"{request.method} {request.path}")
+                request.environ["atalaia.evento_403_registrado"] = True   # o handler de 403 nao conta de novo
                 abort(403)
-            except Exception:
+            except NoAuthorizationError:
+                return _ir_para_login()   # sem cookie: so nao entrou ainda
+            except Exception as erro:
+                jwt_rejeitado(suspeito=True, motivo=type(erro).__name__)   # token adulterado ou malformado
                 return _ir_para_login()
 
-            if claims is None or claims.get("cargo") not in perfis:
+            situacao = conferir_conta(claims) if claims is not None else "revogada"
+            if situacao == "revogada":
+                registrar_evento("SESSAO_REVOGADA", trecho=f"usuario {claims.get('sub') if claims else '?'}")
+                return derrubar_sessao()
+            if situacao == "trocar_senha" and request.endpoint not in _LIVRES_DA_TROCA:
+                return redirect(url_for("autenticacao.primeiro_acesso"))
+
+            if claims.get("cargo") not in perfis:
                 abort(403)
 
             return f(*args, **kwargs)

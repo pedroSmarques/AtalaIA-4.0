@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% from 'componentes/formulario.html' import campo with context %}
+{% block titulo %}Configurações{% endblock %}
+
+{% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tecnico.css') }}">
+<div class="pag-header">
+  <div>
+    <p class="pag-rotulo">ADMINISTRAÇÃO DA PLATAFORMA</p>
+    <h1 class="pag-titulo">Configurações</h1>
+  </div>
+</div>
+
+<form class="secao-card" method="post" action="{{ url_for('tecnico.configuracoes') }}" novalidate data-validar>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <fieldset class="form-secao">
+    <legend class="form-secao-titulo">Responsável pela TI (cargo superior)</legend>
+    <p class="campo-dica" style="margin:0 0 12px">Recebe o comunicado em PDF quando o técnico usa "Comunicar responsável" numa câmera.</p>
+    <div class="form-grid">
+      {{ campo('cfgCargo', 'cargo_responsavel_ti', 'Cargo', obrigatorio=True, valor=config.cargo_responsavel_ti, maxlength=100, autocomplete='off') }}
+      {{ campo('cfgEmail', 'email_responsavel_ti', 'E-mail', tipo='email', obrigatorio=True, valor=config.email_responsavel_ti, autocomplete='off') }}
+    </div>
+  </fieldset>
+  <fieldset class="form-secao">
+    <legend class="form-secao-titulo">Alerta de segurança</legend>
+    <div class="form-grid">
+      {{ campo('cfgLimite', 'alerta_ip_limite', 'Eventos do mesmo IP em 5 min', tipo='number', obrigatorio=True, valor=config.alerta_ip_limite,
+               min=1, max=1000, inputmode='numeric', dica='Passou deste número: os técnicos recebem uma notificação push (no máximo uma por IP a cada 5 min).') }}
+    </div>
+  </fieldset>
+  <div class="form-acoes"><button type="submit" class="btn btn-primario">Salvar configurações</button></div>
+</form>
+{% endblock %}

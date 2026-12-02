@@ -1,33 +1,114 @@
 {% extends 'base.html' %}
-{% block titulo %}Logs{% endblock %}
+{% block titulo %}Segurança{% endblock %}
 
 {% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tecnico.css') }}">
 <div class="pag-header">
   <div>
-    <p class="pag-rotulo">AUDITORIA</p>
-    <h1 class="pag-titulo">Logs do Sistema</h1>
+    <p class="pag-rotulo">LOGS DE SEGURANÇA</p>
+    <h1 class="pag-titulo">Eventos de segurança</h1>
+  </div>
+</div>
+
+<div class="secao-card">
+  <form class="filtros-form" method="get" action="{{ url_for('tecnico.logs') }}" aria-label="Filtrar eventos">
+    <div class="campo">
+      <label for="fTipo">Tipo</label>
+      <select id="fTipo" name="tipo">
+        <option value="">Todos</option>
+        {% for t, (_, rotulo) in tipos.items() %}<option value="{{ t }}" {% if filtros.tipo == t %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="campo">
+      <label for="fGravidade">Gravidade</label>
+      <select id="fGravidade" name="gravidade">
+        <option value="">Todas</option>
+        {% for g in gravidades %}<option value="{{ g }}" {% if filtros.gravidade == g %}selected{% endif %}>{{ g | capitalize }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="campo">
+      <label for="fIp">IP</label>
+      <input id="fIp" name="ip" value="{{ filtros.ip }}" maxlength="100" inputmode="decimal" autocomplete="off" placeholder="Ex.: 10.0.0.5">
+    </div>
+    <div class="campo">
+      <label for="fDe">De</label>
+      <input id="fDe" name="de" type="date" value="{{ filtros.de }}">
+    </div>
+    <div class="campo">
+      <label for="fAte">Até</label>
+      <input id="fAte" name="ate" type="date" value="{{ filtros.ate }}">
+    </div>
+    <div class="filtros-acoes">
+      <button type="submit" class="btn btn-primario">Filtrar</button>
+      <a href="{{ url_for('tecnico.logs') }}" class="btn btn-secundario">Limpar</a>
+    </div>
+  </form>
+</div>
+
+<div class="grade-2">
+  <div class="secao-card">
+    <div class="secao-card-header">
+      <div>
+        <h2 class="secao-card-titulo">Contadores por tipo</h2>
+        <p class="secao-card-sub">{{ total }} evento{{ 's' if total != 1 }} no filtro atual</p>
+      </div>
+    </div>
+    {% if por_tipo %}
+    <div class="contadores">
+      {% for t, (_, rotulo) in tipos.items() if por_tipo.get(t) %}
+      <a class="contador {{ 'ativo' if filtros.tipo == t }}" href="{{ url_for('tecnico.logs', tipo=t, gravidade=filtros.gravidade or None, ip=filtros.ip or None, de=filtros.de or None, ate=filtros.ate or None) }}">
+        <span class="num">{{ por_tipo[t] }}</span><span>{{ rotulo }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="estado-vazio"><p>Nenhum evento no filtro atual.</p></div>
+    {% endif %}
+  </div>
+
+  <div class="secao-card">
+    <div class="secao-card-header">
+      <div>
+        <h2 class="secao-card-titulo">IPs mais frequentes</h2>
+        <p class="secao-card-sub">Alerta push ao técnico: mais de {{ limite_ip }} eventos do mesmo IP em 5 min</p>
+      </div>
+    </div>
+    {% if ips %}
+    <ul class="ips">
+      {% for ip, n in ips %}
+      <li><a href="{{ url_for('tecnico.logs', ip=ip) }}">{{ ip }}</a><span>{{ n }} evento{{ 's' if n != 1 }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="estado-vazio"><p>Sem IPs no filtro atual.</p></div>
+    {% endif %}
   </div>
 </div>
 
 <div class="secao-card">
   <div class="secao-card-header">
-    <h2 class="secao-card-titulo">Registros de Atividade</h2>
-    <p class="secao-card-sub">{{ logs | length }} registros encontrados</p>
+    <div>
+      <h2 class="secao-card-titulo">Eventos</h2>
+      <p class="secao-card-sub">Os 200 mais recentes do filtro · a entrada aparece como texto, nunca é executada</p>
+    </div>
   </div>
   <div class="tabela-wrap">
     <div class="tabela">
-      <div class="linha cabecalho" style="grid-template-columns:140px 1.5fr 1fr 110px">
-        <span>DATA / HORA</span><span>AÇÃO</span><span>TABELA</span><span>IP ORIGEM</span>
+      <div class="linha cabecalho" style="grid-template-columns:130px 1fr 90px 120px 1fr 1.6fr 36px">
+        <span>DATA / HORA</span><span>TIPO</span><span>GRAVIDADE</span><span>IP</span><span>ROTA</span><span>TRECHO DA ENTRADA</span><span></span>
       </div>
-      {% for log in logs %}
-      <div class="linha" style="grid-template-columns:140px 1.5fr 1fr 110px">
-        <span style="font-size:12px;color:var(--suave)">{{ log.data_hora.strftime('%d/%m/%Y %H:%M') }}</span>
-        <span style="font-size:13px;color:#fff">{{ log.acao_realizada }}</span>
-        <span style="font-size:12px;color:var(--suave)">{{ log.tabela_afetada or '—' }}</span>
-        <span style="font-size:12px;color:var(--suave)">{{ log.ip_origem }}</span>
+      {% for ev in eventos %}
+      <div class="linha" style="grid-template-columns:130px 1fr 90px 120px 1fr 1.6fr 36px">
+        <span class="texto-suave">{{ ev.data_hora.strftime('%d/%m/%Y %H:%M:%S') }}</span>
+        <span style="font-size:13px;color:#fff">{{ tipos.get(ev.tipo, (None, ev.tipo))[1] }}</span>
+        <span><b class="status {{ ev.gravidade.value }}">{{ ev.gravidade.value }}</b></span>
+        <span class="trecho-curto">{{ ev.ip_origem }}</span>
+        <span class="trecho-curto" title="{{ ev.metodo or '' }} {{ ev.rota or '' }}">{{ ev.metodo or '' }} {{ ev.rota or '—' }}</span>
+        <span class="trecho-curto" title="{{ ev.trecho_entrada or '' }}">{{ ev.trecho_entrada or '—' }}</span>
+        <a class="seta" href="{{ url_for('tecnico.detalhe_evento', id_evento=ev.id_evento) }}" aria-label="Detalhe do evento {{ ev.id_evento }}">→</a>
       </div>
       {% else %}
-      <div class="estado-vazio"><p>Nenhum registro de log encontrado.</p></div>
+      <div class="estado-vazio"><p>Nenhum evento de segurança encontrado.</p></div>
       {% endfor %}
     </div>
   </div>

@@ -7,11 +7,13 @@ from flask_jwt_extended import (
     set_access_cookies, set_refresh_cookies,
     unset_jwt_cookies, verify_jwt_in_request, get_jwt, get_jwt_identity,
 )
+import bcrypt
 from app.autenticacao.servico import (
     autenticar_usuario, verificar_bloqueio,
-    registrar_falha, limpar_tentativas,
+    registrar_falha, limpar_tentativas, contar_tentativas,
 )
-from app.autenticacao.decoradores import perfil_requerido
+from app.autenticacao.decoradores import perfil_requerido, claims_da_conta, conferir_conta
+from app.seguranca.eventos import LOGIN_FALHO_A_PARTIR, registrar_evento
 
 autenticacao_bp = Blueprint("autenticacao", __name__)
 
@@ -52,6 +54,7 @@ def login():
         ip = request.remote_addr or "desconhecido"
 
         if verificar_bloqueio(ip):
+            registrar_evento("RATE_LIMIT", trecho=f"login bloqueado; e-mail tentado: {email}")
             flash("Muitas tentativas. Aguarde alguns minutos.", "erro")
             return render_template("login.html"), 429
 
@@ -59,19 +62,25 @@ def login():
 
         if not usuario:
             registrar_falha(ip)
+            falhas = contar_tentativas(ip)
+            if falhas >= LOGIN_FALHO_A_PARTIR:
+                registrar_evento("LOGIN_FALHO_REPETIDO", trecho=f"{falhas} falhas em 5 min; e-mail tentado: {email}")
             flash("E-mail ou senha incorretos.", "erro")
             return render_template("login.html"), 401
 
         limpar_tentativas(ip)
 
         identidade = str(usuario.id_usuario)
-        claims_extras = {"cargo": usuario.cargo.value}
+        claims_extras = claims_da_conta(usuario)
 
         token_acesso = create_access_token(identity=identidade, additional_claims=claims_extras)
         token_renovacao = create_refresh_token(identity=identidade, additional_claims=claims_extras)
 
         destino = _DESTINO_POR_CARGO.get(usuario.cargo.value, "autenticacao.login")
-        resposta = make_response(redirect(proxima or url_for(destino)))
+        if usuario.troca_senha_obrigatoria:   # senha provisoria: troca antes de usar o sistema
+            resposta = make_response(redirect(url_for("autenticacao.primeiro_acesso")))
+        else:
+            resposta = make_response(redirect(proxima or url_for(destino)))
         set_access_cookies(resposta, token_acesso)
         set_refresh_cookies(resposta, token_renovacao)
 
@@ -102,10 +111,12 @@ def renovar_token():
         verify_jwt_in_request(locations=["cookies"], refresh=True)
         claims = get_jwt()
         identidade = get_jwt_identity()
+        if conferir_conta(claims) == "revogada":   # conta desativada: nao renova
+            raise PermissionError("sessao revogada")
 
         novo_token = create_access_token(
             identity=identidade,
-            additional_claims={"cargo": claims.get("cargo")},
+            additional_claims={"cargo": claims.get("cargo"), "sv": claims.get("sv", 0)},
         )
         # Volta para a pagina anterior ou para o login
         pagina_anterior = request.form.get("proxima") or request.referrer or url_for("autenticacao.login")
@@ -117,3 +128,47 @@ def renovar_token():
         unset_jwt_cookies(resposta)
         flash("Sua sessao expirou. Faca login novamente.", "aviso")
         return resposta
+
+
+@autenticacao_bp.route("/primeiro-acesso", methods=["GET", "POST"])
+@perfil_requerido("Gestor", "Supervisor", "Tecnico")
+def primeiro_acesso():
+    """Troca obrigatoria da senha provisoria (conta criada pelo tecnico)."""
+    from app.auditoria import registrar_acao
+    from app.validacao import erro_de_senha
+    from src.database import abrir_sessao
+    from src.dao.usuario_dao import UsuarioDAO
+
+    id_usuario = int(get_jwt_identity())
+    cargo = get_jwt().get("cargo", "")
+    sessao = abrir_sessao()
+    try:
+        dao = UsuarioDAO(sessao)
+        usuario = dao.buscar_por_id(id_usuario)
+        if not usuario.troca_senha_obrigatoria:
+            return redirect(url_for(_DESTINO_POR_CARGO.get(cargo, "autenticacao.login")))
+        nome = usuario.nome.split()[0]
+        erros = {}
+        if request.method == "POST":
+            nova = request.form.get("nova_senha", "")
+            confirmacao = request.form.get("confirmar_senha", "")
+            mensagem = erro_de_senha(nova)
+            hash_atual = usuario.senha_hash.encode("utf-8")
+            if mensagem:
+                erros["nova_senha"] = mensagem
+            elif bcrypt.checkpw(nova.encode("utf-8"), hash_atual):
+                erros["nova_senha"] = "Escolha uma senha diferente da provisória."
+            elif nova != confirmacao:
+                erros["confirmar_senha"] = "A confirmação não é igual à nova senha."
+            if not erros:
+                novo_hash = bcrypt.hashpw(nova.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+                dao.atualizar_senha(id_usuario, novo_hash)
+                dao.definir_troca_obrigatoria(id_usuario, False)
+                registrar_acao("SENHA_DEFINIDA", "Senha provisoria trocada no primeiro acesso",
+                               tabela="Usuarios", id_registro=id_usuario)
+                flash("Senha definida. Bem-vindo ao ATALAIA.", "sucesso")
+                return redirect(url_for(_DESTINO_POR_CARGO.get(cargo, "autenticacao.login")))
+    finally:
+        sessao.close()
+    status = 400 if erros else 200
+    return render_template("login/primeiro_acesso.html", primeiro_nome=nome, erros=erros), status

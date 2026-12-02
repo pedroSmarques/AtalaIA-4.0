@@ -32,6 +32,15 @@ def abrir_sessao():
 # Colunas adicionadas depois da primeira versao do banco: (tabela, coluna, definicao SQL)
 _COLUNAS_NOVAS = [
     ("Usuarios", "foto_perfil", "VARCHAR(100) NULL"),
+    ("Usuarios", "troca_senha_obrigatoria", "BOOLEAN NOT NULL DEFAULT 0"),
+    ("Usuarios", "versao_sessao", "INTEGER NOT NULL DEFAULT 0"),
+    ("Camera", "descricao_status", "VARCHAR(500) NULL"),
+    ("Camera", "status_desde", "DATETIME NULL"),
+]
+
+# Valores de ENUM do MySQL acrescentados depois: (tabela, coluna, lista completa de valores)
+_ENUMS_NOVOS = [
+    ("Camera", "status", ["ativa", "inativa", "manutenção", "defeito"]),
 ]
 
 
@@ -42,11 +51,11 @@ def garantir_colunas_novas():
     O create_all() do SQLAlchemy cria tabelas novas, mas nao altera tabelas existentes.
     """
     from sqlalchemy import inspect, text
-    from src.models import InscricaoPush, VerificacaoEpi
+    from src.models import ConfiguracaoSistema, EventoSeguranca, HistoricoConta, InscricaoPush, VerificacaoEpi
     engine = obter_engine()
     # tabelas criadas depois da primeira versao
-    VerificacaoEpi.__table__.create(bind=engine, checkfirst=True)
-    InscricaoPush.__table__.create(bind=engine, checkfirst=True)
+    for modelo in (VerificacaoEpi, InscricaoPush, EventoSeguranca, HistoricoConta, ConfiguracaoSistema):
+        modelo.__table__.create(bind=engine, checkfirst=True)
     inspetor = inspect(engine)
     for tabela, coluna, definicao in _COLUNAS_NOVAS:
         nome_real = next((t for t in inspetor.get_table_names() if t.lower() == tabela.lower()), None)
@@ -57,3 +66,23 @@ def garantir_colunas_novas():
             continue
         with engine.begin() as conexao:
             conexao.execute(text(f"ALTER TABLE {nome_real} ADD COLUMN {coluna} {definicao}"))
+    _garantir_enums_novos(engine)
+
+
+def _garantir_enums_novos(engine):
+    """MySQL: acrescenta valores novos aos ENUMs (ex.: camera 'defeito'). No SQLite o enum e texto livre."""
+    if engine.dialect.name != "mysql":
+        return
+    from sqlalchemy import inspect, text
+    inspetor = inspect(engine)
+    for tabela, coluna, valores in _ENUMS_NOVOS:
+        nome_real = next((t for t in inspetor.get_table_names() if t.lower() == tabela.lower()), None)
+        if nome_real is None:
+            continue
+        info = next((c for c in inspetor.get_columns(nome_real) if c["name"].lower() == coluna.lower()), None)
+        atuais = set(getattr(info["type"], "enums", []) or []) if info else set()
+        if info is None or set(valores) <= atuais:
+            continue
+        lista = ", ".join("'" + v.replace("'", "''") + "'" for v in valores)
+        with engine.begin() as conexao:
+            conexao.execute(text(f"ALTER TABLE {nome_real} MODIFY COLUMN {coluna} ENUM({lista}) NOT NULL"))

@@ -132,4 +132,48 @@ CREATE TABLE IF NOT EXISTS InscricaoPush (
     FOREIGN KEY (fk_Usuarios_id_usuario) REFERENCES Usuarios(id_usuario) ON DELETE CASCADE
 );
 
+-- Perfil Técnico de TI: senha provisória e sessão derrubada ao desativar a conta
+ALTER TABLE usuarios ADD COLUMN troca_senha_obrigatoria BOOLEAN NOT NULL DEFAULT 0;
+ALTER TABLE usuarios ADD COLUMN versao_sessao INT NOT NULL DEFAULT 0;
+
+-- Manutenção de câmeras: situação "com defeito" e descrição do problema
+ALTER TABLE camera MODIFY COLUMN status ENUM('ativa', 'inativa', 'manutenção', 'defeito') NOT NULL;
+ALTER TABLE camera ADD COLUMN descricao_status VARCHAR(500) NULL;
+ALTER TABLE camera ADD COLUMN status_desde DATETIME NULL;
+
+-- Logs de segurança (docs/logs-seguranca.md)
+CREATE TABLE IF NOT EXISTS EventoSeguranca (
+    id_evento INT AUTO_INCREMENT PRIMARY KEY,
+    tipo VARCHAR(30) NOT NULL,
+    gravidade ENUM('baixa', 'media', 'alta', 'critica') NOT NULL,
+    ip_origem VARCHAR(100) NOT NULL,
+    metodo VARCHAR(10) NULL,
+    rota VARCHAR(255) NULL,
+    trecho_entrada VARCHAR(200) NULL,
+    data_hora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fk_Usuarios_id_usuario INT NULL,
+    INDEX ix_evento_data (data_hora),
+    INDEX ix_evento_ip_data (ip_origem, data_hora),
+    FOREIGN KEY (fk_Usuarios_id_usuario) REFERENCES Usuarios(id_usuario) ON DELETE SET NULL
+);
+
+-- Desativações e reativações de contas (a conta nunca é apagada)
+CREATE TABLE IF NOT EXISTS HistoricoConta (
+    id_historico INT AUTO_INCREMENT PRIMARY KEY,
+    acao VARCHAR(20) NOT NULL,
+    motivo VARCHAR(500) NOT NULL,
+    solicitado_por VARCHAR(150) NOT NULL,
+    data_hora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fk_Usuarios_id_usuario INT NOT NULL,
+    fk_Usuarios_id_tecnico INT NULL,
+    FOREIGN KEY (fk_Usuarios_id_usuario) REFERENCES Usuarios(id_usuario),
+    FOREIGN KEY (fk_Usuarios_id_tecnico) REFERENCES Usuarios(id_usuario)
+);
+
+-- Ajustes feitos pelo técnico na tela (e-mail do responsável, limite do alerta por IP)
+CREATE TABLE IF NOT EXISTS ConfiguracaoSistema (
+    chave VARCHAR(50) PRIMARY KEY,
+    valor VARCHAR(255) NOT NULL
+);
+
 -- FIM DO SCRIPT

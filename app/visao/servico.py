@@ -62,6 +62,7 @@ class ServicoCamera(threading.Thread):
         self.status = "conectando"         # conectando | online | offline
         self.mensagem = ""
         self.fps = 0.0
+        self.ultimo_quadro = None          # datetime do ultimo quadro recebido da fonte (tela do tecnico)
         self.erro_modelo = None
 
         self._parar = threading.Event()
@@ -117,6 +118,7 @@ class ServicoCamera(threading.Thread):
             if quadro is None:
                 self._mudar_status("offline", "A câmera parou de enviar imagens. Tentando reconectar...")
                 return
+            self.ultimo_quadro = datetime.now()
             agora = time.monotonic()
             if agora - ultimo < intervalo * 0.9:   # respeita o FPS cadastrado na camera
                 continue
@@ -286,6 +288,7 @@ class ServicoCamera(threading.Thread):
             "fps": round(self.fps, 1),
             "mensagem": self.mensagem,
             "modelo": self.erro_modelo is None,
+            "ultimo_quadro": self.ultimo_quadro.isoformat(timespec="seconds") if self.ultimo_quadro else None,
             "deteccao": self.ultima_deteccao,
         }
 

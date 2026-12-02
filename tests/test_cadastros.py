@@ -1,5 +1,5 @@
 """
-Botoes que antes nao faziam nada: cadastro/edicao de usuarios, setores e cameras (gestor),
+Botoes que antes nao faziam nada: cadastro/edicao de setores e cameras (gestor),
 ajuste de camera (tecnico) e atendimento de incidente (supervisor).
 """
 import bcrypt
@@ -37,79 +37,21 @@ def _acoes_de_log():
         sessao.close()
 
 
-NOVO_USUARIO = {
-    "nome": "Paula Nova", "email": "paula.nova@teste.com", "cpf": "123.456.789-09",
-    "cargo": "Supervisor", "senha": "SenhaNova@1",
-}
-
-
 # ------------------------------------------------------------------
-# Usuarios (gestor)
+# Usuarios: so o Tecnico de TI gerencia contas (tests/test_tecnico.py)
 # ------------------------------------------------------------------
 
-def test_gestor_cria_usuario_que_consegue_entrar(app, usuarios_teste):
+def test_gestor_nao_tem_mais_gestao_de_usuarios(app, usuarios_teste):
     c = _logado(app, usuarios_teste, "gestor_email")
-    r = c.post("/gestor/usuarios", data=NOVO_USUARIO)
-    assert r.status_code == 302
-    u = _um(Usuario, email="paula.nova@teste.com")
-    assert u and u.nome == "Paula Nova" and u.cargo.value == "Supervisor"
-    assert bcrypt.checkpw(b"SenhaNova@1", u.senha_hash.encode())
-    assert "USUARIO_CRIADO" in _acoes_de_log()
-    assert app.test_client().post("/login", data={"email": "paula.nova@teste.com", "senha_hash": "SenhaNova@1"}).status_code == 302
-
-
-@pytest.mark.parametrize("campo,valor", [
-    ("nome", "  "), ("email", "sem-arroba"), ("cpf", "12345678909"), ("cargo", "Chefe"), ("senha", "curta"),
-])
-def test_cria_usuario_rejeita_dados_invalidos(app, usuarios_teste, campo, valor):
-    c = _logado(app, usuarios_teste, "gestor_email")
-    dados = {**NOVO_USUARIO, "email": f"x_{campo}@teste.com", "cpf": "321.654.987-00", campo: valor}
-    r = c.post("/gestor/usuarios", data=dados, follow_redirects=True)
-    assert _um(Usuario, email=dados["email"]) is None
-    assert 'class="toast toast-erro"' in r.get_data(as_text=True)
-
-
-def test_nao_cria_usuario_com_email_ou_cpf_repetido(app, usuarios_teste):
-    c = _logado(app, usuarios_teste, "gestor_email")
-    r = c.post("/gestor/usuarios", data={**NOVO_USUARIO, "email": "gestor@teste.com", "cpf": "111.111.111-11"}, follow_redirects=True)
-    assert "Já existe um usuário com este e-mail" in r.get_data(as_text=True)
-    r = c.post("/gestor/usuarios", data={**NOVO_USUARIO, "email": "outro@teste.com", "cpf": NOVO_USUARIO["cpf"]}, follow_redirects=True)
-    assert "Já existe um usuário com este CPF" in r.get_data(as_text=True)
-
-
-def test_gestor_edita_e_bloqueia_usuario(app, usuarios_teste):
-    c = _logado(app, usuarios_teste, "gestor_email")
-    alvo = _um(Usuario, email="paula.nova@teste.com")
-    r = c.post(f"/gestor/usuarios/{alvo.id_usuario}/editar", data={
-        "nome": "Paula Editada", "email": "paula.nova@teste.com", "cargo": "Tecnico", "status_conta": "ativo"})
-    assert r.status_code == 302
-    editado = _um(Usuario, id_usuario=alvo.id_usuario)
-    assert editado.nome == "Paula Editada" and editado.cargo.value == "Tecnico"
-
-    c.post(f"/gestor/usuarios/{alvo.id_usuario}/status", data={"status": "bloqueado"})
-    assert _um(Usuario, id_usuario=alvo.id_usuario).status_conta == StatusContaEnum.bloqueado
-    # conta bloqueada nao entra
-    assert app.test_client().post("/login", data={"email": "paula.nova@teste.com", "senha_hash": "SenhaNova@1"}).status_code == 401
-    c.post(f"/gestor/usuarios/{alvo.id_usuario}/status", data={"status": "ativo"})
-    assert _um(Usuario, id_usuario=alvo.id_usuario).status_conta == StatusContaEnum.ativo
-    assert {"USUARIO_EDITADO", "USUARIO_BLOQUEADO", "USUARIO_DESBLOQUEADO"} <= set(_acoes_de_log())
-
-
-def test_gestor_nao_bloqueia_nem_rebaixa_a_si_mesmo(app, usuarios_teste):
-    c = _logado(app, usuarios_teste, "gestor_email")
-    eu = _um(Usuario, email="gestor@teste.com")
-    c.post(f"/gestor/usuarios/{eu.id_usuario}/status", data={"status": "bloqueado"})
-    c.post(f"/gestor/usuarios/{eu.id_usuario}/editar", data={
-        "nome": eu.nome, "email": eu.email, "cargo": "Tecnico", "status_conta": "ativo"})
-    depois = _um(Usuario, id_usuario=eu.id_usuario)
-    assert depois.status_conta == StatusContaEnum.ativo and depois.cargo.value == "Gestor"
+    assert c.get("/gestor/usuarios").status_code == 404
+    assert c.post("/gestor/usuarios", data={"nome": "x"}).status_code == 404
+    assert "/gestor/usuarios" not in c.get("/gestor").get_data(as_text=True)
 
 
 @pytest.mark.parametrize("perfil", ["supervisor_email", "tecnico_email"])
 def test_so_o_gestor_mexe_em_usuarios_setores_e_cameras(app, usuarios_teste, perfil):
     c = _logado(app, usuarios_teste, perfil)
-    for rota in ("/gestor/usuarios", "/gestor/usuarios/1/editar", "/gestor/usuarios/1/status",
-                 "/gestor/setores", "/gestor/setores/1/editar", "/gestor/cameras", "/gestor/cameras/1/editar"):
+    for rota in ("/gestor/setores", "/gestor/setores/1/editar", "/gestor/cameras", "/gestor/cameras/1/editar"):
         assert c.post(rota, data={"nome": "x"}).status_code == 403, rota
 
 

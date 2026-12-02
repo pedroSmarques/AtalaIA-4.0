@@ -15,9 +15,12 @@
   <script src="{{ url_for('static', filename='js/ao_vivo.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/cameras.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/push.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/avisos_camera.js') }}" defer></script>
 </head>
 {% from 'componentes/avatar.html' import avatar %}
-<body data-novidades="{{ url_for('visao.novidades') }}" data-situacao-cameras="{{ url_for('visao.situacao') }}"
+{# Incidentes e avisos de camera so para gestor e supervisor: o tecnico de TI nao ve incidentes #}
+<body {% if usuario_cargo in ('Gestor', 'Supervisor') %}data-novidades="{{ url_for('visao.novidades') }}" data-avisos-cameras="{{ url_for('avisos.cameras') }}"{% endif %}
+      data-situacao-cameras="{{ url_for('visao.situacao') }}"
       data-push-chave="{{ push_chave_publica() if push_configurado() else '' }}"
       data-push-inscrever="{{ url_for('notificacoes.inscrever') }}" data-push-cancelar="{{ url_for('notificacoes.cancelar') }}"
       data-csrf="{{ csrf_token }}">

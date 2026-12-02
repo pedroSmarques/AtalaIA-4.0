@@ -27,6 +27,12 @@ def registrar_falha(identificador: str):
     _tentativas[identificador].append(datetime.now())
 
 
+def contar_tentativas(identificador: str) -> int:
+    """Falhas registradas para o IP/chave nos ultimos 5 minutos."""
+    agora = datetime.now()
+    return sum(1 for t in _tentativas.get(identificador, []) if agora - t < JANELA_BLOQUEIO)
+
+
 def limpar_tentativas(identificador: str):
     """Limpa o contador apos login bem-sucedido."""
     _tentativas.pop(identificador, None)

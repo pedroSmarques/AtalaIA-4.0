@@ -1,0 +1,56 @@
+/* Telas do Técnico de TI: usuários, segurança, manutenção de câmeras. Usa as variáveis de base.css. */
+
+/* situação da câmera e gravidade do evento */
+.status.defeito, .status.critica { background: var(--bg-vermelho); color: var(--vermelho); }
+.status.manutenção, .status.media { background: var(--bg-amarelo); color: var(--amarelo); }
+.status.alta  { background: var(--bg-laranja); color: var(--laranja); }
+.status.baixa { background: var(--bg-ciano);   color: var(--ciano); }
+.status.online  { background: var(--bg-verde);   color: var(--verde); }
+.status.offline { background: var(--bg-vermelho); color: var(--vermelho); }
+.status.conectando, .status.sem-servico { background: rgba(148,163,189,.1); color: var(--suave); }
+
+/* contadores pequenos (por tipo de evento, por status) */
+.contadores { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.contador {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 12px 14px; border: 1px solid var(--borda); border-radius: var(--r-md);
+  background: rgba(255,255,255,.02); color: inherit; text-decoration: none;
+}
+a.contador:hover { border-color: #55668c; }
+.contador .num { font-size: 22px; font-weight: 700; color: var(--texto); font-variant-numeric: tabular-nums; }
+.contador span { font-size: 12px; color: var(--suave); }
+.contador.ativo { border-color: var(--ciano); }
+
+/* filtros da tela de segurança */
+.filtros-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+.filtros-form .btn { height: 44px; }
+.filtros-acoes { display: flex; gap: 8px; }
+
+/* trecho da entrada: sempre texto (escapado pelo Jinja), nunca HTML */
+.trecho {
+  display: block; margin: 0; padding: 10px 12px;
+  font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.5;
+  background: #0b0f1a; border: 1px solid var(--borda); border-radius: var(--r-sm);
+  color: var(--texto); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.trecho-curto { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--suave);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.lista-dados { display: grid; grid-template-columns: max-content 1fr; gap: 10px 18px; margin: 0; }
+.lista-dados dt { color: var(--suave); font-size: 13px; }
+.lista-dados dd { margin: 0; color: var(--texto); font-size: 14px; overflow-wrap: anywhere; }
+
+.ips { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ips li { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.ips a { color: var(--ciano); font-family: 'JetBrains Mono', monospace; }
+
+.grade-2 { display: grid; gap: 20px; grid-template-columns: 1fr; }
+@media (min-width: 1024px) { .grade-2 { grid-template-columns: 2fr 1fr; } }
+
+.acoes-linha { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.texto-suave { color: var(--suave); font-size: 12px; }
+.aviso-box {
+  padding: 12px 14px; border-radius: var(--r-md); font-size: 13px; line-height: 1.5;
+  background: var(--bg-amarelo); color: var(--amarelo); margin-bottom: 16px;
+}
+.setores-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }

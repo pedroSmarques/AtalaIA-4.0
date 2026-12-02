@@ -45,6 +45,7 @@ def criar_app(config_class=Config):
     from app.visao.rotas import visao_bp
     from app.pwa import pwa_bp
     from app.notificacoes.rotas import notificacoes_bp
+    from app.manutencao.rotas import avisos_bp
 
     app.register_blueprint(autenticacao_bp)
     app.register_blueprint(gestor_bp)
@@ -55,6 +56,13 @@ def criar_app(config_class=Config):
     app.register_blueprint(visao_bp)
     app.register_blueprint(pwa_bp)
     app.register_blueprint(notificacoes_bp)
+    app.register_blueprint(avisos_bp)
+
+    # Logs de seguranca (SQLi/XSS em parametros e formularios) e avisos de camera com problema
+    from app.seguranca import registrar_seguranca
+    from app.manutencao import registrar_manutencao
+    registrar_seguranca(app)
+    registrar_manutencao(app)
 
     # Notificacoes push: chaves VAPID e envio ao surgir incidente / camera offline
     from app.notificacoes import registrar_notificacoes
@@ -101,7 +109,7 @@ def criar_app(config_class=Config):
             set_access_cookies(resposta, novo)
         # Telas autenticadas nunca ficam em cache: o botao "voltar" depois do logout
         # nao pode reabrir o painel a partir do cache do navegador.
-        if request.blueprint in ("gestor", "supervisor", "tecnico", "autenticacao", "perfil", "relatorios", "visao", "notificacoes"):
+        if request.blueprint in ("gestor", "supervisor", "tecnico", "autenticacao", "perfil", "relatorios", "visao", "notificacoes", "avisos"):
             resposta.headers["Cache-Control"] = "no-store, max-age=0"
             resposta.headers["Pragma"] = "no-cache"
         return resposta

@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block titulo %}Auditoria{% endblock %}
+
+{% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tecnico.css') }}">
+<div class="pag-header">
+  <div>
+    <p class="pag-rotulo">AUDITORIA</p>
+    <h1 class="pag-titulo">Ações no sistema</h1>
+  </div>
+</div>
+
+<div class="secao-card">
+  <div class="secao-card-header">
+    <h2 class="secao-card-titulo">Registros de atividade</h2>
+    <p class="secao-card-sub">{{ logs | length }} mais recentes · registros de incidentes ficam só com gestor e supervisor</p>
+  </div>
+  <div class="tabela-wrap">
+    <div class="tabela">
+      <div class="linha cabecalho" style="grid-template-columns:140px 1fr 1fr 1.6fr 110px">
+        <span>DATA / HORA</span><span>AÇÃO</span><span>USUÁRIO</span><span>DETALHES</span><span>IP ORIGEM</span>
+      </div>
+      {% for log in logs %}
+      <div class="linha" style="grid-template-columns:140px 1fr 1fr 1.6fr 110px">
+        <span class="texto-suave">{{ log.data_hora.strftime('%d/%m/%Y %H:%M') if log.data_hora else '—' }}</span>
+        <span style="font-size:13px;color:#fff">{{ log.acao_realizada }}</span>
+        <span style="font-size:12px">{{ log.usuario.nome if log.usuario else 'sistema' }}</span>
+        <span class="trecho-curto" title="{{ log.detalhes or '' }}">{{ log.detalhes or '—' }}</span>
+        <span class="texto-suave">{{ log.ip_origem }}</span>
+      </div>
+      {% else %}
+      <div class="estado-vazio"><p>Nenhum registro encontrado.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

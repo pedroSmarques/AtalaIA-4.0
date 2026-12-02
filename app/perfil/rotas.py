@@ -7,6 +7,7 @@ from app.autenticacao.decoradores import perfil_requerido
 from app.autenticacao.servico import verificar_bloqueio, registrar_falha, limpar_tentativas
 from app.contexto import contexto_usuario
 from app.perfil.fotos import ErroFoto, salvar_foto, apagar_foto, processar_foto
+from app.seguranca.eventos import registrar_evento
 from src.database import abrir_sessao
 from src.dao.usuario_dao import UsuarioDAO
 
@@ -74,6 +75,7 @@ def salvar_dados():
             conteudo_ok = processar_foto(arquivo)
         except ErroFoto as e:
             erros["foto"] = str(e)
+            registrar_evento("UPLOAD_RECUSADO", trecho=f"foto de perfil '{arquivo.filename}': {e}")
 
     if erros:
         flash("Corrija os campos destacados.", "erro")
@@ -122,6 +124,7 @@ def trocar_senha():
     confirmacao = request.form.get("confirmar_senha", "")
 
     if verificar_bloqueio(chave_bloqueio):
+        registrar_evento("RATE_LIMIT", trecho="troca de senha: muitas tentativas com a senha atual errada")
         flash("Muitas tentativas. Aguarde alguns minutos.", "erro")
         return _pagina(status=429)
 

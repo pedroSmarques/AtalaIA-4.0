@@ -15,7 +15,7 @@
     <img class="cam-video" src="{{ url_for('visao.video', id_camera=cam.id_camera) }}"
          alt="Vídeo ao vivo da câmera {{ cam.codigo_identificador }}" decoding="async">
     {% else %}
-    <span class="cam-estado">{{ 'Em manutenção' if estado == 'manutenção' else 'Inativa' }}</span>
+    <span class="cam-estado">{{ {'manutenção': 'Em manutenção', 'defeito': 'Com defeito'}.get(estado, 'Inativa') }}</span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/></svg>
     {% endif %}
   </div>

@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block titulo %}Evento #{{ evento.id_evento }}{% endblock %}
+
+{% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tecnico.css') }}">
+<div class="pag-header">
+  <div>
+    <p class="pag-rotulo">LOGS DE SEGURANÇA · EVENTO #{{ evento.id_evento }}</p>
+    <h1 class="pag-titulo">{{ rotulo }}</h1>
+  </div>
+  <a href="{{ url_for('tecnico.logs') }}" class="btn btn-secundario">← Voltar aos logs</a>
+</div>
+
+<div class="secao-card">
+  <dl class="lista-dados">
+    <dt>Tipo</dt><dd>{{ evento.tipo }}</dd>
+    <dt>Gravidade</dt><dd><b class="status {{ evento.gravidade.value }}">{{ evento.gravidade.value }}</b></dd>
+    <dt>Data / hora</dt><dd>{{ evento.data_hora.strftime('%d/%m/%Y %H:%M:%S') }}</dd>
+    <dt>IP de origem</dt><dd><a href="{{ url_for('tecnico.logs', ip=evento.ip_origem) }}">{{ evento.ip_origem }}</a> · {{ do_mesmo_ip }} evento(s) deste IP nas últimas 24 h</dd>
+    <dt>Rota</dt><dd>{{ evento.metodo or '' }} {{ evento.rota or '—' }}</dd>
+    <dt>Usuário</dt><dd>{% if evento.usuario %}{{ evento.usuario.nome }} ({{ evento.usuario.email }}){% else %}não identificado{% endif %}</dd>
+  </dl>
+</div>
+
+<div class="secao-card">
+  <div class="secao-card-header">
+    <div>
+      <h2 class="secao-card-titulo">Trecho da entrada</h2>
+      <p class="secao-card-sub">Até 200 caracteres, sem senhas nem tokens. Mostrado como texto: nada aqui é executado.</p>
+    </div>
+  </div>
+  <pre class="trecho" data-trecho>{{ evento.trecho_entrada or '—' }}</pre>
+</div>
+{% endblock %}

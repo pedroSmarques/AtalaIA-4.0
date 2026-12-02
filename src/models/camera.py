@@ -1,5 +1,5 @@
 import enum
-from sqlalchemy import Column, Integer, String, Enum, ForeignKey
+from sqlalchemy import Column, DateTime, Integer, String, Enum, ForeignKey
 from sqlalchemy.orm import relationship
 from src.database import Base
 
@@ -7,6 +7,7 @@ class StatusCameraEnum(str, enum.Enum):
     ativa = "ativa"
     inativa = "inativa"
     manutencao = "manutenção"
+    defeito = "defeito"
 
 class Camera(Base):
     __tablename__ = "Camera"
@@ -20,6 +21,9 @@ class Camera(Base):
     )
     fps_operacao = Column(Integer, nullable=False)
     fk_Setor_id_setor = Column(Integer, ForeignKey("Setor.id_setor"), nullable=False)
+    # Manutencao/defeito: o que o tecnico descreveu e desde quando a camera esta assim
+    descricao_status = Column(String(500), nullable=True)
+    status_desde = Column(DateTime, nullable=True)
 
     # Relacionamentos
     setor = relationship("Setor", back_populates="cameras", lazy="joined")  # lido pelos templates apos fechar a sessao

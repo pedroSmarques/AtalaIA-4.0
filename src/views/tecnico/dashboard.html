@@ -2,74 +2,109 @@
 {% block titulo %}Dashboard{% endblock %}
 
 {% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tecnico.css') }}">
 <div class="pag-header">
   <div>
-    <p class="pag-rotulo">INFRAESTRUTURA</p>
+    <p class="pag-rotulo">ADMINISTRAÇÃO DA PLATAFORMA</p>
     <h1 class="pag-titulo">Dashboard</h1>
   </div>
-  <a href="{{ url_for('tecnico.cameras') }}" class="btn btn-primario">
-    <svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/></svg>
-    Gerenciar Câmeras
+  <a href="{{ url_for('tecnico.usuarios') }}" class="btn btn-primario">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-1a7 7 0 0114 0v1"/><path d="M20 8v6M23 11h-6"/></svg>
+    Gerenciar contas
   </a>
 </div>
 
 <div class="cards-grid">
   <div class="card-indicador">
-    <div class="card-icone verde">
-      <svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/></svg>
-    </div>
+    <div class="card-icone verde"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-1a7 7 0 0114 0v1"/></svg></div>
     <div class="card-corpo">
-      <p class="card-rotulo">CÂMERAS ATIVAS</p>
-      <p class="card-valor">{{ cameras_ativas }}</p>
-      <p class="card-desc">em operação</p>
+      <p class="card-rotulo">CONTAS ATIVAS</p>
+      <p class="card-valor" data-teste="contas-ativas">{{ contas.ativo }}</p>
+      <p class="card-desc">podem entrar no sistema</p>
     </div>
   </div>
   <div class="card-indicador">
-    <div class="card-icone vermelho">
-      <svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
-    </div>
+    <div class="card-icone vermelho"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-1a7 7 0 0114 0v1"/><path d="M17 11l5 5M22 11l-5 5"/></svg></div>
     <div class="card-corpo">
-      <p class="card-rotulo">INATIVAS</p>
-      <p class="card-valor">{{ cameras_inativas }}</p>
-      <p class="card-desc">sem sinal</p>
+      <p class="card-rotulo">CONTAS INATIVAS</p>
+      <p class="card-valor" data-teste="contas-inativas">{{ contas.inativo + contas.bloqueado }}</p>
+      <p class="card-desc">desativadas ou bloqueadas</p>
     </div>
   </div>
   <div class="card-indicador">
-    <div class="card-icone amarelo">
-      <svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
-    </div>
+    <div class="card-icone ciano"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/></svg></div>
     <div class="card-corpo">
-      <p class="card-rotulo">MANUTENÇÃO</p>
-      <p class="card-valor">{{ cameras_manutencao }}</p>
-      <p class="card-desc">em intervenção</p>
+      <p class="card-rotulo">CÂMERAS ONLINE</p>
+      <p class="card-valor">{{ cameras_online }}<span class="card-valor-sm"> / {{ cameras_total }}</span></p>
+      <p class="card-desc">{% if servico_cameras %}{{ cameras_offline }} ativa(s) sem sinal{% else %}serviço de vídeo desligado{% endif %}</p>
+    </div>
+  </div>
+  <div class="card-indicador">
+    <div class="card-icone {{ 'vermelho' if seguranca_24h.total else 'verde' }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M12 8v5M12 16v.1"/></svg></div>
+    <div class="card-corpo">
+      <p class="card-rotulo">EVENTOS DE SEGURANÇA</p>
+      <p class="card-valor" data-teste="eventos-24h">{{ seguranca_24h.total }}</p>
+      <p class="card-desc">nas últimas 24 horas</p>
     </div>
   </div>
 </div>
 
-<div class="secao-card">
-  <div class="secao-card-header">
-    <div>
-      <h2 class="secao-card-titulo">Câmeras com Problema</h2>
-      <p class="secao-card-sub">Requerem atenção técnica</p>
+<div class="grade-2">
+  <div class="secao-card">
+    <div class="secao-card-header">
+      <div>
+        <h2 class="secao-card-titulo">Segurança · últimas 24 h</h2>
+        <p class="secao-card-sub">Eventos por tipo</p>
+      </div>
+      <a href="{{ url_for('tecnico.logs') }}" class="btn btn-secundario btn-sm">Ver logs</a>
     </div>
-    <a href="{{ url_for('tecnico.cameras') }}" class="btn btn-secundario btn-sm">Ver todas</a>
-  </div>
-  <div class="tabela-wrap">
-    <div class="tabela">
-      <div class="linha cabecalho" style="grid-template-columns:80px 1fr 100px 80px">
-        <span>CÓD.</span><span>SETOR</span><span>STATUS</span><span>FPS</span>
-      </div>
-      {% for cam in cameras if cam.status.value != 'ativa' %}
-      <div class="linha" style="grid-template-columns:80px 1fr 100px 80px">
-        <span style="font-weight:600;font-size:13px">{{ cam.codigo_identificador }}</span>
-        <span style="font-size:13px;color:#fff">{{ cam.setor.nome_setor }}</span>
-        <span><b class="status {{ cam.status.value | replace(' ','_') }}">{{ cam.status.value | upper }}</b></span>
-        <span style="font-size:13px">{{ cam.fps_operacao }} fps</span>
-      </div>
-      {% else %}
-      <div class="estado-vazio"><p>Todas as câmeras estão operacionais.</p></div>
+    {% if seguranca_24h.por_tipo %}
+    <div class="contadores">
+      {% for tipo, total in seguranca_24h.por_tipo | dictsort(by='value', reverse=true) %}
+      <a class="contador" href="{{ url_for('tecnico.logs', tipo=tipo) }}"><span class="num">{{ total }}</span><span>{{ rotulo_evento.get(tipo, tipo) }}</span></a>
       {% endfor %}
     </div>
+    {% else %}
+    <div class="estado-vazio"><p>Nenhum evento de segurança nas últimas 24 horas.</p></div>
+    {% endif %}
+    {% if seguranca_24h.recentes %}
+    <div class="tabela-wrap" style="margin-top:16px">
+      <div class="tabela">
+        {% for ev in seguranca_24h.recentes %}
+        <a class="linha" href="{{ url_for('tecnico.detalhe_evento', id_evento=ev.id_evento) }}" style="grid-template-columns:110px 1fr 120px 80px;text-decoration:none;color:inherit">
+          <span class="texto-suave">{{ ev.data_hora.strftime('%d/%m %H:%M:%S') }}</span>
+          <span style="font-size:13px">{{ rotulo_evento.get(ev.tipo, ev.tipo) }}</span>
+          <span class="trecho-curto">{{ ev.ip_origem }}</span>
+          <span><b class="status {{ ev.gravidade.value }}">{{ ev.gravidade.value }}</b></span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="secao-card">
+    <div class="secao-card-header">
+      <div>
+        <h2 class="secao-card-titulo">Câmeras por situação</h2>
+        <p class="secao-card-sub">{{ cameras_total }} cadastradas</p>
+      </div>
+      <a href="{{ url_for('tecnico.cameras') }}" class="btn btn-secundario btn-sm">Manutenção</a>
+    </div>
+    <div class="contadores">
+      {% for valor, total in cameras_por_status.items() %}
+      <div class="contador"><span class="num">{{ total }}</span><span><b class="status {{ valor }}">{{ rotulo_status_camera.get(valor, valor) }}</b></span></div>
+      {% endfor %}
+    </div>
+    {% set com_problema = cameras | selectattr('status.value', 'in', ['defeito', 'manutenção']) | list %}
+    {% if com_problema %}
+    <ul class="ips" style="margin-top:16px">
+      {% for cam in com_problema %}
+      <li><span><strong>{{ cam.codigo_identificador }}</strong> · {{ cam.setor.nome_setor }}</span>
+          <b class="status {{ cam.status.value }}">{{ rotulo_status_camera.get(cam.status.value) }}</b></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

@@ -9,11 +9,17 @@ def registrar_handlers_erro(app):
 
     @app.errorhandler(403)
     def acesso_negado(e):
+        from flask import request
+        from app.seguranca.eventos import registrar_evento
+        if not request.environ.get("atalaia.evento_403_registrado"):   # CSRF invalido ja foi registrado como tal
+            registrar_evento("ACESSO_NEGADO", trecho=f"{request.method} {request.path}")
         return render_template("erros/403.html"), 403
 
     @app.errorhandler(413)
     def arquivo_grande(e):
-        from flask import flash, redirect, url_for
+        from flask import flash, redirect, request, url_for
+        from app.seguranca.eventos import registrar_evento
+        registrar_evento("UPLOAD_RECUSADO", trecho=f"grande demais: {request.content_length or '?'} bytes em {request.path}")
         flash("O arquivo enviado é grande demais. A foto deve ter no máximo 2 MB.", "erro")
         return redirect(url_for("perfil.meu_perfil"))
 

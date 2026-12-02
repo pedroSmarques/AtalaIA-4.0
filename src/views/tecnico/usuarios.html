@@ -1,0 +1,204 @@
+{% extends 'base.html' %}
+{% from 'componentes/formulario.html' import modal, campo, campo_select, campo_senha with context %}
+{% from 'componentes/avatar.html' import avatar %}
+{% block titulo %}Usuários{% endblock %}
+
+{% set cargos = [('Gestor', 'Gestor'), ('Supervisor', 'Supervisor')] %}
+
+{% macro campos_usuario(u) -%}
+{{ {'nome': u.nome, 'email': u.email, 'cargo': u.cargo.value} | tojson | forceescape }}
+{%- endmacro %}
+
+{% macro setores_opcoes(prefixo) %}
+  {% if setores %}
+  <fieldset class="form-secao">
+    <legend class="form-secao-titulo">Setores que acompanha</legend>
+    <p class="campo-dica" style="margin:0 0 10px">Recebe os avisos de câmera destes setores. Nenhum marcado = todos os setores.</p>
+    <div class="setores-opcoes">
+      {% for s in setores %}
+      <label class="opcao"><input type="checkbox" name="setores" value="{{ s.id_setor }}" id="{{ prefixo }}Setor{{ s.id_setor }}"><span class="opcao-cartao">{{ s.nome_setor }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endif %}
+{% endmacro %}
+
+{# Botões de cada conta: editar + desativar/reativar (ambos pedem motivo e quem solicitou) #}
+{% macro acoes(u, compacto=False) %}
+  <button type="button" class="{{ 'seta' if compacto else 'btn btn-secundario' }}" title="Editar" aria-label="Editar {{ u.nome }}"
+          data-editar="modalEditUsuario" data-acao="{{ url_for('tecnico.editar_usuario', id_usuario=u.id_usuario) }}"
+          data-campos="{{ campos_usuario(u) }}" data-setores="{{ setores_do_usuario.get(u.id_usuario, []) | tojson | forceescape }}">
+    <svg viewBox="0 0 24 24" aria-hidden="true" {% if compacto %}style="width:15px;height:15px"{% endif %}><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+    {% if not compacto %}Editar{% endif %}
+  </button>
+  {% if u.status_conta.value == 'ativo' %}
+  <button type="button" class="{{ 'seta' if compacto else 'btn btn-perigo' }}" title="Desativar" aria-label="Desativar {{ u.nome }}" {% if compacto %}style="color:var(--vermelho)"{% endif %}
+          data-editar="modalDesativar" data-acao="{{ url_for('tecnico.desativar_usuario', id_usuario=u.id_usuario) }}"
+          data-campos="{{ {'conta': u.nome ~ ' (' ~ u.email ~ ')'} | tojson | forceescape }}">
+    <svg viewBox="0 0 24 24" aria-hidden="true" {% if compacto %}style="width:15px;height:15px"{% endif %}><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>
+    {% if not compacto %}Desativar{% endif %}
+  </button>
+  {% else %}
+  <button type="button" class="{{ 'seta' if compacto else 'btn btn-secundario' }}" title="Reativar" aria-label="Reativar {{ u.nome }}" {% if compacto %}style="color:var(--verde)"{% endif %}
+          data-editar="modalReativar" data-acao="{{ url_for('tecnico.reativar_usuario', id_usuario=u.id_usuario) }}"
+          data-campos="{{ {'conta': u.nome ~ ' (' ~ u.email ~ ')'} | tojson | forceescape }}">
+    <svg viewBox="0 0 24 24" aria-hidden="true" {% if compacto %}style="width:15px;height:15px"{% endif %}><path d="M4 12a8 8 0 0114-5.3L20 9M20 4v5h-5"/></svg>
+    {% if not compacto %}Reativar{% endif %}
+  </button>
+  {% endif %}
+{% endmacro %}
+
+{% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tecnico.css') }}">
+<div class="pag-header">
+  <div>
+    <p class="pag-rotulo">ADMINISTRAÇÃO DA PLATAFORMA</p>
+    <h1 class="pag-titulo">Contas de gestores e supervisores</h1>
+  </div>
+  <button class="btn btn-primario" data-modal-open="modalUsuario" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    Nova conta
+  </button>
+</div>
+
+<div class="secao-card">
+  <div class="secao-card-header">
+    <div>
+      <h2 class="secao-card-titulo">Contas</h2>
+      <p class="secao-card-sub">{{ usuarios | length }} contas · desativar nunca apaga: a conta fica inativa e as sessões caem na hora</p>
+    </div>
+  </div>
+
+  <ul class="lista-cards" aria-label="Contas">
+    {% for u in usuarios %}
+    <li class="item-card">
+      <div class="item-card-topo">
+        <span class="item-card-avatar">{{ avatar(u.nome, u.foto_perfil | url_foto) }}</span>
+        <div class="item-card-id">
+          <strong class="item-card-nome">{{ u.nome }}</strong>
+          <span class="item-card-email">{{ u.email }}</span>
+        </div>
+        <b class="status {{ u.status_conta.value }}">{{ u.status_conta.value | upper }}</b>
+      </div>
+      <div class="item-card-linha">
+        <span class="item-card-rotulo">CARGO</span>
+        <span class="item-card-cargo">{{ u.cargo | rotulo_cargo }}{% if u.troca_senha_obrigatoria %} · senha provisória{% endif %}</span>
+      </div>
+      <div class="item-card-acoes">{{ acoes(u) }}</div>
+    </li>
+    {% else %}
+    <li class="estado-vazio"><p>Nenhuma conta de gestor ou supervisor.</p></li>
+    {% endfor %}
+  </ul>
+
+  <div class="tabela-wrap tabela-so-desktop">
+    <div class="tabela">
+      <div class="linha cabecalho" style="grid-template-columns:1.2fr 1.4fr 100px 1fr 100px 90px">
+        <span>NOME</span><span>E-MAIL</span><span>CARGO</span><span>SETORES</span><span>STATUS</span><span>AÇÕES</span>
+      </div>
+      {% for u in usuarios %}
+      <div class="linha" style="grid-template-columns:1.2fr 1.4fr 100px 1fr 100px 90px">
+        <span class="linha-pessoa">
+          <span class="linha-avatar">{{ avatar(u.nome, u.foto_perfil | url_foto) }}</span>
+          <span style="font-weight:600;color:#fff;font-size:14px;overflow-wrap:anywhere">{{ u.nome }}</span>
+        </span>
+        <span style="font-size:13px;color:var(--suave);overflow-wrap:anywhere">{{ u.email }}</span>
+        <span style="font-size:13px;color:var(--ciano)">{{ u.cargo | rotulo_cargo }}</span>
+        <span class="texto-suave">{{ nomes_setores_do_usuario.get(u.id_usuario) | join(', ') or 'Todos' }}</span>
+        <span><b class="status {{ u.status_conta.value }}">{{ u.status_conta.value | upper }}</b>
+          {% if u.troca_senha_obrigatoria %}<br><span class="texto-suave">senha provisória</span>{% endif %}</span>
+        <span class="acoes-linha">{{ acoes(u, compacto=True) }}</span>
+      </div>
+      {% else %}
+      <div class="estado-vazio"><p>Nenhuma conta de gestor ou supervisor.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="secao-card">
+  <div class="secao-card-header">
+    <div>
+      <h2 class="secao-card-titulo">Histórico de desativações e reativações</h2>
+      <p class="secao-card-sub">Motivo, quem pediu e quem executou</p>
+    </div>
+  </div>
+  <div class="tabela-wrap">
+    <div class="tabela">
+      <div class="linha cabecalho" style="grid-template-columns:120px 1fr 100px 1.5fr 1fr 1fr">
+        <span>DATA</span><span>CONTA</span><span>AÇÃO</span><span>MOTIVO</span><span>SOLICITADO POR</span><span>EXECUTADO POR</span>
+      </div>
+      {% for h in historico %}
+      <div class="linha" style="grid-template-columns:120px 1fr 100px 1.5fr 1fr 1fr">
+        <span class="texto-suave">{{ h.data_hora.strftime('%d/%m/%Y %H:%M') }}</span>
+        <span style="font-size:13px">{{ h.usuario.nome }}</span>
+        <span><b class="status {{ 'inativo' if h.acao == 'desativada' else 'ativo' }}">{{ h.acao }}</b></span>
+        <span style="font-size:13px;overflow-wrap:anywhere">{{ h.motivo }}</span>
+        <span style="font-size:13px;overflow-wrap:anywhere">{{ h.solicitado_por }}</span>
+        <span class="texto-suave">{{ h.tecnico.nome if h.tecnico else '—' }}</span>
+      </div>
+      {% else %}
+      <div class="estado-vazio"><p>Nenhuma conta foi desativada ou reativada ainda.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% call modal('modalUsuario', 'Nova conta', sub='Gestor ou supervisor. A senha é provisória: a pessoa troca no primeiro acesso.', acao=url_for('tecnico.criar_usuario'),
+              icone='<circle cx="9" cy="7" r="4"/><path d="M2 21v-1a7 7 0 0114 0v1"/><path d="M20 8v6M23 11h-6"/>') %}
+  <fieldset class="form-secao">
+    <legend class="form-secao-titulo">Dados pessoais</legend>
+    <div class="form-grid">
+      {{ campo('usuNome', 'nome', 'Nome completo', obrigatorio=True, largo=True, autocomplete='off', maxlength=100, placeholder='Ex.: Maria da Silva') }}
+      {{ campo('usuEmail', 'email', 'E-mail', tipo='email', obrigatorio=True, autocomplete='off', placeholder='nome@empresa.com') }}
+      {{ campo('usuCpf', 'cpf', 'CPF', obrigatorio=True, inputmode='numeric', data_mascara='cpf', maxlength=14,
+               pattern='[0-9]{3}\\.[0-9]{3}\\.[0-9]{3}-[0-9]{2}', data_msg='Informe o CPF completo: 000.000.000-00.',
+               autocomplete='off', placeholder='000.000.000-00') }}
+    </div>
+  </fieldset>
+  <fieldset class="form-secao">
+    <legend class="form-secao-titulo">Acesso</legend>
+    <div class="form-grid">
+      {{ campo_select('usuCargo', 'cargo', 'Cargo', cargos, obrigatorio=True) }}
+      {{ campo_senha('usuSenha', 'senha', 'Senha provisória', obrigatorio=True, dica='Mínimo de 8 caracteres. Troca obrigatória no primeiro acesso.') }}
+    </div>
+  </fieldset>
+  {{ setores_opcoes('novo') }}
+{% endcall %}
+
+{% call modal('modalEditUsuario', 'Editar conta', sub='Nome, e-mail, cargo e setores. Para desativar use o botão próprio.', salvar='Salvar alterações',
+              icone='<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>') %}
+  <div class="form-grid">
+    {{ campo('editUsuNome', 'nome', 'Nome completo', obrigatorio=True, largo=True, autocomplete='off', maxlength=100) }}
+    {{ campo('editUsuEmail', 'email', 'E-mail', tipo='email', obrigatorio=True, largo=True, autocomplete='off') }}
+    {{ campo_select('editUsuCargo', 'cargo', 'Cargo', cargos, obrigatorio=True) }}
+  </div>
+  {{ setores_opcoes('edit') }}
+{% endcall %}
+
+{% call modal('modalDesativar', 'Desativar conta', sub='A conta fica inativa (não é apagada) e as sessões abertas caem na hora.', salvar='Desativar conta', cor='vermelho',
+              icone='<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>') %}
+  <div class="form-grid">
+    {{ campo('desConta', 'conta', 'Conta', largo=True, readonly='readonly') }}
+    <div class="campo campo-full">
+      <label for="desMotivo" class="req">Motivo</label>
+      <textarea id="desMotivo" name="motivo" rows="3" maxlength="500" required></textarea>
+    </div>
+    {{ campo('desSolicitante', 'solicitado_por', 'Solicitado por (nome e cargo)', obrigatorio=True, largo=True, maxlength=150, autocomplete='off', placeholder='Ex.: Ana Souza, Gerente de RH') }}
+  </div>
+{% endcall %}
+
+{% call modal('modalReativar', 'Reativar conta', sub='A pessoa volta a entrar com a senha que já tinha. Fica registrado no histórico.', salvar='Reativar conta',
+              icone='<path d="M4 12a8 8 0 0114-5.3L20 9M20 4v5h-5"/>') %}
+  <div class="form-grid">
+    {{ campo('reaConta', 'conta', 'Conta', largo=True, readonly='readonly') }}
+    <div class="campo campo-full">
+      <label for="reaMotivo" class="req">Motivo</label>
+      <textarea id="reaMotivo" name="motivo" rows="3" maxlength="500" required></textarea>
+    </div>
+    {{ campo('reaSolicitante', 'solicitado_por', 'Solicitado por (nome e cargo)', obrigatorio=True, largo=True, maxlength=150, autocomplete='off') }}
+  </div>
+{% endcall %}
+
+<script src="{{ url_for('static', filename='js/tecnico.js') }}" defer></script>
+{% endblock %}

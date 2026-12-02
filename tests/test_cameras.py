@@ -294,7 +294,7 @@ def test_rota_do_video_entrega_mjpeg(app, cliente, usuarios_teste, dados_de_exem
 
 
 def test_novidades_traz_incidentes_novos(app, cliente, usuarios_teste, dados_de_exemplo, tmp_path, video_curto):
-    entrar(cliente, usuarios_teste["tecnico_email"])
+    entrar(cliente, usuarios_teste["supervisor_email"])
     antes = cliente.get("/visao/novidades").get_json()
     with app.app_context():
         servico, _, _ = _servico(app, dados_de_exemplo, tmp_path, DetectorFalso())

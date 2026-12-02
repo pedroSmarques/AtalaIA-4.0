@@ -1,5 +1,5 @@
 import enum
-from sqlalchemy import Column, Integer, String, DateTime, Enum, func
+from sqlalchemy import Boolean, Column, Integer, String, DateTime, Enum, func
 from sqlalchemy.orm import relationship
 from app.database import Base
 from src.models.associacoes import setor_usuario
@@ -27,6 +27,10 @@ class Usuario(Base):
     token_push = Column(String(255), nullable=True)
     foto_perfil = Column(String(100), nullable=True)  # nome do arquivo em static/uploads/avatares/
     data_criacao = Column(DateTime, server_default=func.now())
+    # Senha provisoria (cadastro feito pelo tecnico): a pessoa troca no primeiro acesso
+    troca_senha_obrigatoria = Column(Boolean, nullable=False, default=False, server_default="0")
+    # Sobe a cada desativacao: tokens JWT emitidos antes deixam de valer (claim "sv")
+    versao_sessao = Column(Integer, nullable=False, default=0, server_default="0")
 
     # Relacionamentos
     setores = relationship("Setor", secondary=setor_usuario, back_populates="usuarios")

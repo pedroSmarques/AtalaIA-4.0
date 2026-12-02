@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071022">
+  <title>Defina sua senha — ATALAIA</title>
+  {% include 'componentes/pwa_head.html' %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/toast.css') }}">
+  <script src="{{ url_for('static', filename='js/toast.js') }}" defer></script>
+  <style>
+    .msg-erro { color: #f87171; font-size: 13px; margin-top: 6px; }
+    .campo-dica { color: #94a3bd; font-size: 12px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+{% include 'componentes/mensagens.html' %}
+
+<aside id="lado_esquerdo" aria-label="Apresentação ATALAIA 4.0">
+  <header class="logo-container">
+    <div class="logo-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        <polyline points="9 12 11 14 15 10"></polyline>
+      </svg>
+    </div>
+    <span class="logo-text">ATALAIA <span id="cor_azul">4.0</span></span>
+  </header>
+  <div id="conteudo_esquerdo">
+    <p class="subtitulo-azul">PRIMEIRO ACESSO</p>
+    <h1>Sua conta foi criada pelo Técnico de TI.</h1>
+    <p class="texto-introducao">A senha que você recebeu é provisória. Defina agora uma senha só sua para continuar.</p>
+  </div>
+  <footer id="rodape_lado_esquerdo">&copy; 2026 APPA SYSTEMS &middot; AMBIENTE SEGURO</footer>
+</aside>
+
+<main id="lado_direito" aria-label="Definir nova senha">
+  <div id="conteudo_direito">
+    <p class="subtitulo-azul">TROCA OBRIGATÓRIA</p>
+    <h2>Olá, {{ primeiro_nome }}.</h2>
+    <p class="texto-introducao">Crie uma senha com pelo menos 8 caracteres, diferente da provisória.</p>
+
+    <form action="{{ url_for('autenticacao.primeiro_acesso') }}" method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="campo">
+        <label for="txtNova">Nova senha</label>
+        <input type="password" id="txtNova" name="nova_senha" autocomplete="new-password" required minlength="8"
+               {% if erros.nova_senha %}aria-invalid="true" aria-describedby="txtNovaErro"{% endif %}>
+        {% if erros.nova_senha %}<p class="msg-erro" id="txtNovaErro">{{ erros.nova_senha }}</p>{% endif %}
+      </div>
+      <div class="campo">
+        <label for="txtConfirma">Confirme a nova senha</label>
+        <input type="password" id="txtConfirma" name="confirmar_senha" autocomplete="new-password" required minlength="8"
+               {% if erros.confirmar_senha %}aria-invalid="true" aria-describedby="txtConfirmaErro"{% endif %}>
+        {% if erros.confirmar_senha %}<p class="msg-erro" id="txtConfirmaErro">{{ erros.confirmar_senha }}</p>{% endif %}
+      </div>
+      <button type="submit" class="btn-submit">Salvar senha e entrar &rarr;</button>
+    </form>
+    <form action="{{ url_for('autenticacao.logout') }}" method="post" style="margin-top:16px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="texto-protegido" style="background:none;border:0;cursor:pointer;text-decoration:underline">Sair sem trocar</button>
+    </form>
+  </div>
+</main>
+</body>
+</html>

@@ -4,10 +4,11 @@
 {% block titulo %}Câmeras{% endblock %}
 
 {% block conteudo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tecnico.css') }}">
 <div class="pag-header">
   <div>
-    <p class="pag-rotulo">INFRAESTRUTURA</p>
-    <h1 class="pag-titulo">Gerenciamento de Câmeras</h1>
+    <p class="pag-rotulo">MANUTENÇÃO</p>
+    <h1 class="pag-titulo">Câmeras</h1>
   </div>
   <button type="button" class="btn btn-secundario" data-modal-open="modalRelatorio" data-relatorio="cameras" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>
@@ -15,32 +16,54 @@
   </button>
 </div>
 
-{% if cameras %}
-<div class="cam-grade">
-  {% for cam in cameras %}{{ camera_card(cam) }}{% endfor %}
-</div>
+{% if not servico_cameras %}
+<p class="aviso-box" role="status">O serviço de vídeo está desligado: conexão, FPS e último quadro aparecem quando o servidor sobe as câmeras.</p>
 {% endif %}
 
 <div class="secao-card">
   <div class="secao-card-header">
-    <h2 class="secao-card-titulo">Câmeras</h2>
-    <p class="secao-card-sub">{{ cameras | length }} câmeras cadastradas</p>
+    <div>
+      <h2 class="secao-card-titulo">Situação das câmeras</h2>
+      <p class="secao-card-sub">{{ cameras | length }} cadastradas · conexão atualizada a cada 5 s</p>
+    </div>
   </div>
   <div class="tabela-wrap">
     <div class="tabela">
-      <div class="linha cabecalho" style="grid-template-columns:90px 1fr 1.6fr 70px 100px 36px">
-        <span>CÓDIGO</span><span>SETOR</span><span>FONTE</span><span>FPS</span><span>STATUS</span><span></span>
+      <div class="linha cabecalho" style="grid-template-columns:90px 1fr 130px 110px 90px 150px 1.4fr 110px">
+        <span>CÓDIGO</span><span>SETOR</span><span>SITUAÇÃO</span><span>CONEXÃO</span><span>FPS</span><span>ÚLTIMO QUADRO</span><span>FONTE / PROBLEMA</span><span>AÇÕES</span>
       </div>
       {% for cam in cameras %}
-      <div class="linha" data-status="{{ cam.status.value }}" style="grid-template-columns:90px 1fr 1.6fr 70px 100px 36px">
+      {% set vivo = ao_vivo.get(cam.id_camera) %}
+      <div class="linha" data-status="{{ cam.status.value }}" {% if vivo %}data-conexao-camera="{{ cam.id_camera }}"{% endif %}
+           style="grid-template-columns:90px 1fr 130px 110px 90px 150px 1.4fr 110px">
         <span style="font-size:12px;font-weight:700">{{ cam.codigo_identificador }}</span>
         <span style="font-size:14px">{{ cam.setor.nome_setor }}</span>
-        <span style="font-size:11px;color:var(--suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ cam.url_rtsp_stream }}">{{ cam.url_rtsp_stream }}</span>
-        <span style="font-size:12px;text-align:center">{{ cam.fps_operacao }}</span>
-        <span><b class="status {{ cam.status.value | replace(' ','_') }}">{{ cam.status.value | upper }}</b></span>
-        <button type="button" class="seta" aria-label="Editar câmera {{ cam.codigo_identificador }}"
-                data-editar="modalEditCam" data-acao="{{ url_for('tecnico.editar_camera', id_camera=cam.id_camera) }}"
-                data-campos="{{ {'url_rtsp_stream': cam.url_rtsp_stream, 'fps_operacao': cam.fps_operacao | string, 'status': cam.status.value} | tojson | forceescape }}">→</button>
+        <span><b class="status {{ cam.status.value }}">{{ rotulo_status_camera.get(cam.status.value, cam.status.value) }}</b>
+          {% if cam.status_desde %}<br><span class="texto-suave">desde {{ cam.status_desde.strftime('%d/%m %H:%M') }}</span>{% endif %}</span>
+        <span>
+          {% if vivo %}<b class="status {{ vivo.status }}" data-conexao>{{ {'online': 'Online', 'offline': 'Offline', 'conectando': 'Conectando'}.get(vivo.status, vivo.status) }}</b>
+          {% else %}<b class="status sem-servico">{{ 'Desligada' if cam.status.value != 'ativa' else 'Sem serviço' }}</b>{% endif %}
+        </span>
+        <span style="font-size:12px"><span data-fps>{{ '%.1f' | format(vivo.fps) if vivo and vivo.status == 'online' else '--' }}</span> / {{ cam.fps_operacao }}</span>
+        <span class="texto-suave" data-ultimo>{% if vivo and vivo.ultimo_quadro %}{{ vivo.ultimo_quadro[11:19] }}{% elif vivo %}nenhum{% else %}—{% endif %}</span>
+        <span style="min-width:0">
+          <span class="trecho-curto" style="display:block" title="{{ cam.url_rtsp_stream }}">{{ cam.url_rtsp_stream }}</span>
+          {% if cam.descricao_status %}<span style="font-size:12px;color:var(--amarelo);overflow-wrap:anywhere">{{ cam.descricao_status }}</span>
+          {% elif vivo and vivo.status == 'offline' and vivo.mensagem %}<span style="font-size:12px;color:var(--vermelho);overflow-wrap:anywhere">{{ vivo.mensagem }}</span>{% endif %}
+        </span>
+        <span class="acoes-linha">
+          <button type="button" class="seta" title="Editar" aria-label="Editar câmera {{ cam.codigo_identificador }}"
+                  data-editar="modalEditCam" data-acao="{{ url_for('tecnico.editar_camera', id_camera=cam.id_camera) }}"
+                  data-campos="{{ {'url_rtsp_stream': cam.url_rtsp_stream, 'fps_operacao': cam.fps_operacao | string, 'status': cam.status.value, 'descricao_status': cam.descricao_status or ''} | tojson | forceescape }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true" style="width:15px;height:15px"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+          </button>
+          <button type="button" class="seta" title="Comunicar responsável" aria-label="Comunicar responsável sobre a câmera {{ cam.codigo_identificador }}"
+                  data-editar="modalComunicar" data-acao="{{ url_for('tecnico.comunicar_responsavel', id_camera=cam.id_camera) }}"
+                  data-campos="{{ {'camera': cam.codigo_identificador ~ ' · ' ~ cam.setor.nome_setor} | tojson | forceescape }}"
+                  data-pdf="{{ url_for('tecnico.comunicado_pdf', id_camera=cam.id_camera) }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true" style="width:15px;height:15px"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg>
+          </button>
+        </span>
       </div>
       {% else %}
       <div class="estado-vazio"><p>Nenhuma câmera cadastrada.</p></div>
@@ -49,14 +72,43 @@
   </div>
 </div>
 
-{% call modal('modalEditCam', 'Editar câmera', sub='Ajuste a conexão e o estado da câmera.', salvar='Salvar alterações',
+{% if cameras %}
+<div class="cam-grade">
+  {% for cam in cameras %}{{ camera_card(cam) }}{% endfor %}
+</div>
+{% endif %}
+
+{% call modal('modalEditCam', 'Manutenção da câmera', sub='Fonte, FPS e situação. Marcar com defeito avisa gestores e supervisores do setor.', salvar='Salvar alterações',
               icone='<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/>') %}
   <div class="form-grid">
     {{ campo('editUrlRtsp', 'url_rtsp_stream', 'Fonte do vídeo', largo=True, obrigatorio=True, autocomplete='off', dica='URL (DroidCam: http://IP:4747/video), número da webcam (0, 1) ou vídeo (videos/demo.mp4).') }}
     {{ campo('editFps', 'fps_operacao', 'FPS', tipo='number', inputmode='numeric', min=1, max=60, obrigatorio=True) }}
-    {{ campo_select('editStatus', 'status', 'Status', [('ativa', 'Ativa'), ('inativa', 'Inativa'), ('manutenção', 'Manutenção')], obrigatorio=True) }}
+    {{ campo_select('editStatus', 'status', 'Situação', [('ativa', 'Ativa'), ('inativa', 'Inativa'), ('manutenção', 'Em manutenção'), ('defeito', 'Com defeito')], obrigatorio=True) }}
+    <div class="campo campo-full" id="caixaDescricao">
+      <label for="editDescricao" class="req">Descrição do problema</label>
+      <textarea id="editDescricao" name="descricao_status" rows="3" maxlength="500" placeholder="Ex.: lente trincada; cabo de rede rompido"></textarea>
+    </div>
+  </div>
+{% endcall %}
+
+{% call modal('modalComunicar', 'Comunicar responsável', sub='Gera um PDF curto do problema e envia ao cargo superior.', salvar='Confirmar envio',
+              icone='<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>') %}
+  <div class="form-grid">
+    {{ campo('comCamera', 'camera', 'Câmera', largo=True, readonly='readonly') }}
+    <div class="campo campo-full">
+      <span class="campo-rotulo">Destinatário</span>
+      <p style="margin:0;font-size:14px"><strong>{{ cargo_responsavel }}</strong> · {{ email_responsavel }}</p>
+      <p class="campo-dica">Envio simulado: o sistema registra o envio, mas ainda não manda e-mail de verdade. O destinatário muda em Configurações.</p>
+    </div>
+    <p class="campo-full" style="margin:0"><a href="#" id="linkPdfComunicado" class="btn btn-secundario btn-sm" download>Baixar o PDF antes</a></p>
   </div>
 {% endcall %}
 
 <script src="{{ url_for('static', filename='js/camera_detalhe.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/tecnico.js') }}" defer></script>
+<script>
+  document.querySelectorAll('[data-pdf]').forEach(b => b.addEventListener('click', () => {
+    document.getElementById('linkPdfComunicado').href = b.dataset.pdf;
+  }));
+</script>
 {% endblock %}

@@ -6,11 +6,12 @@ import pytest
 from tests.conftest import entrar
 
 PAGINAS = {
-    "gestor_email": ["/gestor", "/gestor/alertas", "/gestor/alertas/1", "/gestor/cameras", "/gestor/usuarios",
+    "gestor_email": ["/gestor", "/gestor/alertas", "/gestor/alertas/1", "/gestor/cameras",
                      "/gestor/setores", "/gestor/relatorios", "/gestor/logs", "/perfil"],
     "supervisor_email": ["/supervisor", "/supervisor/alertas", "/supervisor/alertas/1", "/supervisor/cameras",
                          "/supervisor/relatorio-ia", "/perfil"],
-    "tecnico_email": ["/tecnico", "/tecnico/cameras", "/tecnico/logs", "/perfil"],
+    "tecnico_email": ["/tecnico", "/tecnico/usuarios", "/tecnico/cameras", "/tecnico/logs", "/tecnico/auditoria",
+                      "/tecnico/configuracoes", "/perfil"],
 }
 
 
