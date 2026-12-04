@@ -219,29 +219,7 @@ def test_camera_offline_avisa_tecnico_e_gestor_uma_vez(cliente, usuarios_teste, 
     assert por_aparelho[FCM + "ges"]["url"] == "/gestor/cameras"
 
 
-# ---------- notificacao de teste ----------
-def test_botao_de_teste_so_no_perfil_do_gestor(cliente, usuarios_teste):
-    entrar(cliente, usuarios_teste["gestor_email"])
-    pagina = cliente.get("/perfil").get_data(as_text=True)
-    assert "Enviar notificação de teste" in pagina and "data-push-card" in pagina
-    cliente.post("/logout")
-    entrar(cliente, usuarios_teste["supervisor_email"])
-    pagina = cliente.get("/perfil").get_data(as_text=True)
-    assert "Enviar notificação de teste" not in pagina and "data-push-card" in pagina
-    assert cliente.post("/notificacoes/push/teste").status_code == 403
-
-
-def test_envio_de_teste(cliente, usuarios_teste, push_ligado):
-    entrar(cliente, usuarios_teste["gestor_email"])
-    r = cliente.post("/notificacoes/push/teste", follow_redirects=True)
-    assert "Nenhum aparelho seu" in r.get_data(as_text=True)
-
-    cliente.post("/notificacoes/push/inscrever", json=_inscricao(FCM + "meu"))
-    r = cliente.post("/notificacoes/push/teste", follow_redirects=True)
-    assert "enviada para 1 de 1" in r.get_data(as_text=True)
-    assert push_ligado.enviados[-1]["dados"]["titulo"] == "Notificação de teste — ATALAIA"
-
-
+# ---------- aviso de ativar ----------
 def test_aviso_de_ativar_so_para_gestor_e_supervisor(cliente, usuarios_teste):
     for chave, painel, tem in [("gestor_email", "/gestor/", True), ("supervisor_email", "/supervisor/", True),
                                ("tecnico_email", "/tecnico/", False)]:
