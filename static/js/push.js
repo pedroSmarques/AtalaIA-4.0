@@ -7,14 +7,15 @@
   const URL_CANCELAR = corpo.dataset.pushCancelar;
   if (!URL_INSCREVER) return;
 
-  const ehIos = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+  const ehIos =
+    /iphone|ipad|ipod/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const instalado = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const temSuporte = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
   function csrf() {
     const m = document.cookie.match(/(?:^|;\s*)csrf_access_token=([^;]+)/);
-    return m ? decodeURIComponent(m[1]) : (corpo.dataset.csrf || '');
+    return m ? decodeURIComponent(m[1]) : corpo.dataset.csrf || '';
   }
 
   async function postar(url, dados) {
@@ -34,7 +35,7 @@
   }
 
   function chaveEmBytes(base64) {
-    const preenchido = (base64 + '='.repeat((4 - base64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+    const preenchido = (base64 + '='.repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
     return Uint8Array.from(atob(preenchido), (c) => c.charCodeAt(0));
   }
 
@@ -50,12 +51,12 @@
     if (!temSuporte) return 'sem-suporte';
     if (!CHAVE) return 'nao-configurado';
     if (Notification.permission === 'denied') return 'negado';
-    if (Notification.permission === 'granted' && await inscricaoAtual()) return 'ativo';
+    if (Notification.permission === 'granted' && (await inscricaoAtual())) return 'ativo';
     return 'inativo';
   }
 
   async function ativar() {
-    const permissao = await Notification.requestPermission();   // aqui, e só aqui, o navegador pergunta
+    const permissao = await Notification.requestPermission(); // aqui, e só aqui, o navegador pergunta
     if (permissao !== 'granted') return permissao === 'denied' ? 'negado' : 'inativo';
     const registro = await navigator.serviceWorker.ready;
     let inscricao = await registro.pushManager.getSubscription();
@@ -102,7 +103,9 @@
       const [texto, classe] = TEXTOS[e] || TEXTOS.inativo;
       rotulo.textContent = texto;
       rotulo.className = 'push-estado' + (classe ? ' push-estado-' + classe : '');
-      card.querySelectorAll('[data-push-ajuda]').forEach((el) => { el.hidden = el.dataset.pushAjuda !== e; });
+      card.querySelectorAll('[data-push-ajuda]').forEach((el) => {
+        el.hidden = el.dataset.pushAjuda !== e;
+      });
       btnAtivar.hidden = e !== 'inativo';
       btnDesativar.hidden = e !== 'ativo';
     }
@@ -121,10 +124,14 @@
       }
     }
 
-    btnAtivar.addEventListener('click', () => executar(btnAtivar, ativar,
-      (e) => e === 'ativo' ? 'Notificações ativadas neste aparelho.' : 'Permissão não concedida.'));
-    btnDesativar.addEventListener('click', () => executar(btnDesativar, desativar,
-      () => 'Notificações desativadas neste aparelho.'));
+    btnAtivar.addEventListener('click', () =>
+      executar(btnAtivar, ativar, (e) =>
+        e === 'ativo' ? 'Notificações ativadas neste aparelho.' : 'Permissão não concedida.'
+      )
+    );
+    btnDesativar.addEventListener('click', () =>
+      executar(btnDesativar, desativar, () => 'Notificações desativadas neste aparelho.')
+    );
     estado().then(mostrar);
   }
 
@@ -154,8 +161,12 @@
       try {
         const e = await ativar();
         banner.hidden = true;
-        aviso(e === 'ativo' ? 'Notificações ativadas neste aparelho.'
-          : 'Sem permissão. Você pode ativar depois em Meu perfil.', e === 'ativo' ? 'sucesso' : 'aviso');
+        aviso(
+          e === 'ativo'
+            ? 'Notificações ativadas neste aparelho.'
+            : 'Sem permissão. Você pode ativar depois em Meu perfil.',
+          e === 'ativo' ? 'sucesso' : 'aviso'
+        );
       } catch (erro) {
         aviso(erro.message || 'Não foi possível ativar.', 'erro');
       } finally {
@@ -175,7 +186,9 @@
     try {
       await postar(URL_INSCREVER, (await inscricaoAtual()).toJSON());
       sessionStorage.setItem('pushSincronizado', '1');
-    } catch (erro) { /* tenta de novo na próxima página */ }
+    } catch (erro) {
+      /* tenta de novo na próxima página */
+    }
   }
 
   document.querySelectorAll('[data-push-card]').forEach(initCard);

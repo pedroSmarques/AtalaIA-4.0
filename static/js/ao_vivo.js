@@ -18,7 +18,7 @@
     const r = await fetch(location.href, { credentials: 'same-origin', cache: 'no-store' });
     if (!r.ok || r.redirected) return;
     const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
-    areas.forEach(area => {
+    areas.forEach((area) => {
       const nova = doc.querySelector(`[data-ao-vivo="${area.dataset.aoVivo}"]`);
       if (nova) area.replaceWith(nova);
     });
@@ -36,15 +36,22 @@
       if (!r.ok || r.redirected) return;
       const d = await r.json();
       if (ultimoId !== null && window.mostrarToast) {
-        d.novos.forEach(n => window.mostrarToast('aviso',
-          `Novo incidente #A-${n.id}: ${n.tipo} em ${n.camera} (${Math.round(n.confianca * 100)}%)`));
+        d.novos.forEach((n) =>
+          window.mostrarToast(
+            'aviso',
+            `Novo incidente #A-${n.id}: ${n.tipo} em ${n.camera} (${Math.round(n.confianca * 100)}%)`
+          )
+        );
       }
       const mudou = assinatura !== null && d.assinatura !== assinatura;
       ultimoId = d.ultimo_id;
       assinatura = d.assinatura;
       if (mudou) await atualizarAreas();
-    } catch (e) { /* rede fora: tenta de novo no próximo ciclo */ }
-    finally { verificando = false; }
+    } catch (e) {
+      /* rede fora: tenta de novo no próximo ciclo */
+    } finally {
+      verificando = false;
+    }
   }
 
   window.verificarNovidades = verificar;

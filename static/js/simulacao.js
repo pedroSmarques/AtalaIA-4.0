@@ -7,9 +7,11 @@
   const botao = form.querySelector('[type=submit]');
 
   // a gravidade acompanha a regra de EPI; a pessoa pode trocar depois
-  epi.addEventListener('change', () => { gravidade.value = epi.selectedOptions[0].dataset.gravidade; });
+  epi.addEventListener('change', () => {
+    gravidade.value = epi.selectedOptions[0].dataset.gravidade;
+  });
 
-  form.addEventListener('submit', async e => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     botao.disabled = true;
     botao.classList.add('carregando');
@@ -18,7 +20,10 @@
       const cookie = document.cookie.match(/(?:^|;\s*)csrf_access_token=([^;]+)/);
       if (cookie) form.elements.csrf_token.value = decodeURIComponent(cookie[1]);
       const r = await fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin' });
-      if (r.redirected) { window.location.href = r.url; return; }   // sessão expirou
+      if (r.redirected) {
+        window.location.href = r.url;
+        return;
+      } // sessão expirou
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
         window.mostrarToast(r.status === 429 ? 'aviso' : 'erro', d.mensagem || 'Não foi possível simular.');

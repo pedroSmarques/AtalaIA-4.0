@@ -17,7 +17,13 @@
     if (fps) fps.textContent = s && status === 'online' ? s.fps.toFixed(1) : '--';
     const msg = cartao.querySelector('[data-mensagem]');
     if (msg) {
-      const texto = !s ? 'Serviço de câmeras desligado.' : (status === 'offline' ? s.mensagem : (s.modelo ? '' : 'Modelo YOLO não carregado: só o vídeo.'));
+      const texto = !s
+        ? 'Serviço de câmeras desligado.'
+        : status === 'offline'
+          ? s.mensagem
+          : s.modelo
+            ? ''
+            : 'Modelo YOLO não carregado: só o vídeo.';
       msg.textContent = texto || '';
       msg.hidden = !texto;
     }
@@ -29,16 +35,24 @@
       const r = await fetch(URL_SITUACAO, { credentials: 'same-origin', cache: 'no-store' });
       if (!r.ok || r.redirected) return;
       const dados = await r.json();
-      cartoes().forEach(c => aplicar(c, dados[c.dataset.camera]));
-    } catch (e) { /* rede fora: tenta de novo no próximo ciclo */ }
+      cartoes().forEach((c) => aplicar(c, dados[c.dataset.camera]));
+    } catch (e) {
+      /* rede fora: tenta de novo no próximo ciclo */
+    }
   }
 
   // Se o vídeo cair (servidor reiniciou), tenta abrir de novo
-  document.addEventListener('error', e => {
-    const img = e.target;
-    if (!(img instanceof HTMLImageElement) || !img.classList.contains('cam-video')) return;
-    setTimeout(() => { img.src = img.src.split('?')[0] + '?t=' + Date.now(); }, 5000);
-  }, true);
+  document.addEventListener(
+    'error',
+    (e) => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement) || !img.classList.contains('cam-video')) return;
+      setTimeout(() => {
+        img.src = img.src.split('?')[0] + '?t=' + Date.now();
+      }, 5000);
+    },
+    true
+  );
 
   atualizar();
   setInterval(atualizar, 5000);

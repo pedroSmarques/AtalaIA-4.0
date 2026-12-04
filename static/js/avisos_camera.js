@@ -13,10 +13,12 @@
       if (!r.ok || r.redirected) return;
       const d = await r.json();
       if (ultimoId !== null && window.mostrarToast) {
-        d.novos.forEach(a => window.mostrarToast('erro', `${a.texto} (${a.hora})`));   // texto puro (textContent)
+        d.novos.forEach((a) => window.mostrarToast('erro', `${a.texto} (${a.hora})`)); // texto puro (textContent)
       }
       ultimoId = d.ultimo_id;
-    } catch (e) { /* rede fora: tenta de novo no próximo ciclo */ }
+    } catch (e) {
+      /* rede fora: tenta de novo no próximo ciclo */
+    }
   }
 
   verificar();

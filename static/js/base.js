@@ -6,31 +6,34 @@ function atualizarData() {
   if (!el) return;
   const hoje = new Date();
   const texto = hoje.toLocaleDateString('pt-BR', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
   });
   el.textContent = texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 // Toggle do painel de notificações
 function initNotificacoes() {
-  const btn    = document.getElementById('btnNotif');
+  const btn = document.getElementById('btnNotif');
   const painel = document.getElementById('notifPainel');
   if (!btn || !painel) return;
 
-  btn.addEventListener('click', e => {
+  btn.addEventListener('click', (e) => {
     e.stopPropagation();
     const aberto = painel.classList.toggle('aberto');
     btn.setAttribute('aria-expanded', String(aberto));
   });
 
-  document.addEventListener('click', e => {
+  document.addEventListener('click', (e) => {
     if (!painel.contains(e.target) && e.target !== btn) {
       painel.classList.remove('aberto');
       btn.setAttribute('aria-expanded', 'false');
     }
   });
 
-  document.addEventListener('keydown', e => {
+  document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && painel.classList.contains('aberto')) {
       painel.classList.remove('aberto');
       btn.setAttribute('aria-expanded', 'false');
@@ -43,14 +46,14 @@ function initNotificacoes() {
 
 // Filtros de tabela genéricos (data-filtro / data-status)
 function initFiltros() {
-  document.querySelectorAll('.filtros').forEach(grupo => {
+  document.querySelectorAll('.filtros').forEach((grupo) => {
     const botoes = grupo.querySelectorAll('.filtro');
-    botoes.forEach(btn => {
+    botoes.forEach((btn) => {
       btn.addEventListener('click', () => {
-        botoes.forEach(b => b.classList.remove('ativo'));
+        botoes.forEach((b) => b.classList.remove('ativo'));
         btn.classList.add('ativo');
         const filtro = btn.dataset.filtro;
-        document.querySelectorAll('.linha[data-status]').forEach(linha => {
+        document.querySelectorAll('.linha[data-status]').forEach((linha) => {
           const mostrar = filtro === 'todos' || linha.dataset.status === filtro;
           linha.classList.toggle('oculto', !mostrar);
         });
@@ -75,8 +78,9 @@ function abrirModal(id, origem) {
   overlay.setAttribute('aria-hidden', 'false');
   document.documentElement.classList.add('modal-aberto');
   requestAnimationFrame(() => {
-    const alvo = overlay.querySelector('input:not([type=hidden]):not([type=radio]), select, textarea') ||
-                 overlay.querySelector('button, a[href]');
+    const alvo =
+      overlay.querySelector('input:not([type=hidden]):not([type=radio]), select, textarea') ||
+      overlay.querySelector('button, a[href]');
     alvo?.focus();
   });
 }
@@ -96,30 +100,44 @@ function fecharModal(overlay = _modalAberto) {
 }
 
 function initModais() {
-  document.querySelectorAll('[data-modal-open]').forEach(btn => {
+  document.querySelectorAll('[data-modal-open]').forEach((btn) => {
     btn.addEventListener('click', () => abrirModal(btn.dataset.modalOpen, btn));
   });
 
-  document.querySelectorAll('[data-modal-close]').forEach(btn => {
+  document.querySelectorAll('[data-modal-close]').forEach((btn) => {
     btn.addEventListener('click', () => fecharModal(btn.closest('.modal-overlay')));
   });
 
   // clique fora (no fundo escurecido) fecha
-  document.querySelectorAll('.modal-overlay').forEach(overlay => {
-    overlay.addEventListener('mousedown', e => { if (e.target === overlay) fecharModal(overlay); });
+  document.querySelectorAll('.modal-overlay').forEach((overlay) => {
+    overlay.addEventListener('mousedown', (e) => {
+      if (e.target === overlay) fecharModal(overlay);
+    });
   });
 
-  document.addEventListener('keydown', e => {
+  document.addEventListener('keydown', (e) => {
     if (!_modalAberto) return;
-    if (e.key === 'Escape') { e.preventDefault(); fecharModal(); return; }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      fecharModal();
+      return;
+    }
     if (e.key !== 'Tab') return;
-    const lista = [..._modalAberto.querySelectorAll(
-      'a[href], button:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])'
-    )].filter(el => el.offsetParent !== null || el.type === 'radio');
+    const lista = [
+      ..._modalAberto.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])'
+      ),
+    ].filter((el) => el.offsetParent !== null || el.type === 'radio');
     if (!lista.length) return;
-    const primeiro = lista[0], ultimo = lista[lista.length - 1];
-    if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
-    else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+    const primeiro = lista[0],
+      ultimo = lista[lista.length - 1];
+    if (e.shiftKey && document.activeElement === primeiro) {
+      e.preventDefault();
+      ultimo.focus();
+    } else if (!e.shiftKey && document.activeElement === ultimo) {
+      e.preventDefault();
+      primeiro.focus();
+    }
   });
 }
 
@@ -129,12 +147,13 @@ function initModais() {
 // ---------------------------------------------------------------
 function mensagemDoCampo(el) {
   const v = el.validity;
-  if (v.valueMissing)    return el.dataset.msgObrigatorio || 'Preencha este campo.';
-  if (v.typeMismatch)    return el.type === 'email' ? 'Informe um e-mail válido, como nome@empresa.com.' : 'Valor inválido.';
-  if (v.tooShort)        return `Use pelo menos ${el.minLength} caracteres.`;
+  if (v.valueMissing) return el.dataset.msgObrigatorio || 'Preencha este campo.';
+  if (v.typeMismatch)
+    return el.type === 'email' ? 'Informe um e-mail válido, como nome@empresa.com.' : 'Valor inválido.';
+  if (v.tooShort) return `Use pelo menos ${el.minLength} caracteres.`;
   if (v.patternMismatch) return el.dataset.msg || 'Formato inválido.';
   if (v.rangeUnderflow || v.rangeOverflow) return `Informe um valor entre ${el.min} e ${el.max}.`;
-  if (v.badInput)        return 'Valor inválido.';
+  if (v.badInput) return 'Valor inválido.';
   return el.validationMessage || 'Valor inválido.';
 }
 
@@ -150,7 +169,7 @@ function mostrarErro(el, texto) {
   }
   msg.textContent = texto || mensagemDoCampo(el);
   el.setAttribute('aria-invalid', 'true');
-  const ids = (el.getAttribute('aria-describedby') || '').split(' ').filter(i => i && i !== msg.id);
+  const ids = (el.getAttribute('aria-describedby') || '').split(' ').filter((i) => i && i !== msg.id);
   el.setAttribute('aria-describedby', [...ids, msg.id].join(' '));
 }
 
@@ -159,7 +178,7 @@ function limparErro(el) {
   campo.classList.remove('campo-erro');
   const msg = campo.querySelector('.msg-erro');
   if (msg) {
-    const ids = (el.getAttribute('aria-describedby') || '').split(' ').filter(i => i && i !== msg.id);
+    const ids = (el.getAttribute('aria-describedby') || '').split(' ').filter((i) => i && i !== msg.id);
     ids.length ? el.setAttribute('aria-describedby', ids.join(' ')) : el.removeAttribute('aria-describedby');
     msg.remove();
   }
@@ -168,18 +187,21 @@ function limparErro(el) {
 
 function limparFormulario(form) {
   form.reset();
-  form.querySelectorAll('.campo-erro').forEach(c => c.classList.remove('campo-erro'));
-  form.querySelectorAll('.msg-erro').forEach(m => m.remove());
-  form.querySelectorAll('[aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
-  form.querySelectorAll('.input-toggle').forEach(t => definirSenhaVisivel(t, false));
-  form.querySelectorAll('.btn.carregando').forEach(b => { b.classList.remove('carregando'); b.removeAttribute('aria-busy'); });
+  form.querySelectorAll('.campo-erro').forEach((c) => c.classList.remove('campo-erro'));
+  form.querySelectorAll('.msg-erro').forEach((m) => m.remove());
+  form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+  form.querySelectorAll('.input-toggle').forEach((t) => definirSenhaVisivel(t, false));
+  form.querySelectorAll('.btn.carregando').forEach((b) => {
+    b.classList.remove('carregando');
+    b.removeAttribute('aria-busy');
+  });
   delete form.dataset.enviando;
 }
 
 function aplicarMascaraCpf(el) {
   const d = el.value.replace(/\D/g, '').slice(0, 11);
   let r = d;
-  if (d.length > 9)      r = `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
+  if (d.length > 9) r = `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
   else if (d.length > 6) r = `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
   else if (d.length > 3) r = `${d.slice(0, 3)}.${d.slice(3)}`;
   el.value = r;
@@ -195,56 +217,70 @@ function definirSenhaVisivel(botao, visivel) {
 
 function initFormularios() {
   // máscara do CPF (digita só números; o campo formata)
-  document.querySelectorAll('input[data-mascara="cpf"]').forEach(el => {
+  document.querySelectorAll('input[data-mascara="cpf"]').forEach((el) => {
     el.addEventListener('input', () => aplicarMascaraCpf(el));
   });
 
   // mostrar/ocultar senha
-  document.querySelectorAll('[data-mostrar-senha]').forEach(botao => {
+  document.querySelectorAll('[data-mostrar-senha]').forEach((botao) => {
     botao.addEventListener('click', () => definirSenhaVisivel(botao, botao.getAttribute('aria-pressed') !== 'true'));
   });
 
-  document.querySelectorAll('form[data-validar]').forEach(form => {
+  document.querySelectorAll('form[data-validar]').forEach((form) => {
     // some o erro quando a pessoa volta a digitar
-    form.addEventListener('input', e => { if (e.target.matches('input, select, textarea')) limparErro(e.target); });
-    form.addEventListener('change', e => { if (e.target.matches('select')) limparErro(e.target); });
+    form.addEventListener('input', (e) => {
+      if (e.target.matches('input, select, textarea')) limparErro(e.target);
+    });
+    form.addEventListener('change', (e) => {
+      if (e.target.matches('select')) limparErro(e.target);
+    });
 
-    form.addEventListener('submit', e => {
-      if (form.dataset.enviando) { e.preventDefault(); return; }
-      const invalidos = [...form.elements].filter(el => el.willValidate && !el.checkValidity());
-      form.querySelectorAll('.campo-erro').forEach(c => c.classList.remove('campo-erro'));
-      form.querySelectorAll('.msg-erro').forEach(m => m.remove());
+    form.addEventListener('submit', (e) => {
+      if (form.dataset.enviando) {
+        e.preventDefault();
+        return;
+      }
+      const invalidos = [...form.elements].filter((el) => el.willValidate && !el.checkValidity());
+      form.querySelectorAll('.campo-erro').forEach((c) => c.classList.remove('campo-erro'));
+      form.querySelectorAll('.msg-erro').forEach((m) => m.remove());
       if (invalidos.length) {
         e.preventDefault();
-        invalidos.forEach(el => mostrarErro(el));
+        invalidos.forEach((el) => mostrarErro(el));
         invalidos[0].focus();
         return;
       }
       // válido: botão de envio fica "carregando" (o valor do botão ainda é enviado)
       const enviar = e.submitter || form.querySelector('button[type=submit]');
       form.dataset.enviando = '1';
-      if (enviar) { enviar.classList.add('carregando'); enviar.setAttribute('aria-busy', 'true'); }
+      if (enviar) {
+        enviar.classList.add('carregando');
+        enviar.setAttribute('aria-busy', 'true');
+      }
     });
   });
 
   // se a página voltar do histórico com o botão preso em "carregando", libera
-  window.addEventListener('pageshow', e => {
-    if (e.persisted) document.querySelectorAll('form[data-validar]').forEach(f => {
-      delete f.dataset.enviando;
-      f.querySelectorAll('.btn.carregando').forEach(b => { b.classList.remove('carregando'); b.removeAttribute('aria-busy'); });
-    });
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted)
+      document.querySelectorAll('form[data-validar]').forEach((f) => {
+        delete f.dataset.enviando;
+        f.querySelectorAll('.btn.carregando').forEach((b) => {
+          b.classList.remove('carregando');
+          b.removeAttribute('aria-busy');
+        });
+      });
   });
 }
 
 // Navegação: painel "Mais" (celular/tablet) e menu do avatar (Sair)
 function initNavegacao() {
-  const btn    = document.getElementById('btnMais');
+  const btn = document.getElementById('btnMais');
   const painel = document.getElementById('painelMais');
-  const fundo  = document.getElementById('maisFundo');
+  const fundo = document.getElementById('maisFundo');
   if (btn && painel && fundo) {
     const principal = document.querySelector('.principal');
-    const desktop   = window.matchMedia('(min-width: 1024px)');
-    const aberto    = () => btn.getAttribute('aria-expanded') === 'true';
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const aberto = () => btn.getAttribute('aria-expanded') === 'true';
 
     // elementos que recebem foco dentro do painel (+ o botão que o controla)
     const focaveis = () => [...painel.querySelectorAll('a[href], button:not([disabled])'), btn];
@@ -254,7 +290,7 @@ function initNavegacao() {
       fundo.classList.add('aberto');
       document.documentElement.classList.add('mais-aberto');
       btn.setAttribute('aria-expanded', 'true');
-      if (principal) principal.inert = true;          // conteúdo de trás fica fora do alcance
+      if (principal) principal.inert = true; // conteúdo de trás fica fora do alcance
       requestAnimationFrame(() => painel.querySelector('a[href], button')?.focus());
     }
 
@@ -271,13 +307,19 @@ function initNavegacao() {
     btn.addEventListener('click', () => (aberto() ? fechar() : abrir()));
     fundo.addEventListener('click', () => fechar());
     // ao navegar (clicar num link do painel ou voltar pelo histórico) o painel fecha
-    painel.querySelectorAll('a[href]').forEach(a => a.addEventListener('click', () => fechar(false)));
+    painel.querySelectorAll('a[href]').forEach((a) => a.addEventListener('click', () => fechar(false)));
     window.addEventListener('pageshow', () => fechar(false));
-    desktop.addEventListener('change', e => { if (e.matches) fechar(false); });
+    desktop.addEventListener('change', (e) => {
+      if (e.matches) fechar(false);
+    });
 
-    document.addEventListener('keydown', e => {
+    document.addEventListener('keydown', (e) => {
       if (!aberto()) return;
-      if (e.key === 'Escape') { e.preventDefault(); fechar(); return; }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        fechar();
+        return;
+      }
       if (e.key !== 'Tab') return;
       // foco preso: Tab circula só entre os itens do painel e o botão que o controla
       e.preventDefault();
@@ -291,17 +333,22 @@ function initNavegacao() {
   const avatar = document.getElementById('btnAvatar');
   const opcoes = document.getElementById('menuAvatar');
   if (avatar && opcoes) {
-    const definirAvatar = aberto => {
+    const definirAvatar = (aberto) => {
       opcoes.classList.toggle('aberto', aberto);
       avatar.setAttribute('aria-expanded', String(aberto));
     };
-    avatar.addEventListener('click', e => {
+    avatar.addEventListener('click', (e) => {
       e.stopPropagation();
       definirAvatar(avatar.getAttribute('aria-expanded') !== 'true');
     });
-    document.addEventListener('click', e => { if (!opcoes.contains(e.target)) definirAvatar(false); });
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && opcoes.classList.contains('aberto')) { definirAvatar(false); avatar.focus(); }
+    document.addEventListener('click', (e) => {
+      if (!opcoes.contains(e.target)) definirAvatar(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && opcoes.classList.contains('aberto')) {
+        definirAvatar(false);
+        avatar.focus();
+      }
     });
   }
 }
@@ -310,15 +357,26 @@ function initNavegacao() {
 // Avatares: se a foto não carregar, some e ficam as iniciais.
 // ---------------------------------------------------------------
 function initAvatares() {
-  const terminou = img => img.closest('.av')?.classList.remove('skeleton');
+  const terminou = (img) => img.closest('.av')?.classList.remove('skeleton');
   // "error" e "load" de <img> não borbulham: ouvimos na fase de captura
-  document.addEventListener('error', e => {
-    if (e.target.matches?.('img.av-img')) { terminou(e.target); e.target.remove(); }
-  }, true);
-  document.addEventListener('load', e => {
-    if (e.target.matches?.('img.av-img')) terminou(e.target);
-  }, true);
-  document.querySelectorAll('img.av-img').forEach(img => {
+  document.addEventListener(
+    'error',
+    (e) => {
+      if (e.target.matches?.('img.av-img')) {
+        terminou(e.target);
+        e.target.remove();
+      }
+    },
+    true
+  );
+  document.addEventListener(
+    'load',
+    (e) => {
+      if (e.target.matches?.('img.av-img')) terminou(e.target);
+    },
+    true
+  );
+  document.querySelectorAll('img.av-img').forEach((img) => {
     if (!img.complete) return;
     if (img.naturalWidth === 0) img.remove();
     terminou(img);
@@ -334,16 +392,17 @@ const reduzMovimento = () => window.matchMedia('(prefers-reduced-motion: reduce)
 // .card-valor com número inteiro (ex.: "12" ou "94%") conta de 0 até o valor ao carregar
 function initContadores() {
   if (reduzMovimento()) return;
-  document.querySelectorAll('.card-valor').forEach(el => {
+  document.querySelectorAll('.card-valor').forEach((el) => {
     const m = /^(\d+)(\D*)$/.exec(el.textContent.trim());
     if (!m || Number(m[1]) === 0) return;
-    const alvo = Number(m[1]), sufixo = m[2];
+    const alvo = Number(m[1]),
+      sufixo = m[2];
     const duracao = Math.min(900, 400 + alvo * 12);
     const inicio = performance.now();
-    el.setAttribute('aria-label', `${alvo}${sufixo}`);   // leitores de tela leem só o valor final
-    const passo = agora => {
+    el.setAttribute('aria-label', `${alvo}${sufixo}`); // leitores de tela leem só o valor final
+    const passo = (agora) => {
       const t = Math.min(1, (agora - inicio) / duracao);
-      const suave = 1 - Math.pow(1 - t, 3);               // desacelera no final
+      const suave = 1 - Math.pow(1 - t, 3); // desacelera no final
       el.textContent = Math.round(alvo * suave) + sufixo;
       if (t < 1) requestAnimationFrame(passo);
     };
@@ -353,7 +412,7 @@ function initContadores() {
 
 // ondulação no ponto do toque/clique dos botões
 function initOndulacao() {
-  document.addEventListener('pointerdown', e => {
+  document.addEventListener('pointerdown', (e) => {
     const btn = e.target.closest?.('.btn');
     if (!btn || btn.disabled || btn.classList.contains('carregando') || reduzMovimento()) return;
     const r = btn.getBoundingClientRect();
@@ -370,11 +429,11 @@ function initOndulacao() {
 // dicas: um único balão flutuante (não é cortado por tabelas com rolagem).
 // Usa o title/aria-label de botões só com ícone; no toque aparece ao focar.
 function initTooltips() {
-  document.querySelectorAll('.seta, .btn-icone').forEach(el => {
+  document.querySelectorAll('.seta, .btn-icone').forEach((el) => {
     const texto = el.getAttribute('title') || el.getAttribute('aria-label');
     if (!texto) return;
     el.dataset.tooltip = texto;
-    el.removeAttribute('title');            // evita a dica nativa duplicada
+    el.removeAttribute('title'); // evita a dica nativa duplicada
   });
   const balao = document.createElement('div');
   balao.className = 'tooltip';
@@ -382,28 +441,39 @@ function initTooltips() {
   document.body.appendChild(balao);
 
   const esconder = () => balao.classList.remove('visivel');
-  const mostrar = el => {
+  const mostrar = (el) => {
     balao.textContent = el.dataset.tooltip;
     const r = el.getBoundingClientRect();
-    balao.style.left = '0px'; balao.style.top = '0px';
+    balao.style.left = '0px';
+    balao.style.top = '0px';
     const b = balao.getBoundingClientRect();
     let x = r.left + r.width / 2 - b.width / 2;
     x = Math.max(8, Math.min(x, window.innerWidth - b.width - 8));
     let y = r.bottom + 8;
-    if (y + b.height > window.innerHeight - 8) y = r.top - b.height - 8;   // sem espaço embaixo: sobe
+    if (y + b.height > window.innerHeight - 8) y = r.top - b.height - 8; // sem espaço embaixo: sobe
     balao.style.left = `${x}px`;
     balao.style.top = `${y}px`;
     balao.classList.add('visivel');
   };
-  const alvo = e => e.target.closest?.('[data-tooltip]');
+  const alvo = (e) => e.target.closest?.('[data-tooltip]');
   const comMouse = window.matchMedia('(hover: hover)').matches;
   if (comMouse) {
-    document.addEventListener('mouseover', e => { const el = alvo(e); if (el) mostrar(el); });
-    document.addEventListener('mouseout', e => { if (alvo(e)) esconder(); });
+    document.addEventListener('mouseover', (e) => {
+      const el = alvo(e);
+      if (el) mostrar(el);
+    });
+    document.addEventListener('mouseout', (e) => {
+      if (alvo(e)) esconder();
+    });
   }
-  document.addEventListener('focusin', e => { const el = alvo(e); if (el && e.target.matches(':focus-visible')) mostrar(el); });
+  document.addEventListener('focusin', (e) => {
+    const el = alvo(e);
+    if (el && e.target.matches(':focus-visible')) mostrar(el);
+  });
   document.addEventListener('focusout', esconder);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') esconder(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') esconder();
+  });
   window.addEventListener('scroll', esconder, { passive: true, capture: true });
 }
 
@@ -415,14 +485,14 @@ function initPerfil() {
   const input = document.getElementById('campoFoto');
   if (!input) return;
   const avatar = document.getElementById('perfilAvatar');
-  const aviso  = document.getElementById('fotoErro');
-  const campo  = input.closest('.campo');
+  const aviso = document.getElementById('fotoErro');
+  const campo = input.closest('.campo');
   const remover = document.getElementById('removerFoto');
   const MAX = 2 * 1024 * 1024;
   const TIPOS = ['image/jpeg', 'image/png', 'image/webp'];
   let urlPrevia = null;
 
-  const mostrarAviso = texto => {
+  const mostrarAviso = (texto) => {
     aviso.textContent = texto || '';
     aviso.hidden = !texto;
     campo.classList.toggle('campo-erro', Boolean(texto));
@@ -430,7 +500,10 @@ function initPerfil() {
 
   input.addEventListener('change', () => {
     const arquivo = input.files[0];
-    if (urlPrevia) { URL.revokeObjectURL(urlPrevia); urlPrevia = null; }
+    if (urlPrevia) {
+      URL.revokeObjectURL(urlPrevia);
+      urlPrevia = null;
+    }
     mostrarAviso('');
     if (!arquivo) return;
     if (!TIPOS.includes(arquivo.type)) {
@@ -470,35 +543,59 @@ function initPerfil() {
 function initRelatorios() {
   const form = document.getElementById('formRelatorio');
   if (!form) return;
-  const $ = id => document.getElementById(id);
-  const tipo = $('relTipo'), inicio = $('relInicio'), fim = $('relFim');
-  const obs = $('relObs'), contagem = $('relObsContagem'), email = $('relEmail');
-  const status = $('relStatus'), btnBaixar = $('btnRelBaixar'), btnEmail = $('btnRelEmail');
-  const analise = $('relAnalise'), analiseCampo = $('relAnaliseCampo'), analiseContagem = $('relAnaliseContagem');
-  const provedor = $('relProvedor'), btnAnalise = $('btnRelAnalise');
+  const $ = (id) => document.getElementById(id);
+  const tipo = $('relTipo'),
+    inicio = $('relInicio'),
+    fim = $('relFim');
+  const obs = $('relObs'),
+    contagem = $('relObsContagem'),
+    email = $('relEmail');
+  const status = $('relStatus'),
+    btnBaixar = $('btnRelBaixar'),
+    btnEmail = $('btnRelEmail');
+  const analise = $('relAnalise'),
+    analiseCampo = $('relAnaliseCampo'),
+    analiseContagem = $('relAnaliseContagem');
+  const provedor = $('relProvedor'),
+    btnAnalise = $('btnRelAnalise');
   const campos = { tipo, inicio, fim, observacoes: obs, destinatario: email, analise };
   const rotuloEmail = btnEmail.querySelector('.btn-rotulo').textContent;
   const rotuloAnalise = btnAnalise.querySelector('.btn-rotulo').textContent;
 
   // o botão que abriu o modal escolhe o tipo
-  document.querySelectorAll('[data-relatorio]').forEach(b => b.addEventListener('click', () => {
-    if ([...tipo.options].some(o => o.value === b.dataset.relatorio)) tipo.value = b.dataset.relatorio;
-  }));
+  document.querySelectorAll('[data-relatorio]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if ([...tipo.options].some((o) => o.value === b.dataset.relatorio)) tipo.value = b.dataset.relatorio;
+    })
+  );
 
-  const atualizarContagem = () => { contagem.textContent = String(obs.value.length); };
+  const atualizarContagem = () => {
+    contagem.textContent = String(obs.value.length);
+  };
   obs.addEventListener('input', atualizarContagem);
-  form.addEventListener('input', e => limparErro(e.target));
-  analise.addEventListener('input', () => { analiseContagem.textContent = String(analise.value.length); });
+  form.addEventListener('input', (e) => limparErro(e.target));
+  analise.addEventListener('input', () => {
+    analiseContagem.textContent = String(analise.value.length);
+  });
   // mudou tipo ou período depois de gerar: a análise antiga não vale mais
-  [tipo, inicio, fim, $('relSimulacoes')].forEach(el => el.addEventListener('change', () => {
-    if (!analiseCampo.hidden) mostrarStatus('Você mudou o tipo, o período ou as simulações. Gere a análise de novo para atualizar os números.', 'aviso');
-  }));
+  [tipo, inicio, fim, $('relSimulacoes')].forEach((el) =>
+    el.addEventListener('change', () => {
+      if (!analiseCampo.hidden)
+        mostrarStatus(
+          'Você mudou o tipo, o período ou as simulações. Gere a análise de novo para atualizar os números.',
+          'aviso'
+        );
+    })
+  );
   // fechar o modal faz form.reset(): limpa também o aviso de status e a análise
   form.addEventListener('reset', () => {
     mostrarStatus('');
     analiseCampo.hidden = true;
     provedor.value = '';
-    setTimeout(() => { atualizarContagem(); analiseContagem.textContent = '0'; }, 0);
+    setTimeout(() => {
+      atualizarContagem();
+      analiseContagem.textContent = '0';
+    }, 0);
   });
 
   function mostrarStatus(texto, estado = 'info') {
@@ -517,13 +614,14 @@ function initRelatorios() {
   }
 
   function validar(comEmail) {
-    form.querySelectorAll('.campo-erro').forEach(c => c.classList.remove('campo-erro'));
-    form.querySelectorAll('.msg-erro').forEach(m => m.remove());
+    form.querySelectorAll('.campo-erro').forEach((c) => c.classList.remove('campo-erro'));
+    form.querySelectorAll('.msg-erro').forEach((m) => m.remove());
     const erros = [];
     if (!tipo.value) erros.push([tipo, 'Escolha um tipo de relatório.']);
     if (!inicio.value) erros.push([inicio, 'Informe a data inicial.']);
     if (!fim.value) erros.push([fim, 'Informe a data final.']);
-    else if (inicio.value && fim.value < inicio.value) erros.push([fim, 'A data final deve ser igual ou depois da inicial.']);
+    else if (inicio.value && fim.value < inicio.value)
+      erros.push([fim, 'A data final deve ser igual ou depois da inicial.']);
     if (comEmail) {
       if (!email.value.trim()) erros.push([email, 'Informe o e-mail do destinatário.']);
       else if (!email.checkValidity()) erros.push([email, 'Informe um e-mail válido, como nome@empresa.com.']);
@@ -542,7 +640,7 @@ function initRelatorios() {
   async function pedir(url) {
     const resposta = await fetch(url, { method: 'POST', body: new FormData(form), credentials: 'same-origin' });
     if (resposta.redirected && resposta.url.includes('/login')) {
-      window.location.href = resposta.url;           // sessão expirou
+      window.location.href = resposta.url; // sessão expirou
       throw new Error('sessao');
     }
     return resposta;
@@ -550,9 +648,16 @@ function initRelatorios() {
 
   async function lerErro(resposta) {
     let corpo = {};
-    try { corpo = await resposta.json(); } catch (_) { /* resposta sem JSON */ }
-    const mensagem = corpo.mensagem ||
-      (resposta.status === 403 ? 'Seu perfil não tem permissão para este relatório.' : 'Não foi possível concluir. Tente novamente.');
+    try {
+      corpo = await resposta.json();
+    } catch (_) {
+      /* resposta sem JSON */
+    }
+    const mensagem =
+      corpo.mensagem ||
+      (resposta.status === 403
+        ? 'Seu perfil não tem permissão para este relatório.'
+        : 'Não foi possível concluir. Tente novamente.');
     if (corpo.campo && campos[corpo.campo] && resposta.status === 400) {
       mostrarErro(campos[corpo.campo], mensagem);
       campos[corpo.campo].focus();
@@ -570,9 +675,12 @@ function initRelatorios() {
     mostrarStatus('Gerando a análise. Pode levar até 20 segundos...');
     try {
       const resposta = await pedir(form.dataset.urlAnalise);
-      if (!resposta.ok) { await lerErro(resposta); return; }
+      if (!resposta.ok) {
+        await lerErro(resposta);
+        return;
+      }
       const corpo = await resposta.json();
-      analise.value = corpo.texto;                 // .value = texto puro, nunca HTML
+      analise.value = corpo.texto; // .value = texto puro, nunca HTML
       provedor.value = corpo.provedor || '';
       analiseContagem.textContent = String(analise.value.length);
       analiseCampo.hidden = false;
@@ -588,7 +696,7 @@ function initRelatorios() {
     }
   });
 
-  form.addEventListener('submit', async e => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!validar(false)) return;
     ocupado(true);
@@ -596,12 +704,19 @@ function initRelatorios() {
     mostrarStatus('Gerando o PDF...');
     try {
       const resposta = await pedir(form.action);
-      if (!resposta.ok) { await lerErro(resposta); return; }
-      const nome = /filename="?([^";]+)"?/.exec(resposta.headers.get('Content-Disposition') || '')?.[1] || 'relatorio-atalaia.pdf';
+      if (!resposta.ok) {
+        await lerErro(resposta);
+        return;
+      }
+      const nome =
+        /filename="?([^";]+)"?/.exec(resposta.headers.get('Content-Disposition') || '')?.[1] || 'relatorio-atalaia.pdf';
       const url = URL.createObjectURL(await resposta.blob());
       const a = document.createElement('a');
-      a.href = url; a.download = nome;
-      document.body.appendChild(a); a.click(); a.remove();
+      a.href = url;
+      a.download = nome;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
       mostrarStatus(`PDF gerado: ${nome}`, 'sucesso');
       mostrarToast('sucesso', 'Relatório gerado. O download começou.');
@@ -620,8 +735,11 @@ function initRelatorios() {
     mostrarStatus('Enviando...');
     try {
       // espera ao menos um instante para a pessoa ver o estado "Enviando..."
-      const [resposta] = await Promise.all([pedir(form.dataset.urlEmail), new Promise(r => setTimeout(r, 900))]);
-      if (!resposta.ok) { await lerErro(resposta); return; }
+      const [resposta] = await Promise.all([pedir(form.dataset.urlEmail), new Promise((r) => setTimeout(r, 900))]);
+      if (!resposta.ok) {
+        await lerErro(resposta);
+        return;
+      }
       const corpo = await resposta.json();
       mostrarStatus(corpo.mensagem, 'sucesso');
       mostrarToast('sucesso', corpo.mensagem);
@@ -639,17 +757,21 @@ function initRelatorios() {
 // e data-campos (JSON nome→valor) abre o modal já preenchido.
 // ---------------------------------------------------------------
 function initEdicao() {
-  document.querySelectorAll('[data-editar]').forEach(botao => {
+  document.querySelectorAll('[data-editar]').forEach((botao) => {
     botao.addEventListener('click', () => {
       const overlay = document.getElementById(botao.dataset.editar);
       const form = overlay?.querySelector('form');
       if (!form) return;
       form.action = botao.dataset.acao;
       let campos = {};
-      try { campos = JSON.parse(botao.dataset.campos || '{}'); } catch (_) { /* sem dados */ }
+      try {
+        campos = JSON.parse(botao.dataset.campos || '{}');
+      } catch (_) {
+        /* sem dados */
+      }
       Object.entries(campos).forEach(([nome, valor]) => {
         const el = form.elements[nome];
-        if (el) el.value = valor;   // funciona para input, select, textarea e grupo de rádios
+        if (el) el.value = valor; // funciona para input, select, textarea e grupo de rádios
       });
       abrirModal(overlay, botao);
     });
