@@ -126,14 +126,13 @@
     <div class="push-acoes-card">
       <button type="button" class="btn btn-primario" data-push-ativar hidden>Ativar notificações</button>
       <button type="button" class="btn btn-secundario" data-push-desativar hidden>Desativar neste aparelho</button>
-      {% if usuario_cargo == 'Gestor' %}
-      <form method="post" action="{{ url_for('notificacoes.enviar_teste') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <button type="submit" class="btn btn-secundario" data-push-teste>Enviar notificação de teste</button>
-      </form>
+      {% if usuario_cargo in ('Gestor', 'Tecnico') %}
+      <button type="button" class="btn btn-secundario" data-modal-open="modalSimular" aria-haspopup="dialog">Simular incidente</button>
+      <button type="button" class="btn btn-secundario" data-modal-open="modalLimparSimulacoes" aria-haspopup="dialog">Limpar simulações</button>
       {% endif %}
     </div>
   </section>
 
 </div>
+{% if usuario_cargo in ('Gestor', 'Tecnico') %}{% include 'componentes/simulacao.html' %}{% endif %}
 {% endblock %}

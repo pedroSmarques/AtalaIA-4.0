@@ -188,27 +188,3 @@ def _enviar_camera_offline(id_camera: int, codigo: str, quando: datetime) -> Non
         _enviar_lote(sessao, destinos, lambda u: dados)
     finally:
         sessao.close()
-
-
-# ---------- teste (botao no perfil do gestor) ----------
-def enviar_teste(id_usuario: int) -> tuple[int, int]:
-    """Envia agora (na propria requisicao) para os aparelhos do usuario. Devolve (enviados, total)."""
-    sessao = abrir_sessao()
-    try:
-        dao = InscricaoPushDAO(sessao)
-        inscricoes = dao.listar_por_usuario(id_usuario)
-        dados = {
-            "titulo": "Notificação de teste — ATALAIA",
-            "corpo": f"As notificações estão funcionando neste aparelho · {datetime.now():%H:%M}",
-            "tag": "teste",
-            "url": "/perfil",
-        }
-        enviados = 0
-        for inscricao in inscricoes:
-            resultado = enviar_para(inscricao, dados)
-            if resultado == "expirada":
-                dao.remover_por_endpoint(inscricao.endpoint)
-            enviados += resultado == "enviado"
-        return enviados, len(inscricoes)
-    finally:
-        sessao.close()

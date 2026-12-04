@@ -6,6 +6,7 @@
   if (!URL_NOVIDADES) return;
   let ultimoId = null;
   let assinatura = null;
+  let verificando = false;
 
   function modalAberto() {
     return document.querySelector('.modal-overlay.aberto, .avatar-opcoes.aberto, .notif-painel.aberto');
@@ -27,7 +28,8 @@
   }
 
   async function verificar() {
-    if (document.hidden) return;
+    if (document.hidden || verificando) return;
+    verificando = true;
     try {
       const url = URL_NOVIDADES + (ultimoId !== null ? '?depois=' + ultimoId : '');
       const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
@@ -42,8 +44,10 @@
       assinatura = d.assinatura;
       if (mudou) await atualizarAreas();
     } catch (e) { /* rede fora: tenta de novo no próximo ciclo */ }
+    finally { verificando = false; }
   }
 
+  window.verificarNovidades = verificar;
   verificar();
   setInterval(verificar, 5000);
 })();

@@ -1,15 +1,14 @@
 """
 Rotas das notificacoes push. Todas exigem login (JWT) e, por serem POST, o token CSRF
-(cabecalho X-CSRF-TOKEN no fetch, campo csrf_token no formulario).
+(cabecalho X-CSRF-TOKEN no fetch).
 """
 from urllib.parse import urlparse
 
-from flask import Blueprint, flash, jsonify, redirect, request, url_for
+from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt_identity
 
 from app.auditoria import registrar_acao
 from app.autenticacao.decoradores import perfil_requerido
-from app.notificacoes import push
 from src.dao.inscricao_push_dao import InscricaoPushDAO
 from src.database import abrir_sessao
 
@@ -79,19 +78,3 @@ def cancelar():
     if removida:
         registrar_acao("PUSH_DESATIVADO", "Notificacoes desativadas neste aparelho", tabela="InscricaoPush")
     return jsonify({"ok": True})
-
-
-@notificacoes_bp.route("/push/teste", methods=["POST"])
-@perfil_requerido("Gestor")
-def enviar_teste():
-    if not push.configurado():
-        flash("As notificações não estão configuradas no servidor (chaves VAPID no .env).", "erro")
-        return redirect(url_for("perfil.meu_perfil"))
-    enviados, total = push.enviar_teste(int(get_jwt_identity()))
-    if total == 0:
-        flash("Nenhum aparelho seu está com as notificações ativadas. Ative-as primeiro.", "aviso")
-    elif enviados == 0:
-        flash("Não foi possível entregar a notificação de teste. Tente ativar de novo.", "erro")
-    else:
-        flash(f"Notificação de teste enviada para {enviados} de {total} aparelho(s).", "sucesso")
-    return redirect(url_for("perfil.meu_perfil"))
