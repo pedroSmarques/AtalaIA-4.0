@@ -44,6 +44,7 @@ def criar_app(config_class=Config):
     from app.pwa import pwa_bp
     from app.notificacoes.rotas import notificacoes_bp
     from app.manutencao.rotas import avisos_bp
+    from app.simulacao.rotas import simulacao_bp
 
     app.register_blueprint(autenticacao_bp)
     app.register_blueprint(gestor_bp)
@@ -55,6 +56,7 @@ def criar_app(config_class=Config):
     app.register_blueprint(pwa_bp)
     app.register_blueprint(notificacoes_bp)
     app.register_blueprint(avisos_bp)
+    app.register_blueprint(simulacao_bp)
 
     # Logs de seguranca (SQLi/XSS em parametros e formularios) e avisos de camera com problema
     from app.seguranca import registrar_seguranca
@@ -74,6 +76,10 @@ def criar_app(config_class=Config):
     app.jinja_env.filters["iniciais"] = iniciais_do_nome
     app.jinja_env.filters["url_foto"] = url_da_foto
     app.jinja_env.filters["rotulo_cargo"] = rotulo_do_cargo
+
+    # Modal "Simular incidente" (perfil do gestor e do tecnico)
+    from app.simulacao.servico import opcoes_do_formulario
+    app.jinja_env.globals["opcoes_simulacao"] = opcoes_do_formulario
 
     # Modal de relatorio: quais tipos o cargo pode gerar e o periodo inicial dos campos
     from app.relatorios.servico import tipos_do_perfil, periodo_padrao
@@ -107,7 +113,7 @@ def criar_app(config_class=Config):
             set_access_cookies(resposta, novo)
         # Telas autenticadas nunca ficam em cache: o botao "voltar" depois do logout
         # nao pode reabrir o painel a partir do cache do navegador.
-        if request.blueprint in ("gestor", "supervisor", "tecnico", "autenticacao", "perfil", "relatorios", "visao", "notificacoes", "avisos"):
+        if request.blueprint in ("gestor", "supervisor", "tecnico", "autenticacao", "perfil", "relatorios", "visao", "notificacoes", "avisos", "simulacao"):
             resposta.headers["Cache-Control"] = "no-store, max-age=0"
             resposta.headers["Pragma"] = "no-cache"
         return resposta
