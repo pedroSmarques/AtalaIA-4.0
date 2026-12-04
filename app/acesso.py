@@ -5,6 +5,8 @@ Acesso por http (rede local) ou https (tunel): tudo decidido a cada requisicao.
   tunel roda aqui). Um aparelho da rede nao consegue forjar https nem outro IP.
 - O flag Secure dos cookies (acesso, renovacao, CSRF e sessao) segue a conexao: em https
   sempre, em http nunca (o navegador do celular descarta cookie Secure vindo por http).
+
+Camada MVC: Controller (seguranca e acesso das rotas).
 """
 
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -50,4 +52,5 @@ class ProxyLocal:
 
 
 def aplicar_acesso(app) -> None:
+    """Envolve o app para tratar http (rede local) e https (tunel) a cada requisicao."""
     app.wsgi_app = ProxyLocal(CookiesPorConexao(app.wsgi_app))

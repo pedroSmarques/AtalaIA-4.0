@@ -1,6 +1,8 @@
 """
 Cria incidentes simulados (marca `simulado`) pelo ponto unico `salvar_incidente`, o mesmo da deteccao:
 banco, aviso aos ouvintes (push) e telas ao vivo funcionam como num incidente real.
+
+Camada MVC: Controller (servico com as regras usadas pelas rotas).
 """
 
 import logging

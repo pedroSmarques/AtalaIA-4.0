@@ -1,4 +1,7 @@
-"""Rotas do ao vivo: video MJPEG por camera, situacao das cameras e novidades de incidentes."""
+"""Rotas do ao vivo: video MJPEG por camera, situacao das cameras e novidades de incidentes.
+
+Camada MVC: Controller (rotas).
+"""
 
 import time
 import unicodedata
@@ -47,6 +50,7 @@ def _gerenciador():
 @visao_bp.route("/cameras/<int:id_camera>/video")
 @perfil_requerido(*TODOS)
 def video(id_camera: int):
+    """Video ao vivo da camera em MJPEG (com as caixas do YOLO). 404 se a camera nao tem servico."""
     gerenciador = _gerenciador()
     if gerenciador is None or gerenciador.servico(id_camera) is None:
         abort(404)
@@ -77,6 +81,7 @@ def video(id_camera: int):
 @visao_bp.route("/cameras/situacao")
 @perfil_requerido(*TODOS)
 def situacao():
+    """Situacao de cada camera (online/offline, FPS, ultima deteccao). Devolve JSON."""
     gerenciador = _gerenciador()
     return jsonify(gerenciador.situacao() if gerenciador else {})
 

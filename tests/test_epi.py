@@ -2,6 +2,8 @@
 Deteccao de EPI de ponta a ponta: video -> deteccao -> regra (confianca e espera) -> incidente no banco
 -> dashboard e alertas. Sem camera nem modelo, usa um detector falso; o teste com o YOLO de verdade
 so roda se os pesos estiverem na maquina.
+
+Testes automatizados (pytest), fora do MVC.
 """
 
 import glob

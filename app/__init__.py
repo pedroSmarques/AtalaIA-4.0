@@ -1,3 +1,10 @@
+"""
+Fabrica do app Flask (criar_app): registra blueprints, extensoes, filtros de template e handlers
+de erro. E o que o run.py e os testes chamam para montar o sistema.
+
+Camada MVC: Controller (rotas).
+"""
+
 import os
 from flask import Flask, g, request
 from flask_jwt_extended import JWTManager, set_access_cookies, get_csrf_token
@@ -9,6 +16,7 @@ jwt = JWTManager()
 
 
 def criar_app(config_class=Config):
+    """Monta o app Flask. Recebe a classe de configuracao (os testes passam a deles) e devolve o app pronto."""
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
     app = Flask(
@@ -95,6 +103,7 @@ def criar_app(config_class=Config):
     # Rota raiz -> redireciona para login
     @app.route("/")
     def raiz():
+        """Endereco raiz: manda para a tela de login."""
         from flask import redirect, url_for
 
         return redirect(url_for("autenticacao.login"))
@@ -107,6 +116,7 @@ def criar_app(config_class=Config):
     # Injeta o token CSRF do cookie nos templates para uso em formularios POST
     @app.context_processor
     def injetar_csrf():
+        """Entrega o token CSRF aos templates (campo oculto dos formularios POST)."""
         # Se o token de acesso foi renovado nesta requisicao, o CSRF valido e o do token novo
         novo = getattr(g, "_novo_token_acesso", None)
         if novo:
@@ -116,6 +126,7 @@ def criar_app(config_class=Config):
     # Aplica novo token de acesso na resposta quando o decorator o tiver renovado
     @app.after_request
     def aplicar_novo_token(resposta):
+        """Grava o token renovado no cookie e impede cache das telas autenticadas."""
         novo = getattr(g, "_novo_token_acesso", None)
         if novo:
             set_access_cookies(resposta, novo)

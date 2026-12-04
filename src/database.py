@@ -1,9 +1,18 @@
+"""
+Conexao com o banco (SQLAlchemy): Base dos models, engine, sessoes e as colunas novas que bancos
+antigos ganham sozinhos ao iniciar.
+
+Camada MVC: Model (conexao com o banco).
+"""
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 
 # Base compartilhada por todos os models — todos precisam importar daqui
 class Base(DeclarativeBase):
+    """Classe mae de todos os models (cada subclasse vira uma tabela)."""
+
     pass
 
 
@@ -19,6 +28,7 @@ def inicializar_banco(url_banco: str):
 
 
 def obter_engine():
+    """Devolve o engine do banco (erro se inicializar_banco ainda nao foi chamado)."""
     if _engine is None:
         raise RuntimeError("Banco nao inicializado. Chame inicializar_banco() primeiro.")
     return _engine

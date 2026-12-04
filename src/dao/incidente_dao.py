@@ -1,3 +1,9 @@
+"""
+Consultas da tabela Incidente (infracoes de EPI detectadas) e do atendimento pelo supervisor.
+
+Camada MVC: Model (DAO: consultas ao banco).
+"""
+
 from datetime import date, datetime
 
 from sqlalchemy.orm import Session
@@ -6,6 +12,8 @@ from src.models import Incidente, StatusAtendimentoEnum
 
 
 class IncidenteDAO:
+    """Consultas de incidentes. Recebe a sessao do banco."""
+
     def __init__(self, db: Session):
         self.db = db
 
@@ -19,6 +27,7 @@ class IncidenteDAO:
         simulado: bool = False,
         gravidade_informada: str | None = None,
     ) -> Incidente:
+        """Grava um incidente novo. Devolve o Incidente com o id."""
         novo_incidente = Incidente(
             data_hora_deteccao=data_hora_deteccao,
             caminho_snapshot=caminho_snapshot,
@@ -35,21 +44,27 @@ class IncidenteDAO:
         return novo_incidente
 
     def buscar_por_id(self, id_incidente: int) -> Incidente | None:
+        """Devolve o Incidente ou None."""
         return self.db.query(Incidente).filter(Incidente.id_incidente == id_incidente).first()
 
     def listar_pendentes(self) -> list[Incidente]:
+        """Incidentes com status pendente."""
         return self.db.query(Incidente).filter(Incidente.status_atendimento == StatusAtendimentoEnum.pendente).all()
 
     def listar_todos(self) -> list[Incidente]:
+        """Todos os incidentes, do mais novo para o mais antigo."""
         return self.db.query(Incidente).order_by(Incidente.data_hora_deteccao.desc()).all()
 
     def listar_por_status(self, status: StatusAtendimentoEnum) -> list[Incidente]:
+        """Incidentes com o status informado."""
         return self.db.query(Incidente).filter(Incidente.status_atendimento == status).all()
 
     def listar_recentes(self, limite: int = 5) -> list[Incidente]:
+        """Os `limite` incidentes mais novos."""
         return self.db.query(Incidente).order_by(Incidente.data_hora_deteccao.desc()).limit(limite).all()
 
     def contar_hoje(self) -> int:
+        """Quantos incidentes foram detectados hoje."""
         hoje = date.today()
         return (
             self.db.query(Incidente)
@@ -68,6 +83,7 @@ class IncidenteDAO:
         )
 
     def contar_resolvidos_hoje(self) -> int:
+        """Quantos incidentes foram resolvidos hoje."""
         hoje = date.today()
         return (
             self.db.query(Incidente)
@@ -81,6 +97,7 @@ class IncidenteDAO:
     def atualizar_atendimento(
         self, id_incidente: int, status: StatusAtendimentoEnum, id_usuario: int, observacao: str = None
     ) -> Incidente | None:
+        """Muda o status do atendimento, quem atendeu e a observacao. Devolve o Incidente ou None."""
         incidente = self.buscar_por_id(id_incidente)
         if incidente:
             incidente.status_atendimento = status

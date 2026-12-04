@@ -1,4 +1,7 @@
-"""Meu perfil: editar nome, foto e senha. Cada pessoa altera somente o proprio perfil."""
+"""Meu perfil: editar nome, foto e senha. Cada pessoa altera somente o proprio perfil.
+
+Camada MVC: Controller (rotas).
+"""
 
 import bcrypt
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
@@ -52,12 +55,14 @@ def _recusar_se_for_outro_usuario():
 @perfil_bp.route("", methods=["GET"])
 @perfil_requerido(*TODOS_OS_PERFIS)
 def meu_perfil():
+    """Tela Meu perfil do usuario logado."""
     return _pagina()
 
 
 @perfil_bp.route("/dados", methods=["POST"])
 @perfil_requerido(*TODOS_OS_PERFIS)
 def salvar_dados():
+    """Salva nome e foto (ou remove a foto) do proprio usuario."""
     _recusar_se_for_outro_usuario()
     id_usuario = int(get_jwt_identity())
     nome = " ".join(request.form.get("nome", "").split())
@@ -118,6 +123,7 @@ def salvar_dados():
 @perfil_bp.route("/senha", methods=["POST"])
 @perfil_requerido(*TODOS_OS_PERFIS)
 def trocar_senha():
+    """Troca a propria senha (pede a atual; tentativas erradas contam para o bloqueio)."""
     _recusar_se_for_outro_usuario()
     id_usuario = int(get_jwt_identity())
     chave_bloqueio = f"senha:{id_usuario}"

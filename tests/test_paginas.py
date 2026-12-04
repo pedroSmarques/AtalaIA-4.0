@@ -1,6 +1,8 @@
 """
 Teste de fumaca: todas as telas de cada perfil abrem (200) COM dados no banco.
 Pega erros que um banco vazio esconde (por exemplo, relacao lida depois de fechar a sessao).
+
+Testes automatizados (pytest), fora do MVC.
 """
 
 import pytest

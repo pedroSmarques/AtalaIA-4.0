@@ -1,4 +1,7 @@
-"""Registro de acoes dos usuarios na tabela de logs do sistema."""
+"""Registro de acoes dos usuarios na tabela de logs do sistema.
+
+Camada MVC: Controller (servico com as regras usadas pelas rotas).
+"""
 
 from flask import request
 from flask_jwt_extended import get_jwt_identity

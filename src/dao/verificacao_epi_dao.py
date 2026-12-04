@@ -1,3 +1,9 @@
+"""
+Consultas da tabela VerificacaoEpi (pessoas conferidas por dia, base da % de conformidade).
+
+Camada MVC: Model (DAO: consultas ao banco).
+"""
+
 from datetime import date
 
 from sqlalchemy import func
@@ -7,6 +13,8 @@ from src.models import VerificacaoEpi
 
 
 class VerificacaoEpiDAO:
+    """Contagens diarias de conferencia de EPI. Recebe a sessao do banco."""
+
     def __init__(self, db: Session):
         self.db = db
 

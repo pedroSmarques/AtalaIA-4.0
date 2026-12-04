@@ -1,4 +1,7 @@
-"""Notificacoes Web Push: inscricao, envio ao criar incidente, camera offline, expiradas e volta ao incidente."""
+"""Notificacoes Web Push: inscricao, envio ao criar incidente, camera offline, expiradas e volta ao incidente.
+
+Testes automatizados (pytest), fora do MVC.
+"""
 
 import json
 from types import SimpleNamespace

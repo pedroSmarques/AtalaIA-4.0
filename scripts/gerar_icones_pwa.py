@@ -3,6 +3,8 @@ Gera os icones do app instalavel (PWA) a partir do desenho de static/img/logo-at
 
 Uso:  python scripts/gerar_icones_pwa.py
 Saida em static/img/pwa/: icone-192.png, icone-512.png, icone-maskable-512.png, apple-touch-icon.png
+
+Ferramenta de linha de comando, fora do MVC.
 """
 
 import os

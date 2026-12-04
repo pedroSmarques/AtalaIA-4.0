@@ -1,3 +1,9 @@
+"""
+Tabela Incidente: infracao de EPI detectada pela camera e o atendimento dela.
+
+Camada MVC: Model (tabela do banco).
+"""
+
 import enum
 
 from sqlalchemy import Boolean, Column, DateTime, Enum, Float, ForeignKey, Integer, String, Text, false
@@ -7,6 +13,8 @@ from src.database import Base
 
 
 class StatusAtendimentoEnum(str, enum.Enum):
+    """Andamento do incidente; 'pendente' e 'em atendimento' contam como em aberto."""
+
     pendente = "pendente"
     em_atendimento = "em atendimento"
     resolvido = "resolvido"
@@ -14,6 +22,8 @@ class StatusAtendimentoEnum(str, enum.Enum):
 
 
 class Incidente(Base):
+    """Infracao de EPI detectada: foto, confianca, camera, tipo e atendimento."""
+
     __tablename__ = "Incidente"
 
     id_incidente = Column(Integer, primary_key=True, autoincrement=True)

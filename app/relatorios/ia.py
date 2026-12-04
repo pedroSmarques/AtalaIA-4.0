@@ -9,6 +9,8 @@ Plano B: sem chave, sem internet, com erro ou com resposta vazia, o relatorio sa
 resumo automatico feito dos mesmos dados, avisando "Resumo gerado sem IA".
 
 Configuracao (so no .env, nunca no codigo): IA_PROVEDOR, IA_CHAVE, IA_MODELO.
+
+Camada MVC: Controller (servico com as regras usadas pelas rotas).
 """
 
 import json
@@ -59,6 +61,8 @@ FOCO_POR_PERFIL = {
 
 @dataclass
 class ResultadoIA:
+    """Resposta da analise: texto, quem gerou (gemini ou automatico) e o aviso quando caiu no plano B."""
+
     texto: str
     provedor: str  # "gemini" ou "automatico"
     usou_ia: bool

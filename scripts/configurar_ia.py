@@ -1,6 +1,8 @@
 r"""
 Grava a chave do Gemini no .env sem aparecer na tela nem no historico do terminal.
 Uso:  .venv\Scripts\python.exe scripts\configurar_ia.py
+
+Ferramenta de linha de comando, fora do MVC.
 """
 
 import getpass

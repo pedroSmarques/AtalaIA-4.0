@@ -5,6 +5,8 @@ Envio de notificacoes Web Push (VAPID + pywebpush).
 - O envio roda numa thread propria (`_agendar`), nunca na thread da camera: o video e a deteccao nao travam.
 - Inscricao que o servico de push diz nao existir mais (HTTP 404/410) e apagada do banco.
 - A notificacao nao leva foto nem nome de pessoa: so setor, EPI, camera, gravidade e hora.
+
+Camada MVC: Controller (servico com as regras usadas pelas rotas).
 """
 
 import json
@@ -48,10 +50,12 @@ def configurar(app) -> None:
 
 
 def configurado() -> bool:
+    """True se as chaves VAPID estao no .env (sem elas nada e enviado)."""
     return bool(_config["publica"] and _config["privada"])
 
 
 def chave_publica() -> str:
+    """Chave publica VAPID, usada pelo navegador para se inscrever."""
     return _config["publica"]
 
 
@@ -124,6 +128,7 @@ def _cargo(usuario) -> str:
 
 # ---------- novo incidente ----------
 def dados_do_incidente(incidente: NovoIncidente, cargo: str) -> dict:
+    """Titulo, corpo e link da notificacao de um incidente (sem foto nem nome de pessoa)."""
     epi = incidente.tipo[4:] if incidente.tipo.lower().startswith("sem ") else incidente.tipo
     gravidade = ROTULO_GRAVIDADE.get(incidente.gravidade, incidente.gravidade)
     pasta = "gestor" if cargo == "Gestor" else "supervisor"

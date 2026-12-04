@@ -1,5 +1,7 @@
 """
 Controller (MVC): funcoes de apoio usadas por mais de um blueprint de app/rotas/.
+
+Camada MVC: Controller (rotas).
 """
 
 from flask import abort

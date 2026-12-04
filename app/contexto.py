@@ -1,6 +1,8 @@
 """
 Dados do usuario logado que todo template precisa (cabecalho, menu, avatar).
 Antes cada Blueprint tinha a sua copia desta funcao.
+
+Camada MVC: Controller (servico com as regras usadas pelas rotas).
 """
 
 from flask import url_for

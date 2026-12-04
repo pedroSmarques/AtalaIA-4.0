@@ -1,4 +1,7 @@
-"""Validacoes de campos de formulario compartilhadas entre as rotas."""
+"""Validacoes de campos de formulario compartilhadas entre as rotas.
+
+Camada MVC: Controller (servico com as regras usadas pelas rotas).
+"""
 
 import re
 
@@ -13,10 +16,12 @@ SENHA_MAXIMA = 72  # limite do bcrypt, em bytes
 
 
 def email_valido(texto: str) -> bool:
+    """True se o texto tem formato de e-mail (ate 100 caracteres)."""
     return bool(texto) and len(texto) <= 100 and bool(_REGEX_EMAIL.match(texto))
 
 
 def cpf_valido_formato(texto: str) -> bool:
+    """True se o texto esta no formato 000.000.000-00."""
     return bool(_REGEX_CPF.match(texto or ""))
 
 

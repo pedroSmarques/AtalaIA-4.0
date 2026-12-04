@@ -1,3 +1,9 @@
+"""
+Tabela EventoSeguranca: tentativas suspeitas e defesas acionadas (ver docs/logs-seguranca.md).
+
+Camada MVC: Model (tabela do banco).
+"""
+
 import enum
 
 from sqlalchemy import Column, DateTime, Enum, ForeignKey, Index, Integer, String, func
@@ -7,6 +13,8 @@ from src.database import Base
 
 
 class GravidadeEventoEnum(str, enum.Enum):
+    """Gravidade do evento de seguranca, definida pelo tipo."""
+
     baixa = "baixa"
     media = "media"
     alta = "alta"

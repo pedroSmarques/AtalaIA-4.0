@@ -5,6 +5,8 @@ Chamado pelo iniciar-celular.bat. Espera o sistema responder na porta local e so
 abre o tunel no dominio fixo. Le NGROK_DOMINIO e PORTA do .env. Nao le nem grava o
 authtoken: ele fica na configuracao do proprio ngrok (ngrok config add-authtoken ...).
 Para encerrar o tunel: Ctrl+C ou feche esta janela. Usa so a biblioteca padrao do Python.
+
+Ferramenta de linha de comando, fora do MVC.
 """
 
 import os

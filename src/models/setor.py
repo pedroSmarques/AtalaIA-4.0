@@ -1,3 +1,9 @@
+"""
+Tabela Setor: areas da fabrica e o nivel de risco de cada uma.
+
+Camada MVC: Model (tabela do banco).
+"""
+
 import enum
 
 from sqlalchemy import Column, Enum, Integer, String, Text
@@ -8,6 +14,8 @@ from src.models.associacoes import setor_usuario
 
 
 class NivelRiscoEnum(str, enum.Enum):
+    """Nivel de risco do setor."""
+
     baixo = "baixo"
     medio = "medio"
     alto = "alto"
@@ -15,6 +23,8 @@ class NivelRiscoEnum(str, enum.Enum):
 
 
 class Setor(Base):
+    """Setor da fabrica, com as cameras e os usuarios que o acompanham."""
+
     __tablename__ = "Setor"
 
     id_setor = Column(Integer, primary_key=True, autoincrement=True)

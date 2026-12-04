@@ -1,6 +1,8 @@
 """
 Relatorios: quais tipos existem, quem pode gerar cada um, validacao do periodo
 e coleta dos dados que vao para o PDF.
+
+Camada MVC: Controller (servico com as regras usadas pelas rotas).
 """
 
 from dataclasses import dataclass
@@ -53,6 +55,8 @@ def periodo_padrao() -> tuple[str, str]:
 
 @dataclass
 class Pedido:
+    """Pedido de relatorio ja validado: tipo, periodo, observacoes e analise."""
+
     tipo: str
     inicio: date
     fim: date
@@ -100,6 +104,7 @@ def validar_pedido(form, cargo: str) -> Pedido:
 
 
 def validar_destinatario(texto: str) -> str:
+    """Confere o e-mail do destinatario. Devolve o e-mail limpo ou levanta ErroRelatorio."""
     texto = (texto or "").strip()
     if not texto:
         raise ErroRelatorio("Informe o e-mail do destinatário.", "destinatario")
@@ -109,6 +114,7 @@ def validar_destinatario(texto: str) -> str:
 
 
 def nome_do_arquivo(pedido: Pedido) -> str:
+    """Nome do PDF baixado, com o tipo e o periodo."""
     return f"atalaia-relatorio-{pedido.tipo}-{pedido.inicio.isoformat()}_a_{pedido.fim.isoformat()}.pdf"
 
 

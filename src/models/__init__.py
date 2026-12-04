@@ -1,3 +1,9 @@
+"""
+Models: reune as classes das tabelas para importar de um lugar so (from src.models import Usuario).
+
+Camada MVC: Model (tabela do banco).
+"""
+
 from .associacoes import setor_usuario
 from .camera import Camera, StatusCameraEnum
 from .configuracao import ConfiguracaoSistema

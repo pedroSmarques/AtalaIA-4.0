@@ -1,5 +1,7 @@
 """
 Testes do logout nos tres perfis, com a protecao CSRF LIGADA (como em producao).
+
+Testes automatizados (pytest), fora do MVC.
 """
 
 import pytest

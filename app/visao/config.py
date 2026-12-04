@@ -1,4 +1,7 @@
-"""Leitura do arquivo visao_computacional/config_deteccao.yaml (com valores padrao)."""
+"""Leitura do arquivo visao_computacional/config_deteccao.yaml (com valores padrao).
+
+Camada MVC: Controller (servico de visao computacional usado pelas rotas).
+"""
 
 import os
 
@@ -36,6 +39,7 @@ def caminho_do_projeto(caminho: str) -> str:
 
 
 def carregar_config(caminho: str = ARQUIVO_CONFIG) -> dict:
+    """Le o config_deteccao.yaml por cima dos valores padrao. Devolve o dicionario de ajustes."""
     config = dict(PADRAO)
     if os.path.exists(caminho):
         with open(caminho, encoding="utf-8") as arquivo:

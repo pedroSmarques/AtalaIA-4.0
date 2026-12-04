@@ -1,3 +1,10 @@
+"""
+Telas do Supervisor: painel, alertas (atender, resolver, falso positivo), cameras (so leitura) e
+relatorio. Templates em src/views/supervisor/.
+
+Camada MVC: Controller (rotas).
+"""
+
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_jwt_extended import get_jwt_identity
 
@@ -17,6 +24,7 @@ supervisor_bp = Blueprint("supervisor", __name__, url_prefix="/supervisor")
 @supervisor_bp.route("")
 @perfil_requerido("Supervisor")
 def dashboard():
+    """Painel do supervisor: cameras ativas, alertas de hoje, pendentes e conformidade."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
@@ -48,6 +56,7 @@ def dashboard():
 @supervisor_bp.route("/alertas")
 @perfil_requerido("Supervisor")
 def alertas():
+    """Lista de incidentes com o total de pendentes."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
@@ -68,6 +77,7 @@ def alertas():
 @supervisor_bp.route("/alertas/<int:id_incidente>")
 @perfil_requerido("Supervisor")
 def detalhe(id_incidente: int):
+    """Detalhe de um incidente, com o formulario de atendimento (404 se nao existe)."""
     ctx = _contexto_usuario()
     ctx["incidente"] = buscar_incidente_ou_404(id_incidente)
     return render_template("supervisor/detalhe.html", **ctx)
@@ -76,6 +86,7 @@ def detalhe(id_incidente: int):
 @supervisor_bp.route("/cameras")
 @perfil_requerido("Supervisor")
 def cameras():
+    """Cameras em modo leitura."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
@@ -96,6 +107,7 @@ def cameras():
 @supervisor_bp.route("/relatorio-ia")
 @perfil_requerido("Supervisor")
 def relatorio_ia():
+    """Tela do relatorio de incidentes (sem os simulados)."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
@@ -123,6 +135,10 @@ _TRANSICOES = {
 @supervisor_bp.route("/alertas/<int:id_incidente>/atendimento", methods=["POST"])
 @perfil_requerido("Supervisor")
 def atender(id_incidente: int):
+    """
+    Muda o status do atendimento do incidente (em atendimento, resolvido, falso positivo).
+    Recebe status e observacao do formulario; volta para o detalhe.
+    """
     try:
         novo = StatusAtendimentoEnum(request.form.get("status", ""))
     except ValueError:

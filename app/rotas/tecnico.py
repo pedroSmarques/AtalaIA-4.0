@@ -2,6 +2,8 @@
 Tecnico de TI: administrador da plataforma.
 Gerencia contas de gestor/supervisor, acompanha os logs de seguranca e faz a manutencao das cameras.
 Nao ve alertas, incidentes nem fotos de infracoes (menor privilegio).
+
+Camada MVC: Controller (rotas).
 """
 
 import re
@@ -74,6 +76,7 @@ def _situacoes_ao_vivo() -> dict:
 @tecnico_bp.route("")
 @perfil_requerido("Tecnico")
 def dashboard():
+    """Painel do tecnico: cameras por status, situacao ao vivo e resumo de seguranca."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
@@ -129,6 +132,7 @@ def _conta_gerenciada(dao: UsuarioDAO, id_usuario: int):
 @tecnico_bp.route("/usuarios")
 @perfil_requerido("Tecnico")
 def usuarios():
+    """Contas de gestores e supervisores, com o historico de desativacoes."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
@@ -150,6 +154,7 @@ def usuarios():
 @tecnico_bp.route("/usuarios", methods=["POST"])
 @perfil_requerido("Tecnico")
 def criar_usuario():
+    """Cria uma conta com senha provisoria (a pessoa troca no primeiro acesso)."""
     nome = limpar_texto(request.form.get("nome"))
     email = (request.form.get("email") or "").strip().lower()
     cpf = (request.form.get("cpf") or "").strip()
@@ -195,6 +200,7 @@ def criar_usuario():
 @tecnico_bp.route("/usuarios/<int:id_usuario>/editar", methods=["POST"])
 @perfil_requerido("Tecnico")
 def editar_usuario(id_usuario: int):
+    """Edita nome, e-mail, cargo e setores de uma conta."""
     nome = limpar_texto(request.form.get("nome"))
     email = (request.form.get("email") or "").strip().lower()
     cargo = _cargo_gerenciado(request.form.get("cargo", ""))
@@ -267,6 +273,7 @@ def desativar_usuario(id_usuario: int):
 @tecnico_bp.route("/usuarios/<int:id_usuario>/reativar", methods=["POST"])
 @perfil_requerido("Tecnico")
 def reativar_usuario(id_usuario: int):
+    """Reativa uma conta desativada (pede motivo e quem solicitou)."""
     dados, erro = _motivo_e_solicitante()
     if erro:
         return _erro(erro, "tecnico.usuarios")
@@ -300,6 +307,7 @@ def reativar_usuario(id_usuario: int):
 @tecnico_bp.route("/cameras")
 @perfil_requerido("Tecnico")
 def cameras():
+    """Manutencao de cameras: situacao ao vivo, status e comunicado do problema."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
@@ -407,6 +415,7 @@ def _dados_do_comunicado(sessao, id_camera: int) -> dict:
 @tecnico_bp.route("/cameras/<int:id_camera>/comunicado.pdf")
 @perfil_requerido("Tecnico")
 def comunicado_pdf(id_camera: int):
+    """PDF de uma pagina com o problema da camera, para enviar ao responsavel."""
     sessao = abrir_sessao()
     try:
         dados = _dados_do_comunicado(sessao, id_camera)
@@ -494,6 +503,7 @@ def _filtros_de_seguranca() -> tuple[dict, dict]:
 @tecnico_bp.route("/logs")
 @perfil_requerido("Tecnico")
 def logs():
+    """Logs de seguranca com filtros (tipo, gravidade, IP, periodo)."""
     ctx = _contexto_usuario()
     filtros, valores = _filtros_de_seguranca()
     sessao = abrir_sessao()
@@ -520,6 +530,7 @@ def logs():
 @tecnico_bp.route("/logs/<int:id_evento>")
 @perfil_requerido("Tecnico")
 def detalhe_evento(id_evento: int):
+    """Detalhe de um evento de seguranca (404 se nao existe)."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
@@ -566,6 +577,7 @@ def auditoria():
 @tecnico_bp.route("/configuracoes", methods=["GET", "POST"])
 @perfil_requerido("Tecnico")
 def configuracoes():
+    """Ajustes do sistema (responsavel de TI, limite de alerta por IP). GET mostra, POST salva."""
     sessao = abrir_sessao()
     try:
         dao = ConfiguracaoDAO(sessao)

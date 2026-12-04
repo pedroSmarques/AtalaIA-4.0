@@ -3,6 +3,8 @@ Fonte de video de uma camera. O campo de URL da camera aceita:
   - URL de stream:   http://192.168.0.15:4747/video (DroidCam), rtsp://...
   - numero de webcam: "0", "1"
   - arquivo de video: videos/demo.mp4 (relativo a pasta do projeto) ou caminho completo
+
+Camada MVC: Controller (servico de visao computacional usado pelas rotas).
 """
 
 import os
@@ -32,6 +34,7 @@ def tipo_da_fonte(texto: str) -> str | None:
 
 
 def fonte_valida(texto: str) -> bool:
+    """True se o texto e uma fonte aceita (numero da webcam, URL ou arquivo de video)."""
     return tipo_da_fonte(texto) is not None
 
 
@@ -113,6 +116,7 @@ def dica_de_conexao(texto: str) -> str:
 
 
 def abrir_captura(fonte: int | str) -> cv2.VideoCapture:
+    """Abre a fonte no OpenCV. Recebe o numero da webcam, URL ou caminho; devolve o VideoCapture."""
     if isinstance(fonte, int):
         # No Windows o DirectShow abre a webcam bem mais rapido que o padrao (MSMF)
         api = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY

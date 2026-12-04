@@ -1,5 +1,7 @@
 """
 Testes de "Meu perfil": foto (validacao pelo conteudo), nome, senha e isolamento entre usuarios.
+
+Testes automatizados (pytest), fora do MVC.
 """
 
 import io

@@ -3,6 +3,8 @@ Deteccao de padroes de SQL injection e XSS em parametros e formularios.
 
 So DETECTA e registra (app/seguranca/eventos.py). A protecao continua a de sempre:
 o SQLAlchemy usa parametros (nada vira SQL) e o Jinja escapa tudo o que vai para a tela.
+
+Camada MVC: Controller (seguranca e acesso das rotas).
 """
 
 import html

@@ -1,3 +1,10 @@
+"""
+Protecao das rotas: confere o token JWT do cookie, a situacao da conta e o cargo antes de abrir
+cada tela (decorador perfil_requerido).
+
+Camada MVC: Controller (seguranca e acesso das rotas).
+"""
+
 from functools import wraps
 
 from flask import abort, flash, g, make_response, redirect, request, url_for

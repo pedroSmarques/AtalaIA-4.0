@@ -6,6 +6,8 @@ Problemas de camera: aviso (push + toast) a gestores e supervisores do setor e r
 
 O toast sai do proprio log: as telas de gestor/supervisor perguntam a /avisos/cameras
 se ha registro novo CAMERA_DEFEITO / CAMERA_CAIU (static/js/avisos_camera.js).
+
+Camada MVC: Controller (servico com as regras usadas pelas rotas).
 """
 
 import logging

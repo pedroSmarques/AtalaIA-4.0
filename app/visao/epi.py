@@ -4,6 +4,8 @@ Regra de EPI: junta o que o YOLO viu (pessoas, capacetes, oculos) e decide quem 
 O modelo treinado (best.pt) so enxerga o EPI PRESENTE. Para saber quem NAO esta usando, o detector
 tambem acha as pessoas (yolov8n.pt, classe "person") e aqui cada EPI e ligado a pessoa em cujo
 rosto/cabeca ele aparece. Pessoa sem o EPI = falta.
+
+Camada MVC: Controller (servico de visao computacional usado pelas rotas).
 """
 
 from dataclasses import dataclass, field
@@ -48,6 +50,8 @@ def normalizar_gravidade(valor, padrao: str) -> str:
 
 @dataclass
 class PessoaEpi:
+    """Uma pessoa vista pela camera e se esta usando cada EPI exigido."""
+
     caixa: tuple
     confianca: float
     # {"CAPACETE": True, "OCULOS": False}, so os exigidos; None = a suavizacao ainda esta analisando

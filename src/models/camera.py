@@ -1,3 +1,9 @@
+"""
+Tabela Camera: cameras, fonte do video, FPS, setor e status.
+
+Camada MVC: Model (tabela do banco).
+"""
+
 import enum
 
 from sqlalchemy import Column, DateTime, Enum, ForeignKey, Integer, String
@@ -7,6 +13,8 @@ from src.database import Base
 
 
 class StatusCameraEnum(str, enum.Enum):
+    """Status da camera; so as 'ativa' rodam o YOLO."""
+
     ativa = "ativa"
     inativa = "inativa"
     manutencao = "manutenção"
@@ -14,6 +22,8 @@ class StatusCameraEnum(str, enum.Enum):
 
 
 class Camera(Base):
+    """Camera cadastrada. url_rtsp_stream aceita URL, numero da webcam ou arquivo de video."""
+
     __tablename__ = "Camera"
 
     id_camera = Column(Integer, primary_key=True, autoincrement=True)

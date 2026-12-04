@@ -1,3 +1,9 @@
+"""
+Tabela setor_usuario: quais setores cada usuario acompanha (ligacao N:N).
+
+Camada MVC: Model (tabela do banco).
+"""
+
 from sqlalchemy import Column, ForeignKey, Integer, Table
 
 from src.database import Base

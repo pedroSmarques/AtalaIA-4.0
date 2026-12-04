@@ -1,4 +1,7 @@
-"""Campo "setor" dos formularios: carga inicial, "Outro (digitar)", validacao e escape."""
+"""Campo "setor" dos formularios: carga inicial, "Outro (digitar)", validacao e escape.
+
+Testes automatizados (pytest), fora do MVC.
+"""
 
 import pytest
 from sqlalchemy import create_engine

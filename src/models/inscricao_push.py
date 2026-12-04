@@ -1,3 +1,9 @@
+"""
+Tabela InscricaoPush: aparelhos que recebem notificacoes (um usuario pode ter varios).
+
+Camada MVC: Model (tabela do banco).
+"""
+
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.orm import relationship
 

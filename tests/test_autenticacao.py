@@ -1,5 +1,7 @@
 """
 Testes de autenticacao: login, logout, rotas protegidas, CSRF e renovacao de token.
+
+Testes automatizados (pytest), fora do MVC.
 """
 
 

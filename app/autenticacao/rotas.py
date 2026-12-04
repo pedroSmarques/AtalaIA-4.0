@@ -1,3 +1,9 @@
+"""
+Rotas de login, logout, renovacao do token e primeiro acesso (troca da senha provisoria).
+
+Camada MVC: Controller (rotas).
+"""
+
 import bcrypt
 from flask import (
     Blueprint,
@@ -51,6 +57,10 @@ def proxima_segura(valor: str | None) -> str | None:
 
 @autenticacao_bp.route("/login", methods=["GET", "POST"])
 def login():
+    """
+    Tela de login (GET) e entrada (POST com e-mail e senha). Devolve o redirecionamento para o
+    painel do cargo, ou a tela de novo com a mensagem de erro.
+    """
     proxima = proxima_segura(request.values.get("proxima"))
 
     # Se ja tem token valido, redireciona direto para o dashboard (ou para a tela pedida)

@@ -1,6 +1,8 @@
 """
 Testes da analise de relatorio com IA, sempre com a IA SIMULADA (nenhum teste usa a rede):
 sucesso, falha -> plano B, permissao por perfil e nenhum dado pessoal no que vai para a IA.
+
+Testes automatizados (pytest), fora do MVC.
 """
 
 import json

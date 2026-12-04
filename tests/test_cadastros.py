@@ -1,6 +1,8 @@
 """
 Botoes que antes nao faziam nada: cadastro/edicao de setores e cameras (gestor),
 ajuste de camera (tecnico) e atendimento de incidente (supervisor).
+
+Testes automatizados (pytest), fora do MVC.
 """
 
 import pytest

@@ -1,4 +1,7 @@
-"""Acesso pelo celular: PWA (manifesto, service worker, icones) e rotulo do cargo."""
+"""Acesso pelo celular: PWA (manifesto, service worker, icones) e rotulo do cargo.
+
+Testes automatizados (pytest), fora do MVC.
+"""
 
 from app.contexto import rotulo_do_cargo
 from src.models import CargoEnum

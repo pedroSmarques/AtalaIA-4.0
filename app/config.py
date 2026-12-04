@@ -1,3 +1,9 @@
+"""
+Configuracao do Flask lida do .env: chaves, banco, cookies, limite de upload, push e IA.
+
+Configuracao do sistema, fora do MVC.
+"""
+
 import os
 from datetime import timedelta
 
@@ -7,6 +13,8 @@ load_dotenv()
 
 
 class Config:
+    """Valores lidos do .env na hora do import. Os testes usam uma subclasse com SQLite."""
+
     # Chave secreta do Flask (sessoes, flash messages)
     SECRET_KEY = os.environ["JWT_SECRET_KEY"]
 

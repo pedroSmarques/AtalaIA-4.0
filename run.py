@@ -1,3 +1,9 @@
+"""
+Inicia o servidor do ATALAIA (chamado pelo iniciar.bat) e os servicos das cameras ativas.
+
+Ponto de entrada do sistema, fora do MVC.
+"""
+
 import logging
 import os
 import socket
@@ -23,6 +29,7 @@ def ip_da_rede() -> str | None:
 
 
 def mostrar_enderecos():
+    """Mostra no terminal os enderecos para abrir no PC e no celular."""
     ip = ip_da_rede()
     print()
     print(f"  Neste PC:   http://localhost:{PORTA}")

@@ -1,6 +1,8 @@
 """
 Push para um ou mais cargos (opcionalmente so quem acompanha um setor), usando o envio que
 ja existe em app/notificacoes/push.py (mesma thread de envio, mesmo tratamento de inscricao expirada).
+
+Camada MVC: Controller (servico com as regras usadas pelas rotas).
 """
 
 from app.notificacoes import push

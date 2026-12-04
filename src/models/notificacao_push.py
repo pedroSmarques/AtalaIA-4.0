@@ -1,3 +1,9 @@
+"""
+Tabela notificacoesPush: historico de cada notificacao enviada por incidente.
+
+Camada MVC: Model (tabela do banco).
+"""
+
 import enum
 
 from sqlalchemy import Column, DateTime, Enum, ForeignKey, Integer
@@ -7,6 +13,8 @@ from src.database import Base
 
 
 class StatusEnvioEnum(str, enum.Enum):
+    """Resultado do envio do push."""
+
     enviado = "enviado"
     entregue = "entregue"
     lido = "lido"
@@ -14,6 +22,8 @@ class StatusEnvioEnum(str, enum.Enum):
 
 
 class NotificacaoPush(Base):
+    """Um envio de push de um incidente para um usuario."""
+
     __tablename__ = "notificacoesPush"
 
     id_notificacao = Column(Integer, primary_key=True, autoincrement=True)

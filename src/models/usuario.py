@@ -1,3 +1,9 @@
+"""
+Tabela Usuarios: contas, cargo, situacao da conta e setores acompanhados.
+
+Camada MVC: Model (tabela do banco).
+"""
+
 import enum
 
 from sqlalchemy import Boolean, Column, DateTime, Enum, Integer, String, func
@@ -8,18 +14,24 @@ from src.models.associacoes import setor_usuario
 
 
 class CargoEnum(str, enum.Enum):
+    """Os tres perfis do sistema. Use exatamente estes valores em perfil_requerido()."""
+
     Gestor = "Gestor"
     Supervisor = "Supervisor"
     Tecnico = "Tecnico"
 
 
 class StatusContaEnum(str, enum.Enum):
+    """Situacao da conta; so 'ativo' consegue entrar."""
+
     ativo = "ativo"
     inativo = "inativo"
     bloqueado = "bloqueado"
 
 
 class Usuario(Base):
+    """Conta de acesso. A senha fica so como hash bcrypt."""
+
     __tablename__ = "Usuarios"
 
     id_usuario = Column(Integer, primary_key=True, autoincrement=True)

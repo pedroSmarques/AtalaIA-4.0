@@ -1,6 +1,8 @@
 """
 Configuracao dos testes: cria um app de teste com banco SQLite em memoria.
 Assim nao e necessario um MySQL rodando para executar os testes.
+
+Testes automatizados (pytest), fora do MVC.
 """
 
 from datetime import datetime, timedelta

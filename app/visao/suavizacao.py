@@ -2,6 +2,8 @@
 Suavizacao no tempo, para um quadro ruim nao virar alerta.
 Cada pessoa e acompanhada de um quadro para o outro (pela sobreposicao das caixas). O estado de cada EPI
 so muda depois de N quadros analisados seguidos, e a falta so vira incidente depois de X segundos continuos.
+
+Camada MVC: Controller (servico de visao computacional usado pelas rotas).
 """
 
 from app.visao.epi import PessoaEpi

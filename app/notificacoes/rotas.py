@@ -1,6 +1,8 @@
 """
 Rotas das notificacoes push. Todas exigem login (JWT) e, por serem POST, o token CSRF
 (cabecalho X-CSRF-TOKEN no fetch).
+
+Camada MVC: Controller (rotas).
 """
 
 from urllib.parse import urlparse
@@ -27,6 +29,7 @@ SERVICOS_DE_PUSH = (
 
 
 def endpoint_aceito(endpoint) -> bool:
+    """True se o endereco de push e https de um servico de push conhecido."""
     if not isinstance(endpoint, str) or len(endpoint) > 500:
         return False
     url = urlparse(endpoint)
@@ -41,6 +44,7 @@ def _erro(mensagem: str, status: int = 400):
 @notificacoes_bp.route("/push/inscrever", methods=["POST"])
 @perfil_requerido(*TODOS_OS_PERFIS)
 def inscrever():
+    """Inscreve este aparelho para receber push. Recebe o JSON da inscricao do navegador."""
     dados = request.get_json(silent=True) or {}
     endpoint = dados.get("endpoint")
     chaves = dados.get("keys") or {}
@@ -72,6 +76,7 @@ def inscrever():
 @notificacoes_bp.route("/push/cancelar", methods=["POST"])
 @perfil_requerido(*TODOS_OS_PERFIS)
 def cancelar():
+    """Cancela o push deste aparelho. Recebe o endpoint em JSON."""
     endpoint = (request.get_json(silent=True) or {}).get("endpoint")
     if not isinstance(endpoint, str) or not endpoint:
         return _erro("Informe o aparelho.")

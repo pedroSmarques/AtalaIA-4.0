@@ -1,4 +1,7 @@
-"""Precisao da deteccao: limiar por classe, filtro geometrico, suavizacao no tempo e modo diagnostico."""
+"""Precisao da deteccao: limiar por classe, filtro geometrico, suavizacao no tempo e modo diagnostico.
+
+Testes automatizados (pytest), fora do MVC.
+"""
 
 import numpy as np
 

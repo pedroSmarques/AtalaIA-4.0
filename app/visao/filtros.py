@@ -7,6 +7,8 @@ Filtros sobre o que o YOLO devolve, antes da regra de EPI:
 
 Medidas "na pessoa": area = area do EPI / area da caixa da pessoa; altura = posicao do centro do EPI
 (0 = topo da pessoa, 1 = pes). Os limites ficam em config_deteccao.yaml.
+
+Camada MVC: Controller (servico de visao computacional usado pelas rotas).
 """
 
 from app.visao.detector import CLASSE_PESSOA, Deteccao

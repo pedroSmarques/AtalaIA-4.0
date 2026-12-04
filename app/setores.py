@@ -1,6 +1,8 @@
 """
 Regras do campo "setor" compartilhadas pelos formularios dos tres perfis:
 carga inicial de setores, validacao do nome e leitura do campo (existente ou "Outro").
+
+Camada MVC: Controller (servico com as regras usadas pelas rotas).
 """
 
 import unicodedata

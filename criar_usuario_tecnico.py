@@ -8,6 +8,8 @@ Uso:
       sera mostrada em destaque.
 
   Opcional, para nao digitar:  --nome "Fulano" --email fulano@x.com --cpf 123.456.789-09 [--gerar-senha]
+
+Ferramenta de linha de comando, fora do MVC.
 """
 
 import argparse

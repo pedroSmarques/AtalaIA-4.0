@@ -6,6 +6,8 @@ Gera as chaves VAPID das notificacoes push e grava no .env (uma vez so).
 Se o .env ja tiver as chaves, nao faz nada: trocar as chaves invalida todas as
 inscricoes (cada pessoa teria que ativar as notificacoes de novo).
 A chave privada fica so no .env (fora do git). Nunca coloque no codigo.
+
+Ferramenta de linha de comando, fora do MVC.
 """
 
 import base64

@@ -1,3 +1,9 @@
+"""
+Tabela ConfiguracaoSistema: ajustes do sistema em pares chave/valor.
+
+Camada MVC: Model (tabela do banco).
+"""
+
 from sqlalchemy import Column, String
 
 from src.database import Base

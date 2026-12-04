@@ -1,3 +1,10 @@
+"""
+Telas do Gestor: painel, alertas, cameras, setores, relatorios e logs, com o cadastro de setores e
+cameras. Templates em src/views/gestor/.
+
+Camada MVC: Controller (rotas).
+"""
+
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
 from app.auditoria import registrar_acao
@@ -26,13 +33,13 @@ gestor_bp = Blueprint("gestor", __name__, url_prefix="/gestor")
 @gestor_bp.route("")
 @perfil_requerido("Gestor")
 def inicio():
+    """Painel do gestor: cameras, alertas de hoje, em aberto e conformidade."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
         cam_dao = CameraDAO(sessao)
         inc_dao = IncidenteDAO(sessao)
 
-        # Consultas existentes nos DAOs
         todas_cameras = cam_dao.listar_todas()
         cameras_ativas = sum(1 for c in todas_cameras if c.status == StatusCameraEnum.ativa)
         cameras_total = len(todas_cameras)
@@ -59,6 +66,7 @@ def inicio():
 @gestor_bp.route("/alertas")
 @perfil_requerido("Gestor")
 def alertas():
+    """Lista de todos os incidentes."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
@@ -73,6 +81,7 @@ def alertas():
 @gestor_bp.route("/alertas/<int:id_incidente>")
 @perfil_requerido("Gestor")
 def detalhe_alerta(id_incidente: int):
+    """Detalhe de um incidente (404 se nao existe)."""
     ctx = _contexto_usuario()
     ctx["incidente"] = buscar_incidente_ou_404(id_incidente)
     return render_template("gestor/detalhe_alerta.html", **ctx)
@@ -81,6 +90,7 @@ def detalhe_alerta(id_incidente: int):
 @gestor_bp.route("/cameras")
 @perfil_requerido("Gestor")
 def cameras():
+    """Central de cameras com contadores por status e o cadastro."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
@@ -106,6 +116,7 @@ def cameras():
 @gestor_bp.route("/setores")
 @perfil_requerido("Gestor")
 def setores():
+    """Lista de setores com o cadastro."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
@@ -119,6 +130,7 @@ def setores():
 @gestor_bp.route("/relatorios")
 @perfil_requerido("Gestor")
 def relatorios():
+    """Tela de relatorios (o PDF e gerado pelo modal, em app/relatorios/)."""
     ctx = _contexto_usuario()
     return render_template("gestor/relatorios.html", **ctx)
 
@@ -126,6 +138,7 @@ def relatorios():
 @gestor_bp.route("/logs")
 @perfil_requerido("Gestor")
 def logs():
+    """Ultimos 100 registros de auditoria."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
@@ -180,6 +193,7 @@ def _ler_setor():
 @gestor_bp.route("/setores", methods=["POST"])
 @perfil_requerido("Gestor")
 def criar_setor():
+    """Cadastra um setor (nome nao pode repetir outro). Volta para a lista com o aviso."""
     dados, erro = _ler_setor()
     if erro:
         return _erro(erro, "gestor.setores")
@@ -201,6 +215,7 @@ def criar_setor():
 @gestor_bp.route("/setores/<int:id_setor>/editar", methods=["POST"])
 @perfil_requerido("Gestor")
 def editar_setor(id_setor: int):
+    """Edita um setor existente. Volta para a lista com o aviso."""
     dados, erro = _ler_setor()
     if erro:
         return _erro(erro, "gestor.setores")
@@ -257,6 +272,7 @@ def ler_dados_da_camera(form, completo: bool = True):
 @gestor_bp.route("/cameras", methods=["POST"])
 @perfil_requerido("Gestor")
 def criar_camera():
+    """Cadastra uma camera (aceita setor novo pelo 'Outro (digitar)'). Volta para a central."""
     dados, erro = ler_dados_da_camera(request.form)
     if erro:
         return _erro(erro, "gestor.cameras")
@@ -286,6 +302,7 @@ def criar_camera():
 @gestor_bp.route("/cameras/<int:id_camera>/editar", methods=["POST"])
 @perfil_requerido("Gestor")
 def editar_camera(id_camera: int):
+    """Edita uma camera existente. Volta para a central com o aviso."""
     dados, erro = ler_dados_da_camera(request.form)
     if erro:
         return _erro(erro, "gestor.cameras")

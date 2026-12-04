@@ -1,4 +1,7 @@
-"""Relatorios em PDF: baixar e enviar por e-mail (envio SIMULADO)."""
+"""Relatorios em PDF: baixar e enviar por e-mail (envio SIMULADO).
+
+Camada MVC: Controller (rotas).
+"""
 
 from flask import Blueprint, Response, jsonify, request
 from flask_jwt_extended import get_jwt

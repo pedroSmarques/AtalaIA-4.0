@@ -1,3 +1,10 @@
+"""
+Regras do login: confere e-mail e senha (bcrypt) e conta as tentativas erradas por IP para
+bloquear por alguns minutos.
+
+Camada MVC: Controller (seguranca e acesso das rotas).
+"""
+
 from collections import defaultdict
 from datetime import datetime, timedelta
 

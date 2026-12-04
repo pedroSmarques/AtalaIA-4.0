@@ -1,9 +1,17 @@
+"""
+Consultas da tabela logs (auditoria das acoes dos usuarios).
+
+Camada MVC: Model (DAO: consultas ao banco).
+"""
+
 from sqlalchemy.orm import Session
 
 from src.models import Log
 
 
 class LogDAO:
+    """Grava e lista a auditoria. Recebe a sessao do banco."""
+
     def __init__(self, db: Session):
         self.db = db
 
@@ -16,6 +24,7 @@ class LogDAO:
         detalhes: str = None,
         id_usuario: int = None,
     ) -> Log:
+        """Grava um registro de auditoria. Devolve o Log."""
         novo_log = Log(
             acao_realizada=acao,
             tabela_afetada=tabela,
@@ -30,4 +39,5 @@ class LogDAO:
         return novo_log
 
     def listar_ultimos_logs(self, limite: int = 50) -> list[Log]:
+        """Os `limite` registros mais novos."""
         return self.db.query(Log).order_by(Log.data_hora.desc()).limit(limite).all()

@@ -1,4 +1,7 @@
-"""PDF curto (uma pagina) com o problema de uma camera, para o tecnico comunicar o responsavel."""
+"""PDF curto (uma pagina) com o problema de uma camera, para o tecnico comunicar o responsavel.
+
+Camada MVC: Controller (servico com as regras usadas pelas rotas).
+"""
 
 from datetime import datetime
 

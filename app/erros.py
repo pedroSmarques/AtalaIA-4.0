@@ -1,8 +1,16 @@
+"""
+Paginas de erro (401, 403, 404, 413, 500). Acesso negado e upload grande tambem viram evento de seguranca.
+
+Camada MVC: Controller (rotas).
+"""
+
 from flask import render_template
 from flask_jwt_extended.exceptions import NoAuthorizationError
 
 
 def registrar_handlers_erro(app):
+    """Liga as paginas de erro ao app. Recebe o app Flask."""
+
     @app.errorhandler(401)
     def nao_autorizado(e):
         return render_template("erros/401.html"), 401

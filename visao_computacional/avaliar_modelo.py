@@ -9,6 +9,8 @@ Uso (na pasta do projeto, com o ambiente virtual; feche o servidor se a camera f
 
 Sem fonte, usa fonte_teste do config_deteccao.yaml (ou a 1a camera ativa do banco, ou a webcam 0).
 As imagens vao para visao_computacional/diagnostico/<data_hora>/ (fora do Git).
+
+Ferramenta de linha de comando, fora do MVC.
 """
 
 import argparse

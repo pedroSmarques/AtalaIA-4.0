@@ -1,6 +1,8 @@
 """
 Rotas da simulacao: so gestor e tecnico, com login (JWT) e token CSRF (sao POST).
 Quem simulou ou limpou fica nos logs do sistema (usuario, IP e horario).
+
+Camada MVC: Controller (rotas).
 """
 
 from flask import Blueprint, current_app, flash, jsonify, redirect, request, url_for
@@ -23,6 +25,7 @@ def _pasta() -> str:
 @simulacao_bp.route("/incidente", methods=["POST"])
 @perfil_requerido(*QUEM_SIMULA)
 def simular():
+    """Cria um incidente simulado (camera, EPI e gravidade do formulario). Devolve JSON."""
     espera = servico.segundos_de_espera(int(get_jwt_identity()))
     if espera:
         return jsonify({"ok": False, "mensagem": f"Aguarde {espera} s para simular de novo."}), 429
@@ -43,6 +46,7 @@ def simular():
 @simulacao_bp.route("/limpar", methods=["POST"])
 @perfil_requerido(*QUEM_SIMULA)
 def limpar():
+    """Apaga todos os incidentes simulados e volta para Meu perfil."""
     total = servico.limpar_simulacoes(_pasta())
     registrar_acao("SIMULACOES_LIMPAS", f"{total} incidente(s) simulado(s) removido(s)", tabela="Incidente")
     flash(

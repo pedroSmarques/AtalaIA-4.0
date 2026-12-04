@@ -1,4 +1,7 @@
-"""Grava no banco o que os servicos de camera detectam (incidentes e logs)."""
+"""Grava no banco o que os servicos de camera detectam (incidentes e logs).
+
+Camada MVC: Controller (servico de visao computacional usado pelas rotas).
+"""
 
 import logging
 import os

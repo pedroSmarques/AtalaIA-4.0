@@ -1,4 +1,7 @@
-"""Modelo YOLO carregado uma unica vez e compartilhado pelas cameras."""
+"""Modelo YOLO carregado uma unica vez e compartilhado pelas cameras.
+
+Camada MVC: Controller (servico de visao computacional usado pelas rotas).
+"""
 
 import threading
 import time
@@ -16,6 +19,8 @@ CLASSE_PESSOA = "PESSOA"  # nome dado a classe "person" do modelo de pessoas (CO
 
 @dataclass
 class Deteccao:
+    """Uma caixa encontrada pelo YOLO: classe, confianca e posicao."""
+
     classe: str
     confianca: float
     caixa: tuple  # (x1, y1, x2, y2) em pixels
@@ -49,6 +54,7 @@ class Detector:
         self._trava = threading.Lock()  # o mesmo modelo atende varias cameras: uma inferencia por vez
 
     def detectar(self, quadro) -> list[Deteccao]:
+        """Roda o YOLO no quadro. Recebe a imagem (OpenCV) e devolve a lista de Deteccao."""
         with self._trava:
             resultado = self.modelo.predict(
                 quadro,

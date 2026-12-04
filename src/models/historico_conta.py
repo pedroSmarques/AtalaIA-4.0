@@ -1,3 +1,9 @@
+"""
+Tabela HistoricoConta: quem desativou ou reativou uma conta, quando e por que.
+
+Camada MVC: Model (tabela do banco).
+"""
+
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.orm import relationship
 

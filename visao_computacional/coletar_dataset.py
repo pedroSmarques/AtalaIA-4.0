@@ -7,6 +7,8 @@ Uso (na pasta do projeto, com o ambiente virtual; feche o servidor se a camera f
 
 Teclas: ESPACO salva o quadro | A liga/desliga a captura automatica (1 por segundo) | Q sai.
 As fotos vao para visao_computacional/dataset_coleta/ (fora do Git: sao imagens de pessoas).
+
+Ferramenta de linha de comando, fora do MVC.
 """
 
 import argparse

@@ -1,3 +1,9 @@
+"""
+Tabela TipoInfracao: tipos de infracao (sem capacete, sem oculos...) e a gravidade.
+
+Camada MVC: Model (tabela do banco).
+"""
+
 import enum
 
 from sqlalchemy import Column, Enum, Integer, String
@@ -7,6 +13,8 @@ from src.database import Base
 
 
 class GravidadeEnum(str, enum.Enum):
+    """Gravidade padrao do tipo de infracao."""
+
     leve = "leve"
     media = "media"
     grave = "grave"
@@ -14,6 +22,8 @@ class GravidadeEnum(str, enum.Enum):
 
 
 class TipoInfracao(Base):
+    """Tipo de infracao (ex.: Sem capacete), criado sozinho pela regra de EPI."""
+
     __tablename__ = "TipoInfracao"
 
     id_tipo_infracao = Column(Integer, primary_key=True, autoincrement=True)

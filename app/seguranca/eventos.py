@@ -8,6 +8,8 @@ Registro dos eventos de seguranca (tabela EventoSeguranca) e alerta ao tecnico.
 Registrar nunca derruba a requisicao: qualquer falha aqui so vai para o log do servidor.
 Quando o mesmo IP passa de N eventos em 5 minutos (N configuravel na tela do tecnico),
 os tecnicos recebem uma notificacao push (no maximo uma por IP a cada 5 minutos).
+
+Camada MVC: Controller (seguranca e acesso das rotas).
 """
 
 import logging
@@ -77,6 +79,10 @@ def _id_usuario_da_requisicao() -> int | None:
 def registrar_evento(
     tipo: str, trecho: str | None = None, gravidade: GravidadeEventoEnum | None = None, id_usuario: int | None = None
 ) -> None:
+    """
+    Grava um evento de seguranca (IP, rota, usuario) e alerta o tecnico se o IP passar do limite.
+    Nunca derruba a requisicao: falha no banco so vai para o log.
+    """
     try:
         gravidade = gravidade or TIPOS.get(tipo, (GravidadeEventoEnum.media,))[0]
         ip = _ip()

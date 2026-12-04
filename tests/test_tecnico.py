@@ -1,6 +1,8 @@
 """
 Perfil Tecnico de TI: gestao de contas, sessao derrubada na hora, logs de seguranca
 (SQLi/XSS, CSRF, JWT, 403, rate limit, upload), manutencao de cameras e menor privilegio.
+
+Testes automatizados (pytest), fora do MVC.
 """
 
 import io

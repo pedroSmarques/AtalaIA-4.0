@@ -1,4 +1,7 @@
-"""Painel de detalhe da camera: rota de leitura dos EPIs e cartoes clicaveis."""
+"""Painel de detalhe da camera: rota de leitura dos EPIs e cartoes clicaveis.
+
+Testes automatizados (pytest), fora do MVC.
+"""
 
 from app.visao.detector import Deteccao
 from app.visao.rotas import _ler_epis

@@ -1,6 +1,8 @@
 """
 Servicos de camera em segundo plano: uma thread por camera ativa, fora das requisicoes do Flask.
 Cada uma le os quadros, roda o YOLO a cada N quadros, grava incidentes e reconecta sozinha.
+
+Camada MVC: Controller (servico de visao computacional usado pelas rotas).
 """
 
 import atexit
@@ -47,6 +49,11 @@ class ControleEspera:
 
 
 class ServicoCamera(threading.Thread):
+    """
+    Thread de uma camera: le o video, roda o YOLO, aplica a regra de EPI e grava os incidentes.
+    Reconecta sozinha se a camera cair.
+    """
+
     def __init__(
         self,
         id_camera: int,

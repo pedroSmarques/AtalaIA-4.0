@@ -1,3 +1,9 @@
+"""
+Tabela VerificacaoEpi: total diario de pessoas conferidas e conformes por camera.
+
+Camada MVC: Model (tabela do banco).
+"""
+
 from sqlalchemy import Column, Date, ForeignKey, Integer, UniqueConstraint
 
 from src.database import Base

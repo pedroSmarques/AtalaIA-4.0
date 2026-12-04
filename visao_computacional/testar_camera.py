@@ -7,6 +7,8 @@ Uso (na pasta do projeto, com o ambiente virtual):
     .venv\\Scripts\\python.exe visao_computacional\\testar_camera.py videos\\demo.mp4 --imgsz 480
 
 Abre uma janela com as caixas e o FPS. Feche com Q ou ESC.
+
+Ferramenta de linha de comando, fora do MVC.
 """
 
 import argparse

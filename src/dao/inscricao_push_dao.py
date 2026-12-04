@@ -1,9 +1,17 @@
+"""
+Consultas da tabela InscricaoPush (aparelhos inscritos para receber notificacoes).
+
+Camada MVC: Model (DAO: consultas ao banco).
+"""
+
 from sqlalchemy.orm import Session
 
 from src.models import CargoEnum, InscricaoPush, StatusContaEnum, Usuario
 
 
 class InscricaoPushDAO:
+    """Inscricoes de push por aparelho. Recebe a sessao do banco."""
+
     def __init__(self, db: Session):
         self.db = db
 
@@ -39,9 +47,11 @@ class InscricaoPushDAO:
         self.db.commit()
 
     def listar_por_usuario(self, id_usuario: int) -> list[InscricaoPush]:
+        """Aparelhos inscritos de um usuario."""
         return self.db.query(InscricaoPush).filter(InscricaoPush.fk_Usuarios_id_usuario == id_usuario).all()
 
     def contar_por_usuario(self, id_usuario: int) -> int:
+        """Quantos aparelhos o usuario tem inscritos."""
         return self.db.query(InscricaoPush).filter(InscricaoPush.fk_Usuarios_id_usuario == id_usuario).count()
 
     def listar_por_cargos(self, cargos: list[CargoEnum]) -> list[tuple[InscricaoPush, Usuario]]:

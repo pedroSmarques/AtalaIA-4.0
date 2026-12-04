@@ -1,6 +1,8 @@
 """
 Testes dos relatorios em PDF: tipo do conteudo, permissao por perfil, validacao,
 envio simulado por e-mail e registro nos logs.
+
+Testes automatizados (pytest), fora do MVC.
 """
 
 import re

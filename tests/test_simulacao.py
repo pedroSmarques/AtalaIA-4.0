@@ -1,4 +1,7 @@
-"""Simular incidente: permissao, push no formato real, selo, relatorios, limpeza e limite de 10 s."""
+"""Simular incidente: permissao, push no formato real, selo, relatorios, limpeza e limite de 10 s.
+
+Testes automatizados (pytest), fora do MVC.
+"""
 
 from datetime import date
 from types import SimpleNamespace

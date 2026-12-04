@@ -1,3 +1,10 @@
+"""
+Treino local do YOLO com o dataset exportado do Roboflow (precisa de GPU).
+O retreino atual e feito no Google Colab: veja docs/treinar-modelo.md.
+
+Ferramenta de linha de comando, fora do MVC.
+"""
+
 from ultralytics import YOLO
 
 if __name__ == "__main__":

@@ -1,4 +1,7 @@
-"""Navegacao pelo celular: http no IP da rede local e https pelo tunel (X-Forwarded-Proto)."""
+"""Navegacao pelo celular: http no IP da rede local e https pelo tunel (X-Forwarded-Proto).
+
+Testes automatizados (pytest), fora do MVC.
+"""
 
 import os
 

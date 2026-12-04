@@ -1,6 +1,8 @@
 """
 Camera + YOLO sem camera real: um video curto gerado no teste e um detector falso
 (o teste com o modelo de verdade so roda se os pesos estiverem na maquina).
+
+Testes automatizados (pytest), fora do MVC.
 """
 
 import os

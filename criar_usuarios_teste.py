@@ -9,6 +9,8 @@ Modos de uso:
 ATENCAO (modo interativo): a digitacao da senha fica INVISIVEL no terminal.
 Isso e normal — e um recurso de seguranca do sistema operacional. Pressione Enter
 sem digitar nada para gerar uma senha forte automaticamente.
+
+Ferramenta de linha de comando, fora do MVC.
 """
 
 import sys

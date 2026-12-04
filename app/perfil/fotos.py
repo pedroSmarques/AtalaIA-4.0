@@ -1,6 +1,8 @@
 """
 Foto de perfil: valida pelo CONTEUDO (Pillow), recorta em quadrado e regrava em WebP.
 Nunca confia na extensao nem no Content-Type enviados pelo navegador.
+
+Camada MVC: Controller (servico com as regras usadas pelas rotas).
 """
 
 import io
