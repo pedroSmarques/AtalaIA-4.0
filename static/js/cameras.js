@@ -1,4 +1,5 @@
 // cameras.js — status online/offline e FPS medido dos cartões de câmera (a cada 5 s).
+// Camada MVC: View (roda no navegador).
 (function () {
   const cartoes = () => document.querySelectorAll('.cam-card[data-camera]');
   if (!cartoes().length) return;

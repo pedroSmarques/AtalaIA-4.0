@@ -9,7 +9,8 @@
      barra inferior, painel "Mais"), modais e toasts. Nunca em cards, nunca vidro sobre vidro
    - sem suporte, prefers-reduced-transparency ou prefers-contrast: more -> fundo sólido
    - prefers-reduced-motion desliga as animações (o conteúdo continua igual)
-   ===================================================================== */
+   =====================================================================
+   Camada MVC: View. */
 
 /* ---------- Transições entre telas (View Transitions entre documentos) ----------
    Sem suporte o navegador navega normalmente. */

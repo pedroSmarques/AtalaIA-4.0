@@ -1,6 +1,7 @@
 /* Toasts de confirmação e erro (vidro, ícone, barra de tempo).
    Usado pelo painel (base.html) e pela tela de login. Os valores entre var(..., X)
-   funcionam mesmo onde hud.css não é carregado. */
+   funcionam mesmo onde hud.css não é carregado.
+   Camada MVC: View. */
 
 .toasts {
   position: fixed;

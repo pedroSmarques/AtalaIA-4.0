@@ -1,6 +1,7 @@
 // campo_setor.js — "Outro (digitar)" do campo de setor (só gestor e técnico recebem essa opção).
 // Mostra o campo de texto, confere tamanho e nome repetido (ignora acento e maiúscula) e limpa ao fechar o modal.
 // O servidor valida tudo de novo: esta parte só avisa mais cedo.
+// Camada MVC: View (roda no navegador).
 (function () {
   const MINIMO = 2;
   const normalizar = (t) => (t || '').replace(/\s+/g, ' ').trim();

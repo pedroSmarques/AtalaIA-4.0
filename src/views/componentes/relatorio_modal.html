@@ -4,7 +4,7 @@
     <button class="btn btn-primario" data-modal-open="modalRelatorio" data-relatorio="incidentes">Gerar PDF</button>
   O valor de data-relatorio escolhe o tipo já selecionado. Os tipos listados dependem do perfil.
   Lógica (baixar / enviar por e-mail) em base.js → initRelatorios().
-#}
+   Camada MVC: View (componente incluído por outros templates). #}
 {% set tipos_rel = tipos_relatorio(usuario_cargo) %}
 {% set padrao_inicio, padrao_fim = periodo_padrao_relatorio() %}
 <div id="modalRelatorio" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalRelatorioTitulo" aria-hidden="true">

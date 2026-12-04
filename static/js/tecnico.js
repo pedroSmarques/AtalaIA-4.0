@@ -1,4 +1,5 @@
 // tecnico.js — detalhes das telas do Técnico de TI que o base.js não cobre.
+// Camada MVC: View (roda no navegador).
 (function () {
   // Modal de edição de conta: marca os setores da pessoa (base.js preenche só campos simples).
   document.querySelectorAll('[data-setores]').forEach((botao) => {

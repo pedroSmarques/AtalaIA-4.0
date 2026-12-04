@@ -1,5 +1,6 @@
 {# Modais "Simular incidente" e "Limpar simulações" (perfil do gestor e do técnico).
-   O envio da simulação é feito por static/js/simulacao.js, sem recarregar a página. #}
+   O envio da simulação é feito por static/js/simulacao.js, sem recarregar a página.
+   Camada MVC: View (componente incluído por outros templates). #}
 {% from 'componentes/formulario.html' import modal with context %}
 {% set sim = opcoes_simulacao() %}
 

@@ -1,6 +1,7 @@
 // ao_vivo.js — a cada 5 s pergunta ao servidor se há incidente novo.
 // Incidente novo -> toast. Qualquer mudança -> recarrega as áreas marcadas com data-ao-vivo
 // (cards de números e listas do dashboard e da central de alertas), sem recarregar a página.
+// Camada MVC: View (roda no navegador).
 (function () {
   const URL_NOVIDADES = document.body.dataset.novidades;
   if (!URL_NOVIDADES) return;

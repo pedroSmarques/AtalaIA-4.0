@@ -1,4 +1,5 @@
 // base.js — funções compartilhadas por todas as páginas da aplicação
+// Camada MVC: View (roda no navegador).
 
 // Atualiza o elemento #dataAtual com a data de hoje formatada
 function atualizarData() {

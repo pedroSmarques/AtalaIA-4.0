@@ -1,6 +1,7 @@
 // camera_detalhe.js — painel de detalhe da câmera (clicar no cartão).
 // Mostra identificação, relógio, vídeo ao vivo e o painel de EPI (lido a cada 2 s).
 // Fecha com X, Esc ou clicando fora; ao fechar, para o vídeo e as leituras.
+// Camada MVC: View (roda no navegador).
 (function () {
   const INTERVALO_MS = 2000;
   const NS = 'http://www.w3.org/2000/svg';

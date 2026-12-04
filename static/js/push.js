@@ -1,5 +1,6 @@
 // Notificações push: card "Notificações" (Meu perfil) e aviso "Ativar notificações" (gestor e supervisor).
 // A permissão do navegador só é pedida quando a pessoa toca em "Ativar" — nunca ao abrir a página.
+// Camada MVC: View (roda no navegador).
 (function () {
   const corpo = document.body;
   const CHAVE = corpo.dataset.pushChave || '';

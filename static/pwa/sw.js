@@ -4,6 +4,8 @@
  * Deixa o sistema instalavel, mostra um aviso quando o celular fica sem
  * internet e recebe as notificacoes push. Nao guarda telas nem dados: as
  * paginas mostram informacoes de seguranca e precisam estar sempre atualizadas.
+ *
+ * Camada MVC: View (roda no navegador).
  */
 const VERSAO = 'atalaia-sw-3';
 const ICONE = '/static/img/pwa/icone-192.png';

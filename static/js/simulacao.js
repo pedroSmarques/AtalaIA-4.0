@@ -1,4 +1,5 @@
 // simulacao.js — modal "Simular incidente": envia sem recarregar, para o toast do incidente aparecer.
+// Camada MVC: View (roda no navegador).
 (function () {
   const form = document.getElementById('formSimular');
   if (!form) return;

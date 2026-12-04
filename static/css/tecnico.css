@@ -1,4 +1,5 @@
-/* Telas do Técnico de TI: usuários, segurança, manutenção de câmeras. Usa as variáveis de base.css. */
+/* Telas do Técnico de TI: usuários, segurança, manutenção de câmeras. Usa as variáveis de base.css.
+   Camada MVC: View. */
 
 /* situação da câmera e gravidade do evento */
 .status.defeito,

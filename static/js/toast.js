@@ -1,5 +1,6 @@
 // toast.js — avisos rápidos (sucesso, erro, aviso). Carregado no painel e no login.
 // Os avisos vindos do servidor (flash) já chegam em HTML; mostrarToast() cria os do navegador.
+// Camada MVC: View (roda no navegador).
 (function () {
   const ICONES = {
     sucesso: '<path d="M5 12.5l4.2 4.2L19 7"/>',
