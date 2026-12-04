@@ -142,7 +142,9 @@ def camera_epi(app, dados_de_exemplo):
 def _servico(app, camera_epi, tmp_path, detector, **config):
     id_cam, _ = camera_epi
     configuracao = carregar_config()
-    configuracao.update({"analisar_a_cada": 1, "confianca_minima": 0.5, "espera_segundos": 30, **config})
+    sem_suavizacao = {"quadros_para_mudar": 1, "segundos_de_ausencia": 0}   # a suavizacao tem teste proprio
+    configuracao.update({"analisar_a_cada": 1, "confianca_minima": 0.5, "espera_segundos": 30,
+                         "suavizacao": sem_suavizacao, **config})
     s = abrir_sessao()
     try:
         mapa = garantir_tipos_epi(configuracao["epi"], s)

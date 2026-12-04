@@ -18,13 +18,14 @@ class Deteccao:
     classe: str
     confianca: float
     caixa: tuple   # (x1, y1, x2, y2) em pixels
+    id_classe: int = -1   # indice da classe no modelo
 
 
 class Detector:
     """O modelo de EPI (best.pt) e, se informado, o de pessoas (yolov8n.pt): juntos dizem quem esta sem EPI."""
 
     def __init__(self, caminho_modelo: str, dispositivo: str = "cpu", imgsz: int = 640, confianca: float = 0.5,
-                 modelo_pessoas: str | None = None, confianca_pessoa: float = 0.5):
+                 modelo_pessoas: str | None = None, confianca_pessoa: float = 0.5, predicao: dict | None = None):
         from ultralytics import YOLO   # importado aqui: carregar o torch e lento
         self.modelo = YOLO(caminho_modelo)
         self.nomes = dict(self.modelo.names)
@@ -33,12 +34,15 @@ class Detector:
         self.dispositivo = dispositivo
         self.imgsz = imgsz
         self.confianca = confianca
+        # agnostic_nms=False: classes diferentes (capacete e oculos) podem ocupar a mesma regiao
+        self.predicao = {"agnostic_nms": False, "iou": 0.7, "classes": None, **(predicao or {})}
         self._trava = threading.Lock()   # o mesmo modelo atende varias cameras: uma inferencia por vez
 
     def detectar(self, quadro) -> list[Deteccao]:
         with self._trava:
             resultado = self.modelo.predict(
                 quadro, imgsz=self.imgsz, conf=self.confianca, device=self.dispositivo, verbose=False,
+                **self.predicao,
             )[0]
             pessoas = None
             if self.modelo_pessoas is not None:
@@ -56,7 +60,7 @@ class Detector:
         deteccoes = []
         for caixa in resultado.boxes:
             x1, y1, x2, y2 = (int(v) for v in caixa.xyxy[0].tolist())
-            deteccoes.append(Deteccao(nomes[int(caixa.cls)], float(caixa.conf), (x1, y1, x2, y2)))
+            deteccoes.append(Deteccao(nomes[int(caixa.cls)], float(caixa.conf), (x1, y1, x2, y2), int(caixa.cls)))
         return deteccoes
 
 
@@ -92,13 +96,17 @@ def obter_detector(config: dict) -> Detector:
     """Devolve o detector ja carregado para esta configuracao (carrega na primeira chamada)."""
     epi = config.get("epi") or {}
     modelo_pessoas = epi.get("modelo_pessoas") if epi.get("ligado") else None
-    confianca = min(config["confianca_minima"], epi["confianca_epi"]) if epi.get("ligado") else config["confianca_minima"]
+    limiares = [config["confianca_minima"], *(epi.get("confianca_por_classe") or {}).values()]
+    if epi.get("ligado"):
+        limiares.append(epi["confianca_epi"])
+    confianca = min(limiares)   # o YOLO devolve a partir do menor; o corte por classe e feito em filtros.py
+    predicao = config.get("predicao") or {}
     chave = (config["modelo"], str(config["dispositivo"]), config["imgsz"], confianca, modelo_pessoas,
-             epi.get("confianca_pessoa"))
+             epi.get("confianca_pessoa"), repr(sorted(predicao.items())))
     with _trava_carga:
         if chave not in _detectores:
             _detectores[chave] = Detector(config["modelo"], str(config["dispositivo"]), config["imgsz"], confianca,
-                                          modelo_pessoas, epi.get("confianca_pessoa", 0.5))
+                                          modelo_pessoas, epi.get("confianca_pessoa", 0.5), predicao)
         return _detectores[chave]
 
 
@@ -123,6 +131,22 @@ def desenhar(quadro, deteccoes: list[Deteccao], classes_alerta=(), fps: float | 
         pos = (10, 24 + 22 * i)
         cv2.putText(img, texto, pos, cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 3, cv2.LINE_AA)
         cv2.putText(img, texto, pos, cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
+    return img
+
+
+def desenhar_diagnostico(quadro, aceitas: list[Deteccao], recusadas: list):
+    """Todas as caixas com id, classe e confianca: verdes as aceitas, laranja as recusadas (com o motivo)."""
+    img = quadro.copy()
+    itens = [(d, None) for d in aceitas] + list(recusadas)
+    for d, motivo in itens:
+        cor = (30, 130, 240) if motivo else (90, 190, 40)
+        x1, y1, x2, y2 = d.caixa
+        cv2.rectangle(img, (x1, y1), (x2, y2), cor, 1 if motivo else 2)
+        rotulo = f"{d.classe} id{d.id_classe} {d.confianca:.0%}" + (f" x {motivo}" if motivo else "")
+        # pessoa: rotulo no pe da caixa, para nao cobrir o do capacete
+        pos = (x1 + 2, y2 - 6 if d.classe == CLASSE_PESSOA else y2 + 14 if motivo else max(14, y1 - 5))
+        cv2.putText(img, rotulo, pos, cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 3, cv2.LINE_AA)
+        cv2.putText(img, rotulo, pos, cv2.FONT_HERSHEY_SIMPLEX, 0.45, cor, 1, cv2.LINE_AA)
     return img
 
 

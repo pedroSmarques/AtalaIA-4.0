@@ -5,9 +5,14 @@ ligado: true                   # false = o servidor sobe sem os servicos de came
 
 modelo: visao_computacional/runs/detect/train/weights/best.pt
 dispositivo: cpu               # "cpu" ou "0" (placa de video NVIDIA)
-imgsz: 640                     # tamanho da imagem enviada ao modelo (menor = mais rapido, menos preciso)
+imgsz: 640                     # 640 ou 960. No notebook (CPU), EPI + pessoas: 640 = ~9 FPS, 960 = ~5 FPS
 analisar_a_cada: 3             # roda o YOLO a cada N quadros (os outros so repetem as caixas)
-confianca_minima: 0.5          # abaixo disso a deteccao e ignorada
+confianca_minima: 0.5          # pessoa em falta (e classes do mapa_classes) abaixo disso nao geram incidente
+fonte_teste: ""                # fonte dos scripts avaliar_modelo/coletar_dataset; vazio = 1a camera ativa do banco
+predicao:
+  agnostic_nms: false          # false = capacete e oculos podem ocupar a mesma regiao
+  iou: 0.7                     # sobreposicao a partir da qual duas caixas da MESMA classe viram uma
+  classes: null                # indices do modelo a considerar (null = todos)
 espera_segundos: 30            # tempo minimo entre dois alertas iguais (mesma camera + mesmo tipo)
 qualidade_jpeg: 70             # qualidade do video ao vivo e das fotos dos incidentes (1 a 100)
 
@@ -19,11 +24,40 @@ epi:
   ligado: true
   modelo_pessoas: visao_computacional/yolov8n.pt
   confianca_pessoa: 0.5        # pessoa detectada com menos que isso nao conta
-  confianca_epi: 0.25          # EPI com menos que isso nao conta como "usando" (baixo = menos alarme falso)
+  confianca_epi: 0.25          # corte das classes de EPI que nao estiverem na lista abaixo
+  confianca_por_classe:        # EPI com menos que isso e ignorado
+    CAPACETE: 0.5              # mais alto: falso capacete esconde a falta
+    OCULOS: 0.25               # mais baixo: oculos transparente sai com pouca confianca (abaixo de 0.25 apareceu falso)
   altura_minima: 0.12          # pessoa menor que isso (fracao da altura do quadro) esta longe demais para julgar
   exigidos: [CAPACETE, OCULOS] # EPIs obrigatorios; tire um da lista para nao cobrar
   gravidade_um_epi: media      # falta de um so: leve | media | grave | critica
   gravidade_ambos: grave       # falta dos dois ("alta" = grave)
+
+# Caixas implausiveis sao descartadas. "area" = fracao da caixa da pessoa; "altura" = 0 no topo da pessoa, 1 nos pes.
+filtros:
+  ligado: true
+  capacete:
+    proporcao_minima: 0.8      # largura / altura
+    proporcao_maxima: 3.2
+    area_minima: 0.02
+    area_minima_quadro: 0.0008 # fracao do quadro, quando nao ha pessoa
+    altura_maxima: 0.35
+  oculos:
+    proporcao_minima: 1.0
+    proporcao_maxima: 7.0
+    area_maxima: 0.12
+    area_maxima_quadro: 0.05
+    altura_maxima: 0.5
+  perfil_oculos:               # caixa assim nunca e contada como capacete
+    proporcao_minima: 1.5      # larga
+    area_maxima: 0.03          # e pequena
+    sobreposicao: 0.6          # ou quase a mesma caixa de um oculos aceito
+
+# Um quadro ruim nao gera alerta.
+suavizacao:
+  quadros_para_mudar: 5        # analises seguidas para o estado de um EPI mudar
+  segundos_de_ausencia: 3      # falta continua antes de gerar o incidente
+  segundos_sem_ver: 2          # pessoa sumida por mais que isso e esquecida
 
 # Alem da regra de EPI, uma classe do modelo pode virar incidente direto (classe -> id ou nome exato do TipoInfracao).
 # As classes do modelo atual (CAPACETE, OCULOS) sao EPI PRESENTE: nao ligue a "Capacete ausente".

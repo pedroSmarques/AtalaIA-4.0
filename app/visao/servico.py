@@ -11,9 +11,10 @@ from datetime import datetime
 import cv2
 
 from app.visao.config import carregar_config
-from app.visao import epi
+from app.visao import epi, filtros
 from app.visao.detector import CLASSE_PESSOA, MedidorFps, desenhar, obter_detector
 from app.visao.fonte import Captura, dica_de_conexao
+from app.visao.suavizacao import Suavizador
 from app.visao.eventos import emitir_camera_offline
 from app.visao.incidentes import garantir_tipos_epi, registrar_evento, resolver_mapa, salvar_incidente
 
@@ -67,7 +68,11 @@ class ServicoCamera(threading.Thread):
 
         self._parar = threading.Event()
         self._detector = None
-        self._deteccoes = []               # o que o YOLO viu: EPIs e pessoas
+        self._deteccoes = []               # o que passou pelos filtros: EPIs e pessoas
+        self.analise = None                # (quadro, aceitas, recusadas) do ultimo quadro, para o diagnostico
+        self.vistos = {}                   # classe -> ultima confianca aceita (painel da camera)
+        self.relogio = time.monotonic      # trocado nos testes
+        self._suavizador = Suavizador(config.get("suavizacao"))
         self._faltas = []                  # pessoas sem EPI (SEM_CAPACETE, SEM_OCULOS, SEM_CAPACETE_E_OCULOS)
         self.ultima_deteccao = None        # ultima leitura de EPI da camera (dict; ver _registrar_leitura)
         self._contador = 0
@@ -167,7 +172,10 @@ class ServicoCamera(threading.Thread):
         detector = self.detector()
         if detector is not None and (self._contador - 1) % self.config["analisar_a_cada"] == 0:
             try:
-                self._deteccoes = detector.detectar(quadro)
+                brutas, recusadas = detector.detectar(quadro), []
+                self._deteccoes, recusadas = filtros.filtrar(brutas, self.config, quadro.shape[:2])
+                self.analise = (quadro, self._deteccoes, recusadas)
+                self.vistos.update({d.classe: d.confianca for d in self._deteccoes})
             except Exception as erro:
                 log.warning("camera %s: falha na deteccao: %s", self.codigo, erro)
                 self._deteccoes = []
@@ -188,7 +196,8 @@ class ServicoCamera(threading.Thread):
         return novos
 
     def _alertas_liberados(self) -> list:
-        """Melhor deteccao de cada tipo mapeado, acima da confianca minima e fora do tempo de espera."""
+        """Melhor deteccao de cada tipo mapeado, acima da confianca minima e fora do tempo de espera.
+        (As faltas ja chegam suavizadas: so depois de alguns segundos continuos sem o EPI.)"""
         melhores = {}
         for d in self._deteccoes + self._faltas:
             id_tipo = self.mapa.get(d.classe)
@@ -202,9 +211,11 @@ class ServicoCamera(threading.Thread):
         """Quem esta sem o que: atualiza as faltas, a ultima leitura da camera e a contagem de conformidade."""
         config_epi = self.config["epi"]
         pessoas = epi.analisar(self._deteccoes, config_epi, quadro.shape[0]) if config_epi["ligado"] else []
-        self._faltas = epi.faltas_como_deteccoes(pessoas)
+        pessoas, em_falta = self._suavizador.atualizar(pessoas, self.relogio())
+        self._faltas = epi.faltas_como_deteccoes(em_falta)
         self._registrar_leitura(pessoas, config_epi)
         agora = time.monotonic()
+        pessoas = [p for p in pessoas if None not in p.usando.values()]   # so conta o que ja esta decidido
         if pessoas and agora - self._ultima_contagem >= CONTAGEM_SEGUNDOS:
             self._ultima_contagem = agora
             self._contagem[0] += len(pessoas)
