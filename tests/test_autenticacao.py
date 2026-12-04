@@ -1,8 +1,6 @@
 """
 Testes de autenticacao: login, logout, rotas protegidas, CSRF e renovacao de token.
 """
-import pytest
-from flask_jwt_extended import decode_token
 
 
 # ------------------------------------------------------------------

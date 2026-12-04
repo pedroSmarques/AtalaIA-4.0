@@ -2,12 +2,11 @@
 Botoes que antes nao faziam nada: cadastro/edicao de setores e cameras (gestor),
 ajuste de camera (tecnico) e atendimento de incidente (supervisor).
 """
-import bcrypt
 import pytest
 
 from src.database import abrir_sessao
 from src.models import (
-    Camera, Incidente, Log, Setor, StatusAtendimentoEnum, StatusCameraEnum, StatusContaEnum, Usuario,
+    Camera, Incidente, Log, Setor, StatusAtendimentoEnum, StatusCameraEnum, Usuario,
 )
 from tests.conftest import entrar
 

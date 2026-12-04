@@ -12,9 +12,8 @@ from src.dao.log_dao import LogDAO
 from src.dao.setor_dao import SetorDAO
 from src.dao.verificacao_epi_dao import VerificacaoEpiDAO
 from src.models import (
-    CargoEnum, NivelRiscoEnum, StatusAtendimentoEnum, StatusCameraEnum,
+    CargoEnum, NivelRiscoEnum, StatusCameraEnum,
 )
-from datetime import date
 
 gestor_bp = Blueprint("gestor", __name__, url_prefix="/gestor")
 

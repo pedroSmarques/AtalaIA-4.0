@@ -1,6 +1,6 @@
 from flask import (
     Blueprint, render_template, request, redirect,
-    url_for, flash, make_response, g,
+    url_for, flash, make_response,
 )
 from flask_jwt_extended import (
     create_access_token, create_refresh_token,

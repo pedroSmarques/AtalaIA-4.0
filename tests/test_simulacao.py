@@ -1,5 +1,5 @@
 """Simular incidente: permissao, push no formato real, selo, relatorios, limpeza e limite de 10 s."""
-from datetime import date, datetime
+from datetime import date
 from types import SimpleNamespace
 
 import pytest

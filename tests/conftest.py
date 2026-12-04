@@ -7,7 +7,7 @@ import bcrypt
 from datetime import datetime, timedelta
 from app import criar_app
 from app.config import Config
-from src.database import inicializar_banco, Base, obter_engine, abrir_sessao
+from src.database import Base, obter_engine, abrir_sessao
 from src.models import (
     Usuario, CargoEnum, StatusContaEnum, Setor, Camera, Incidente, TipoInfracao,
     NivelRiscoEnum, GravidadeEnum, StatusAtendimentoEnum, StatusCameraEnum,
