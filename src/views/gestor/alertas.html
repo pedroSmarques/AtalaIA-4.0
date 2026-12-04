@@ -27,9 +27,9 @@
           <p style="font-weight:600;font-size:13px">#A-{{ inc.id_incidente }}</p>
           <p class="reg-id">{{ inc.data_hora_deteccao.strftime('%d/%m %H:%M') }}</p>
         </div>
-        <span style="font-size:14px;color:#fff">{{ inc.tipo_infracao.nome }}</span>
+        <span style="font-size:14px;color:#fff">{{ inc.tipo_infracao.nome }}{% if inc.simulado %} <small class="selo-simulacao">Simulação</small>{% endif %}</span>
         <span style="font-size:13px;color:var(--suave)">{{ inc.camera.setor.nome_setor }} <small>{{ inc.camera.codigo_identificador }}</small></span>
-        <span style="font-size:13px;color:var(--suave)">{{ inc.tipo_infracao.gravidade.value }}</span>
+        <span style="font-size:13px;color:var(--suave)">{{ inc.gravidade }}</span>
         <span><b class="status {{ inc.status_atendimento.value | replace(' ','_') }}">{{ inc.status_atendimento.value | upper }}</b></span>
         <a href="{{ url_for('gestor.detalhe_alerta', id_incidente=inc.id_incidente) }}" class="seta" aria-label="Ver incidente">→</a>
       </div>

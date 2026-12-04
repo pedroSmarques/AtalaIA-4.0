@@ -36,6 +36,8 @@ _COLUNAS_NOVAS = [
     ("Usuarios", "versao_sessao", "INTEGER NOT NULL DEFAULT 0"),
     ("Camera", "descricao_status", "VARCHAR(500) NULL"),
     ("Camera", "status_desde", "DATETIME NULL"),
+    ("Incidente", "simulado", "BOOLEAN NOT NULL DEFAULT 0"),
+    ("Incidente", "gravidade_informada", "VARCHAR(10) NULL"),
 ]
 
 # Valores de ENUM do MySQL acrescentados depois: (tabela, coluna, lista completa de valores)

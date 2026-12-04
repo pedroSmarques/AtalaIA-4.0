@@ -6,13 +6,16 @@ class IncidenteDAO:
     def __init__(self, db: Session):
         self.db = db
 
-    def criar(self, data_hora_deteccao: datetime, caminho_snapshot: str, confianca_ia: float, fk_Camera_id_camera: int, fk_TipoInfracao_id_tipo_infracao: int) -> Incidente:
+    def criar(self, data_hora_deteccao: datetime, caminho_snapshot: str, confianca_ia: float, fk_Camera_id_camera: int, fk_TipoInfracao_id_tipo_infracao: int,
+              simulado: bool = False, gravidade_informada: str | None = None) -> Incidente:
         novo_incidente = Incidente(
             data_hora_deteccao=data_hora_deteccao,
             caminho_snapshot=caminho_snapshot,
             confianca_ia=confianca_ia,
             fk_Camera_id_camera=fk_Camera_id_camera,
-            fk_TipoInfracao_id_tipo_infracao=fk_TipoInfracao_id_tipo_infracao
+            fk_TipoInfracao_id_tipo_infracao=fk_TipoInfracao_id_tipo_infracao,
+            simulado=simulado,
+            gravidade_informada=gravidade_informada,
             # status_atendimento já começa como 'pendente' por padrão lá no Model
         )
         self.db.add(novo_incidente)

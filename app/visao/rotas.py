@@ -155,7 +155,7 @@ def novidades():
                     "id": inc.id_incidente,
                     "camera": inc.camera.codigo_identificador,
                     "tipo": inc.tipo_infracao.nome,
-                    "gravidade": getattr(inc.tipo_infracao.gravidade, "value", inc.tipo_infracao.gravidade),
+                    "gravidade": inc.gravidade,
                     "confianca": inc.confianca_ia,
                     "hora": inc.data_hora_deteccao.strftime("%H:%M:%S"),
                 })

@@ -1303,3 +1303,8 @@ html.modal-aberto { overflow: hidden; }
 .item-card-acoes .form-inline .btn { flex: 1; }
 
 .msg-erro[hidden] { display: none; }
+
+/* Selo discreto de incidente criado pelo botão "Simular incidente" */
+.selo-simulacao { display: inline-block; margin-left: 6px; padding: 1px 7px; border: 1px dashed var(--suave);
+  border-radius: 999px; color: var(--suave); font-size: 10px; letter-spacing: .04em; text-transform: uppercase;
+  vertical-align: middle; white-space: nowrap; }

@@ -66,8 +66,13 @@ def salvar_foto(quadro, nome_arquivo: str, qualidade: int = 85, pasta: str = PAS
 
 
 def salvar_incidente(id_camera: int, codigo_camera: str, id_tipo: int, confianca: float, quadro,
-                     qualidade: int = 85, pasta: str = PASTA_INCIDENTES, sessao=None) -> int | None:
-    """Foto + incidente + log. Devolve o id do incidente (ou None se o tipo nao existe)."""
+                     qualidade: int = 85, pasta: str = PASTA_INCIDENTES, sessao=None,
+                     simulado: bool = False, gravidade: str | None = None) -> int | None:
+    """
+    Foto + incidente + log + aviso aos ouvintes. Devolve o id do incidente (ou None se o tipo nao existe).
+    simulado=True (demonstracao): segue o mesmo caminho, mas sem o log de deteccao; quem simulou
+    e registrado por app/simulacao. gravidade: troca a do tipo so neste incidente.
+    """
     propria = sessao is None
     sessao = sessao or abrir_sessao()
     try:
@@ -78,12 +83,14 @@ def salvar_incidente(id_camera: int, codigo_camera: str, id_tipo: int, confianca
         agora = datetime.now()
         nome = f"cam{id_camera}_{agora:%Y%m%d_%H%M%S_%f}_t{id_tipo}.jpg"
         caminho = salvar_foto(quadro, nome, qualidade, pasta)
-        incidente = IncidenteDAO(sessao).criar(agora, caminho, round(confianca, 4), id_camera, id_tipo)
-        gravidade = tipo.gravidade.value if hasattr(tipo.gravidade, "value") else tipo.gravidade
-        LogDAO(sessao).registrar_log(
-            "INCIDENTE_DETECTADO", ORIGEM, tabela="Incidente", id_registro=incidente.id_incidente,
-            detalhes=f"{codigo_camera}: {tipo.nome} (gravidade {gravidade}, confianca {confianca:.0%})",
-        )
+        incidente = IncidenteDAO(sessao).criar(agora, caminho, round(confianca, 4), id_camera, id_tipo,
+                                               simulado=simulado, gravidade_informada=gravidade)
+        gravidade = incidente.gravidade
+        if not simulado:
+            LogDAO(sessao).registrar_log(
+                "INCIDENTE_DETECTADO", ORIGEM, tabela="Incidente", id_registro=incidente.id_incidente,
+                detalhes=f"{codigo_camera}: {tipo.nome} (gravidade {gravidade}, confianca {confianca:.0%})",
+            )
         log.info("incidente #%s: %s em %s (%.0f%%)", incidente.id_incidente, tipo.nome, codigo_camera, confianca * 100)
         camera = sessao.get(Camera, id_camera)
         setor = camera.setor if camera is not None else None

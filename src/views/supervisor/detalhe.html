@@ -19,7 +19,7 @@
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px 0">
     <div>
       <p class="card-rotulo">OCORRÊNCIA</p>
-      <p style="color:#fff;font-size:15px">{{ incidente.tipo_infracao.nome }}</p>
+      <p style="color:#fff;font-size:15px">{{ incidente.tipo_infracao.nome }}{% if incidente.simulado %} <small class="selo-simulacao">Simulação</small>{% endif %}</p>
     </div>
     <div>
       <p class="card-rotulo">CÂMERA</p>
