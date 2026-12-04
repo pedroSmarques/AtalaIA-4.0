@@ -1,6 +1,7 @@
 import os
 from flask import Flask, g, request
 from flask_jwt_extended import JWTManager, set_access_cookies, get_csrf_token
+from app.acesso import aplicar_acesso
 from app.config import Config
 from src.database import inicializar_banco, garantir_colunas_novas
 
@@ -17,13 +18,8 @@ def criar_app(config_class=Config):
     )
     app.config.from_object(config_class)
 
-    # Atras do tunel https o Flask so enxerga http local. O ProxyFix le os cabecalhos
-    # X-Forwarded-* do tunel para saber o endereco e o protocolo reais (cookies Secure,
-    # redirecionamentos e links ficam em https). So liga com o tunel: sem proxy confiavel
-    # esses cabecalhos poderiam ser forjados.
-    if app.config.get("ATRAS_DE_TUNEL"):
-        from werkzeug.middleware.proxy_fix import ProxyFix
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+    # http na rede local ou https pelo tunel: protocolo e cookies decididos a cada requisicao
+    aplicar_acesso(app)
 
     # Inicializa o banco de dados
     inicializar_banco(app.config["DATABASE_URL"])
