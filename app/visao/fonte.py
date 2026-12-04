@@ -45,6 +45,28 @@ def interpretar_fonte(texto: str) -> int | str:
     return texto
 
 
+def fonte_configurada(config: dict) -> str:
+    """Fonte dos scripts: fonte_teste do arquivo de configuracao; sem ela, a 1a camera ativa do banco; senao a webcam 0."""
+    if config.get("fonte_teste"):
+        return config["fonte_teste"]
+    try:
+        from app.config import Config
+        from src.dao.camera_dao import CameraDAO
+        from src.database import abrir_sessao, inicializar_banco
+        from src.models import StatusCameraEnum
+        inicializar_banco(Config.DATABASE_URL)
+        sessao = abrir_sessao()
+        try:
+            for camera in CameraDAO(sessao).listar_todas():
+                if camera.status == StatusCameraEnum.ativa:
+                    return camera.url_rtsp_stream.strip()
+        finally:
+            sessao.close()
+    except Exception as erro:
+        print(f"Nao foi possivel ler as cameras do banco ({type(erro).__name__}); usando a webcam 0.")
+    return "0"
+
+
 def droidcam_ocupado(url: str) -> bool:
     """O DroidCam responde uma pagina 'DroidCam is Busy' quando outro programa ja esta com o video."""
     from urllib.request import urlopen
