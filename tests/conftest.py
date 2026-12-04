@@ -1,16 +1,30 @@
 """
 Configuracao dos testes: cria um app de teste com banco SQLite em memoria.
 Assim nao e necessario um MySQL rodando para executar os testes.
+
+Testes automatizados (pytest), fora do MVC.
 """
-import pytest
-import bcrypt
+
 from datetime import datetime, timedelta
+
+import bcrypt
+import pytest
+
 from app import criar_app
 from app.config import Config
-from src.database import inicializar_banco, Base, obter_engine, abrir_sessao
+from src.database import Base, abrir_sessao, obter_engine
 from src.models import (
-    Usuario, CargoEnum, StatusContaEnum, Setor, Camera, Incidente, TipoInfracao,
-    NivelRiscoEnum, GravidadeEnum, StatusAtendimentoEnum, StatusCameraEnum,
+    Camera,
+    CargoEnum,
+    GravidadeEnum,
+    Incidente,
+    NivelRiscoEnum,
+    Setor,
+    StatusAtendimentoEnum,
+    StatusCameraEnum,
+    StatusContaEnum,
+    TipoInfracao,
+    Usuario,
 )
 
 
@@ -31,9 +45,8 @@ def app():
     aplicacao = criar_app(ConfigTeste)
     with aplicacao.app_context():
         # Cria as tabelas no banco de teste
-        from src.models import (  # noqa: F401
-            Setor, Camera, Incidente, TipoInfracao, NotificacaoPush, Log
-        )
+        from src.models import Camera, Incidente, Log, NotificacaoPush, Setor, TipoInfracao  # noqa: F401
+
         Base.metadata.create_all(bind=obter_engine())
         yield aplicacao
         Base.metadata.drop_all(bind=obter_engine())
@@ -47,9 +60,9 @@ def usuarios_teste(app):
         try:
             usuarios = {}
             for cargo, email, nome in [
-                (CargoEnum.Gestor,     "gestor@teste.com",     "Ana Teste"),
+                (CargoEnum.Gestor, "gestor@teste.com", "Ana Teste"),
                 (CargoEnum.Supervisor, "supervisor@teste.com", "Rafael Teste"),
-                (CargoEnum.Tecnico,    "tecnico@teste.com",    "Carlos Teste"),
+                (CargoEnum.Tecnico, "tecnico@teste.com", "Carlos Teste"),
             ]:
                 senha_hash = bcrypt.hashpw(b"senha_teste_123", bcrypt.gensalt()).decode()
                 u = Usuario(
@@ -101,19 +114,35 @@ def dados_de_exemplo(app):
         tipo = TipoInfracao(nome="Capacete ausente", gravidade=GravidadeEnum.grave)
         sessao.add_all([setor, tipo])
         sessao.flush()
-        cam1 = Camera(codigo_identificador="CAM-01", url_rtsp_stream="rtsp://x/1",
-                      status=StatusCameraEnum.ativa, fps_operacao=15, fk_Setor_id_setor=setor.id_setor)
-        cam2 = Camera(codigo_identificador="CAM-02", url_rtsp_stream="rtsp://x/2",
-                      status=StatusCameraEnum.manutencao, fps_operacao=10, fk_Setor_id_setor=setor.id_setor)
+        cam1 = Camera(
+            codigo_identificador="CAM-01",
+            url_rtsp_stream="rtsp://x/1",
+            status=StatusCameraEnum.ativa,
+            fps_operacao=15,
+            fk_Setor_id_setor=setor.id_setor,
+        )
+        cam2 = Camera(
+            codigo_identificador="CAM-02",
+            url_rtsp_stream="rtsp://x/2",
+            status=StatusCameraEnum.manutencao,
+            fps_operacao=10,
+            fk_Setor_id_setor=setor.id_setor,
+        )
         sessao.add_all([cam1, cam2])
         sessao.flush()
-        for n, status in enumerate([StatusAtendimentoEnum.pendente, StatusAtendimentoEnum.resolvido,
-                                    StatusAtendimentoEnum.falso_positivo]):
-            sessao.add(Incidente(
-                data_hora_deteccao=datetime.now() - timedelta(days=n + 1), caminho_snapshot="x.jpg",
-                confianca_ia=0.9, status_atendimento=status,
-                fk_Camera_id_camera=cam1.id_camera, fk_TipoInfracao_id_tipo_infracao=tipo.id_tipo_infracao,
-            ))
+        for n, status in enumerate(
+            [StatusAtendimentoEnum.pendente, StatusAtendimentoEnum.resolvido, StatusAtendimentoEnum.falso_positivo]
+        ):
+            sessao.add(
+                Incidente(
+                    data_hora_deteccao=datetime.now() - timedelta(days=n + 1),
+                    caminho_snapshot="x.jpg",
+                    confianca_ia=0.9,
+                    status_atendimento=status,
+                    fk_Camera_id_camera=cam1.id_camera,
+                    fk_TipoInfracao_id_tipo_infracao=tipo.id_tipo_infracao,
+                )
+            )
         sessao.commit()
     finally:
         sessao.close()

@@ -5,15 +5,20 @@ Envio de notificacoes Web Push (VAPID + pywebpush).
 - O envio roda numa thread propria (`_agendar`), nunca na thread da camera: o video e a deteccao nao travam.
 - Inscricao que o servico de push diz nao existir mais (HTTP 404/410) e apagada do banco.
 - A notificacao nao leva foto nem nome de pessoa: so setor, EPI, camera, gravidade e hora.
+
+Camada MVC: Controller (servico com as regras usadas pelas rotas).
 """
+
 import json
 import logging
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from urllib.parse import urlparse
 
 from pywebpush import WebPushException, webpush
+from requests.exceptions import RequestException
 
 from app.visao.eventos import NovoIncidente
 from src.dao.inscricao_push_dao import InscricaoPushDAO
@@ -23,9 +28,9 @@ from src.models import Camera, CargoEnum, StatusEnvioEnum
 
 log = logging.getLogger("atalaia.push")
 
-TEMPO_LIMITE = 10            # segundos esperando o servico de push responder
-VALIDADE_SEGUNDOS = 3600     # se o celular estiver desligado, o aviso espera ate 1 h; depois perde o sentido
-ESPERA_OFFLINE = 600         # no maximo um aviso de "camera offline" por camera a cada 10 min
+TEMPO_LIMITE = 10  # segundos esperando o servico de push responder
+VALIDADE_SEGUNDOS = 3600  # se o celular estiver desligado, o aviso espera ate 1 h; depois perde o sentido
+ESPERA_OFFLINE = 600  # no maximo um aviso de "camera offline" por camera a cada 10 min
 ICONE = "/static/img/pwa/icone-192.png"
 
 # Texto da gravidade na notificacao (no banco: leve | media | grave | critica)
@@ -45,10 +50,12 @@ def configurar(app) -> None:
 
 
 def configurado() -> bool:
+    """True se as chaves VAPID estao no .env (sem elas nada e enviado)."""
     return bool(_config["publica"] and _config["privada"])
 
 
 def chave_publica() -> str:
+    """Chave publica VAPID, usada pelo navegador para se inscrever."""
     return _config["publica"]
 
 
@@ -69,9 +76,11 @@ def enviar_para(inscricao, dados: dict, topico: str | None = None) -> str:
     """Envia uma notificacao para um aparelho. Devolve 'enviado', 'expirada' ou 'falha'."""
     cabecalhos = {"Urgency": "high"}
     if topico:
-        cabecalhos["Topic"] = topico[:32]   # o servico de push troca o aviso pendente do mesmo topico pelo novo
+        cabecalhos["Topic"] = topico[:32]  # o servico de push troca o aviso pendente do mesmo topico pelo novo
+    # No log vai so o servico de push: o endereco completo da inscricao e secreto
+    aparelho = f"aparelho {getattr(inscricao, 'id_inscricao', '?')} ({urlparse(inscricao.endpoint).hostname})"
     try:
-        webpush(
+        resposta = webpush(
             subscription_info=inscricao.como_subscription(),
             data=json.dumps(dados, ensure_ascii=False),
             vapid_private_key=_config["privada"],
@@ -80,15 +89,20 @@ def enviar_para(inscricao, dados: dict, topico: str | None = None) -> str:
             headers=cabecalhos,
             timeout=TEMPO_LIMITE,
         )
+        log.info("push enviado com sucesso: %s, HTTP %s", aparelho, getattr(resposta, "status_code", "?"))
         return "enviado"
     except WebPushException as erro:
         status = getattr(erro.response, "status_code", None)
         if status in (404, 410):
+            log.info("push: inscricao expirada: %s, HTTP %s", aparelho, status)
             return "expirada"
-        log.warning("push recusado (HTTP %s): %s", status, erro)
+        log.warning("push recusado pelo servico: %s, HTTP %s", aparelho, status)
         return "falha"
-    except Exception as erro:   # rede fora do ar, tempo esgotado...
-        log.warning("push nao enviado: %s", erro)
+    except RequestException as erro:  # rede fora do ar, tempo esgotado...
+        log.warning("push: erro de rede: %s, %s", aparelho, type(erro).__name__)
+        return "falha"
+    except Exception as erro:
+        log.warning("push nao enviado: %s, %s", aparelho, type(erro).__name__)
         return "falha"
 
 
@@ -114,13 +128,14 @@ def _cargo(usuario) -> str:
 
 # ---------- novo incidente ----------
 def dados_do_incidente(incidente: NovoIncidente, cargo: str) -> dict:
+    """Titulo, corpo e link da notificacao de um incidente (sem foto nem nome de pessoa)."""
     epi = incidente.tipo[4:] if incidente.tipo.lower().startswith("sem ") else incidente.tipo
     gravidade = ROTULO_GRAVIDADE.get(incidente.gravidade, incidente.gravidade)
     pasta = "gestor" if cargo == "Gestor" else "supervisor"
     return {
         "titulo": f"Infração de EPI — {incidente.nome_setor or 'setor não informado'}",
         "corpo": f"EPI ausente: {epi}\nCâmera {incidente.codigo_camera} · gravidade {gravidade} · "
-                 f"{incidente.data_hora:%H:%M}",
+        f"{incidente.data_hora:%H:%M}",
         "tag": f"camera-{incidente.id_camera}",
         "url": f"/{pasta}/alertas/{incidente.id_incidente}",
     }
@@ -138,12 +153,14 @@ def _enviar_incidente(incidente: NovoIncidente) -> None:
         destinos = InscricaoPushDAO(sessao).listar_por_cargos([CargoEnum.Gestor, CargoEnum.Supervisor])
         if not destinos:
             return
-        entregue = _enviar_lote(sessao, destinos, lambda u: dados_do_incidente(incidente, _cargo(u)),
-                                topico=f"camera-{incidente.id_camera}")
+        entregue = _enviar_lote(
+            sessao, destinos, lambda u: dados_do_incidente(incidente, _cargo(u)), topico=f"camera-{incidente.id_camera}"
+        )
         historico = NotificacaoPushDAO(sessao)
         for id_usuario, ok in entregue.items():
-            historico.criar(id_usuario, incidente.id_incidente,
-                            StatusEnvioEnum.enviado if ok else StatusEnvioEnum.falha)
+            historico.criar(
+                id_usuario, incidente.id_incidente, StatusEnvioEnum.enviado if ok else StatusEnvioEnum.falha
+            )
     finally:
         sessao.close()
 
@@ -177,29 +194,5 @@ def _enviar_camera_offline(id_camera: int, codigo: str, quando: datetime) -> Non
             "url": "/tecnico/cameras",
         }
         _enviar_lote(sessao, destinos, lambda u: dados)
-    finally:
-        sessao.close()
-
-
-# ---------- teste (botao no perfil do gestor) ----------
-def enviar_teste(id_usuario: int) -> tuple[int, int]:
-    """Envia agora (na propria requisicao) para os aparelhos do usuario. Devolve (enviados, total)."""
-    sessao = abrir_sessao()
-    try:
-        dao = InscricaoPushDAO(sessao)
-        inscricoes = dao.listar_por_usuario(id_usuario)
-        dados = {
-            "titulo": "Notificação de teste — ATALAIA",
-            "corpo": f"As notificações estão funcionando neste aparelho · {datetime.now():%H:%M}",
-            "tag": "teste",
-            "url": "/perfil",
-        }
-        enviados = 0
-        for inscricao in inscricoes:
-            resultado = enviar_para(inscricao, dados)
-            if resultado == "expirada":
-                dao.remover_por_endpoint(inscricao.endpoint)
-            enviados += resultado == "enviado"
-        return enviados, len(inscricoes)
     finally:
         sessao.close()

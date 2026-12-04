@@ -1,3 +1,9 @@
+"""
+Consultas da tabela VerificacaoEpi (pessoas conferidas por dia, base da % de conformidade).
+
+Camada MVC: Model (DAO: consultas ao banco).
+"""
+
 from datetime import date
 
 from sqlalchemy import func
@@ -7,6 +13,8 @@ from src.models import VerificacaoEpi
 
 
 class VerificacaoEpiDAO:
+    """Contagens diarias de conferencia de EPI. Recebe a sessao do banco."""
+
     def __init__(self, db: Session):
         self.db = db
 
@@ -24,10 +32,14 @@ class VerificacaoEpiDAO:
     def conformidade(self, dia: date | None = None) -> float | None:
         """% de pessoas conformes no dia (todas as cameras). None se nada foi verificado ainda."""
         dia = dia or date.today()
-        verificadas, conformes = self.db.query(
-            func.coalesce(func.sum(VerificacaoEpi.pessoas_verificadas), 0),
-            func.coalesce(func.sum(VerificacaoEpi.pessoas_conformes), 0),
-        ).filter(VerificacaoEpi.dia == dia).one()
+        verificadas, conformes = (
+            self.db.query(
+                func.coalesce(func.sum(VerificacaoEpi.pessoas_verificadas), 0),
+                func.coalesce(func.sum(VerificacaoEpi.pessoas_conformes), 0),
+            )
+            .filter(VerificacaoEpi.dia == dia)
+            .one()
+        )
         if not verificadas:
             return None
         return round(100 * conformes / verificadas, 1)

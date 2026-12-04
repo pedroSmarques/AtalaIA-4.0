@@ -1,18 +1,38 @@
+"""
+Rotas de login, logout, renovacao do token e primeiro acesso (troca da senha provisoria).
+
+Camada MVC: Controller (rotas).
+"""
+
+import bcrypt
 from flask import (
-    Blueprint, render_template, request, redirect,
-    url_for, flash, make_response, g,
+    Blueprint,
+    flash,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    url_for,
 )
 from flask_jwt_extended import (
-    create_access_token, create_refresh_token,
-    set_access_cookies, set_refresh_cookies,
-    unset_jwt_cookies, verify_jwt_in_request, get_jwt, get_jwt_identity,
+    create_access_token,
+    create_refresh_token,
+    get_jwt,
+    get_jwt_identity,
+    set_access_cookies,
+    set_refresh_cookies,
+    unset_jwt_cookies,
+    verify_jwt_in_request,
 )
-import bcrypt
+
+from app.autenticacao.decoradores import claims_da_conta, conferir_conta, perfil_requerido
 from app.autenticacao.servico import (
-    autenticar_usuario, verificar_bloqueio,
-    registrar_falha, limpar_tentativas, contar_tentativas,
+    autenticar_usuario,
+    contar_tentativas,
+    limpar_tentativas,
+    registrar_falha,
+    verificar_bloqueio,
 )
-from app.autenticacao.decoradores import perfil_requerido, claims_da_conta, conferir_conta
 from app.seguranca.eventos import LOGIN_FALHO_A_PARTIR, registrar_evento
 
 autenticacao_bp = Blueprint("autenticacao", __name__)
@@ -37,6 +57,10 @@ def proxima_segura(valor: str | None) -> str | None:
 
 @autenticacao_bp.route("/login", methods=["GET", "POST"])
 def login():
+    """
+    Tela de login (GET) e entrada (POST com e-mail e senha). Devolve o redirecionamento para o
+    painel do cargo, ou a tela de novo com a mensagem de erro.
+    """
     proxima = proxima_segura(request.values.get("proxima"))
 
     # Se ja tem token valido, redireciona direto para o dashboard (ou para a tela pedida)
@@ -77,7 +101,7 @@ def login():
         token_renovacao = create_refresh_token(identity=identidade, additional_claims=claims_extras)
 
         destino = _DESTINO_POR_CARGO.get(usuario.cargo.value, "autenticacao.login")
-        if usuario.troca_senha_obrigatoria:   # senha provisoria: troca antes de usar o sistema
+        if usuario.troca_senha_obrigatoria:  # senha provisoria: troca antes de usar o sistema
             resposta = make_response(redirect(url_for("autenticacao.primeiro_acesso")))
         else:
             resposta = make_response(redirect(proxima or url_for(destino)))
@@ -111,7 +135,7 @@ def renovar_token():
         verify_jwt_in_request(locations=["cookies"], refresh=True)
         claims = get_jwt()
         identidade = get_jwt_identity()
-        if conferir_conta(claims) == "revogada":   # conta desativada: nao renova
+        if conferir_conta(claims) == "revogada":  # conta desativada: nao renova
             raise PermissionError("sessao revogada")
 
         novo_token = create_access_token(
@@ -136,8 +160,8 @@ def primeiro_acesso():
     """Troca obrigatoria da senha provisoria (conta criada pelo tecnico)."""
     from app.auditoria import registrar_acao
     from app.validacao import erro_de_senha
-    from src.database import abrir_sessao
     from src.dao.usuario_dao import UsuarioDAO
+    from src.database import abrir_sessao
 
     id_usuario = int(get_jwt_identity())
     cargo = get_jwt().get("cargo", "")
@@ -164,8 +188,12 @@ def primeiro_acesso():
                 novo_hash = bcrypt.hashpw(nova.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
                 dao.atualizar_senha(id_usuario, novo_hash)
                 dao.definir_troca_obrigatoria(id_usuario, False)
-                registrar_acao("SENHA_DEFINIDA", "Senha provisoria trocada no primeiro acesso",
-                               tabela="Usuarios", id_registro=id_usuario)
+                registrar_acao(
+                    "SENHA_DEFINIDA",
+                    "Senha provisoria trocada no primeiro acesso",
+                    tabela="Usuarios",
+                    id_registro=id_usuario,
+                )
                 flash("Senha definida. Bem-vindo ao ATALAIA.", "sucesso")
                 return redirect(url_for(_DESTINO_POR_CARGO.get(cargo, "autenticacao.login")))
     finally:

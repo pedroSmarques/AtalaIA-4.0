@@ -1,8 +1,18 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, func
+"""
+Tabela logs: auditoria das acoes feitas no sistema.
+
+Camada MVC: Model (tabela do banco).
+"""
+
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import relationship
+
 from src.database import Base
 
+
 class Log(Base):
+    """Registro de auditoria: acao, tabela/registro afetado, IP e usuario."""
+
     __tablename__ = "logs"
 
     id_log = Column(Integer, primary_key=True, autoincrement=True)

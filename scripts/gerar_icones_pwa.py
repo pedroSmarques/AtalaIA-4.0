@@ -3,14 +3,18 @@ Gera os icones do app instalavel (PWA) a partir do desenho de static/img/logo-at
 
 Uso:  python scripts/gerar_icones_pwa.py
 Saida em static/img/pwa/: icone-192.png, icone-512.png, icone-maskable-512.png, apple-touch-icon.png
+
+Ferramenta de linha de comando, fora do MVC.
 """
+
 import os
+
 from PIL import Image, ImageDraw
 
-DESTAQUE = (59, 180, 214, 255)   # #3bb4d6
-ESCURO = (16, 23, 43, 255)       # #10172b
+DESTAQUE = (59, 180, 214, 255)  # #3bb4d6
+ESCURO = (16, 23, 43, 255)  # #10172b
 PASTA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "img", "pwa")
-AMOSTRAS = 4                     # desenha em tamanho maior e reduz, para as bordas ficarem suaves
+AMOSTRAS = 4  # desenha em tamanho maior e reduz, para as bordas ficarem suaves
 
 
 def _bezier(p0, p1, p2, p3, passos=24):
@@ -18,10 +22,12 @@ def _bezier(p0, p1, p2, p3, passos=24):
     for i in range(passos + 1):
         t = i / passos
         u = 1 - t
-        pontos.append((
-            u**3 * p0[0] + 3 * u**2 * t * p1[0] + 3 * u * t**2 * p2[0] + t**3 * p3[0],
-            u**3 * p0[1] + 3 * u**2 * t * p1[1] + 3 * u * t**2 * p2[1] + t**3 * p3[1],
-        ))
+        pontos.append(
+            (
+                u**3 * p0[0] + 3 * u**2 * t * p1[0] + 3 * u * t**2 * p2[0] + t**3 * p3[0],
+                u**3 * p0[1] + 3 * u**2 * t * p1[1] + 3 * u * t**2 * p2[1] + t**3 * p3[1],
+            )
+        )
     return pontos
 
 
@@ -46,7 +52,7 @@ def desenhar(tamanho, cantos_arredondados, escala_logo):
         d.rectangle((0, 0, t, t), fill=DESTAQUE)
 
     # O escudo ocupa de x=5..19 e y=3..21 na grade; centraliza e escala
-    lado = t * escala_logo / 18          # pixels por unidade da grade (18 = altura do escudo)
+    lado = t * escala_logo / 18  # pixels por unidade da grade (18 = altura do escudo)
     desloc_x = t / 2 - 12 * lado
     desloc_y = t / 2 - 12 * lado
 
@@ -56,7 +62,7 @@ def desenhar(tamanho, cantos_arredondados, escala_logo):
     espessura = max(2, int(2 * lado))
     contorno = mapear(ESCUDO + [ESCUDO[0]])
     d.line(contorno, fill=ESCURO, width=espessura, joint="curve")
-    for x, y in contorno:   # pontas arredondadas
+    for x, y in contorno:  # pontas arredondadas
         d.ellipse((x - espessura / 2, y - espessura / 2, x + espessura / 2, y + espessura / 2), fill=ESCURO)
     visto = mapear(VISTO)
     d.line(visto, fill=ESCURO, width=espessura, joint="curve")

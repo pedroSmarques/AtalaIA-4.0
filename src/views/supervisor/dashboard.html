@@ -1,3 +1,5 @@
+{# Supervisor: painel inicial com indicadores e alertas recentes.
+   Camada MVC: View. -#}
 {% extends 'base.html' %}
 {% block titulo %}Dashboard{% endblock %}
 
@@ -76,7 +78,7 @@
           <p style="font-weight:600;font-size:13px">#A-{{ inc.id_incidente }}</p>
           <p class="reg-id">{{ inc.data_hora_deteccao.strftime('%H:%M') }}</p>
         </div>
-        <span style="font-size:14px;color:#fff">{{ inc.tipo_infracao.nome }}</span>
+        <span style="font-size:14px;color:#fff">{{ inc.tipo_infracao.nome }}{% if inc.simulado %} <small class="selo-simulacao">Simulação</small>{% endif %}</span>
         <span style="font-size:13px;color:var(--suave)">{{ inc.camera.setor.nome_setor }} <small>{{ inc.camera.codigo_identificador }}</small></span>
         <span><b class="status pendente">PENDENTE</b></span>
         <a href="{{ url_for('supervisor.detalhe', id_incidente=inc.id_incidente) }}" class="seta" aria-label="Atender incidente">→</a>

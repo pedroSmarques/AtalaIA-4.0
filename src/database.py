@@ -1,9 +1,20 @@
+"""
+Conexao com o banco (SQLAlchemy): Base dos models, engine, sessoes e as colunas novas que bancos
+antigos ganham sozinhos ao iniciar.
+
+Camada MVC: Model (conexao com o banco).
+"""
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
+
 # Base compartilhada por todos os models — todos precisam importar daqui
 class Base(DeclarativeBase):
+    """Classe mae de todos os models (cada subclasse vira uma tabela)."""
+
     pass
+
 
 _engine = None
 _SessaoLocal = None
@@ -17,6 +28,7 @@ def inicializar_banco(url_banco: str):
 
 
 def obter_engine():
+    """Devolve o engine do banco (erro se inicializar_banco ainda nao foi chamado)."""
     if _engine is None:
         raise RuntimeError("Banco nao inicializado. Chame inicializar_banco() primeiro.")
     return _engine
@@ -36,6 +48,8 @@ _COLUNAS_NOVAS = [
     ("Usuarios", "versao_sessao", "INTEGER NOT NULL DEFAULT 0"),
     ("Camera", "descricao_status", "VARCHAR(500) NULL"),
     ("Camera", "status_desde", "DATETIME NULL"),
+    ("Incidente", "simulado", "BOOLEAN NOT NULL DEFAULT 0"),
+    ("Incidente", "gravidade_informada", "VARCHAR(10) NULL"),
 ]
 
 # Valores de ENUM do MySQL acrescentados depois: (tabela, coluna, lista completa de valores)
@@ -57,7 +71,9 @@ def garantir_colunas_novas():
     O create_all() do SQLAlchemy cria tabelas novas, mas nao altera tabelas existentes.
     """
     from sqlalchemy import inspect, text
+
     from src.models import ConfiguracaoSistema, EventoSeguranca, HistoricoConta, InscricaoPush, VerificacaoEpi
+
     engine = obter_engine()
     # tabelas criadas depois da primeira versao
     for modelo in (VerificacaoEpi, InscricaoPush, EventoSeguranca, HistoricoConta, ConfiguracaoSistema):
@@ -81,6 +97,7 @@ def _garantir_colunas_alargadas(engine):
     if engine.dialect.name != "mysql":
         return
     from sqlalchemy import inspect, text
+
     inspetor = inspect(engine)
     for tabela, coluna, tamanho, definicao in _COLUNAS_ALARGADAS:
         nome_real = next((t for t in inspetor.get_table_names() if t.lower() == tabela.lower()), None)
@@ -98,6 +115,7 @@ def _garantir_enums_novos(engine):
     if engine.dialect.name != "mysql":
         return
     from sqlalchemy import inspect, text
+
     inspetor = inspect(engine)
     for tabela, coluna, valores in _ENUMS_NOVOS:
         nome_real = next((t for t in inspetor.get_table_names() if t.lower() == tabela.lower()), None)

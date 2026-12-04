@@ -4,7 +4,7 @@
 
 **Regra** (`app/visao/epi.py`, ajustes em `visao_computacional/config_deteccao.yaml`, bloco `epi`):
 o modelo `best.pt` só vê o EPI *presente*; o `yolov8n.pt` acha as pessoas. Cada capacete/óculos é ligado
-à pessoa em cuja cabeça aparece. Pessoa sem o EPI exigido = incidente, no máximo um por câmera + tipo a cada
+à pessoa em cuja cabeça aparece. Pessoa sem o EPI exigido (já suavizado no tempo) = incidente, no máximo um por câmera + tipo a cada
 `espera_segundos`, e só com confiança de pessoa ≥ `confianca_minima`.
 
 | Falta | Tipo de infração (criado sozinho) | Gravidade padrão |
@@ -12,6 +12,18 @@ o modelo `best.pt` só vê o EPI *presente*; o `yolov8n.pt` acha as pessoas. Cad
 | só capacete | Sem capacete | média (`gravidade_um_epi`) |
 | só óculos | Sem óculos | média |
 | os dois | Sem capacete e óculos | grave = alta (`gravidade_ambos`) |
+
+## Precisão
+
+1. **Limiar por classe** (`epi.confianca_por_classe`): capacete 0,50; óculos 0,25.
+2. **Filtros geométricos** (`app/visao/filtros.py`, bloco `filtros`): capacete grande o bastante e no alto da pessoa;
+   óculos pequeno e largo na cabeça; caixa com perfil de óculos nunca vira capacete.
+3. **Suavização** (`app/visao/suavizacao.py`, bloco `suavizacao`): o estado muda após 5 análises seguidas e o
+   incidente só sai com 3 s de falta contínua.
+4. **Diagnóstico**: `visao_computacional/avaliar_modelo.py` salva as caixas em imagens; na tela de câmeras do
+   técnico, abra uma câmera e marque *Modo diagnóstico*.
+
+Para coletar fotos e retreinar: [treinar-modelo.md](treinar-modelo.md).
 
 ## Ponto único de "novo incidente"
 

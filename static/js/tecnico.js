@@ -1,13 +1,20 @@
 // tecnico.js — detalhes das telas do Técnico de TI que o base.js não cobre.
+// Camada MVC: View (roda no navegador).
 (function () {
   // Modal de edição de conta: marca os setores da pessoa (base.js preenche só campos simples).
-  document.querySelectorAll('[data-setores]').forEach(botao => {
+  document.querySelectorAll('[data-setores]').forEach((botao) => {
     botao.addEventListener('click', () => {
       const form = document.getElementById(botao.dataset.editar)?.querySelector('form');
       if (!form) return;
       let ids = [];
-      try { ids = JSON.parse(botao.dataset.setores || '[]').map(String); } catch (_) { /* sem setores */ }
-      form.querySelectorAll('input[name="setores"]').forEach(c => { c.checked = ids.includes(c.value); });
+      try {
+        ids = JSON.parse(botao.dataset.setores || '[]').map(String);
+      } catch (_) {
+        /* sem setores */
+      }
+      form.querySelectorAll('input[name="setores"]').forEach((c) => {
+        c.checked = ids.includes(c.value);
+      });
     });
   });
 
@@ -22,7 +29,9 @@
       texto.required = precisa;
     };
     status.addEventListener('change', ajustar);
-    document.querySelectorAll('[data-editar="modalEditCam"]').forEach(b => b.addEventListener('click', () => setTimeout(ajustar)));
+    document
+      .querySelectorAll('[data-editar="modalEditCam"]')
+      .forEach((b) => b.addEventListener('click', () => setTimeout(ajustar)));
     ajustar();
   }
 
@@ -46,16 +55,18 @@
       const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
       if (!r.ok || r.redirected) return;
       const dados = await r.json();
-      linhas.forEach(linha => {
+      linhas.forEach((linha) => {
         const s = dados[linha.dataset.conexaoCamera];
-        if (!s) return;   // câmera sem serviço (inativa, manutenção, defeito): fica como veio do servidor
+        if (!s) return; // câmera sem serviço (inativa, manutenção, defeito): fica como veio do servidor
         const selo = linha.querySelector('[data-conexao]');
         selo.className = 'status ' + s.status;
         selo.textContent = ROTULO[s.status] || s.status;
         linha.querySelector('[data-fps]').textContent = s.status === 'online' ? s.fps.toFixed(1) : '--';
         linha.querySelector('[data-ultimo]').textContent = hora(s.ultimo_quadro);
       });
-    } catch (e) { /* rede fora: tenta de novo */ }
+    } catch (e) {
+      /* rede fora: tenta de novo */
+    }
   }
   setInterval(atualizar, 5000);
 })();

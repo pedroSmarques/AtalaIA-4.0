@@ -1,17 +1,20 @@
 """
 Testes de "Meu perfil": foto (validacao pelo conteudo), nome, senha e isolamento entre usuarios.
+
+Testes automatizados (pytest), fora do MVC.
 """
+
 import io
+import itertools
 import os
 import re
-import itertools
 
 import bcrypt
 import pytest
 from PIL import Image
 
 from src.database import abrir_sessao
-from src.models import Usuario, CargoEnum, StatusContaEnum, Log
+from src.models import CargoEnum, Log, StatusContaEnum, Usuario
 from tests.conftest import entrar
 
 _contador = itertools.count(1)
@@ -29,20 +32,25 @@ def pasta_avatares(app, tmp_path):
 @pytest.fixture
 def criar_usuario(app):
     """Fabrica de usuarios novos (e-mail e CPF unicos), para um teste nao afetar outro."""
+
     def _criar(cargo=CargoEnum.Supervisor, nome="Maria da Silva"):
         n = next(_contador)
         sessao = abrir_sessao()
         try:
             u = Usuario(
-                cpf=f"555.{n:03d}.000-00", nome=nome, email=f"perfil{n}@teste.com",
+                cpf=f"555.{n:03d}.000-00",
+                nome=nome,
+                email=f"perfil{n}@teste.com",
                 senha_hash=bcrypt.hashpw(b"senha_teste_123", bcrypt.gensalt()).decode(),
-                cargo=cargo, status_conta=StatusContaEnum.ativo,
+                cargo=cargo,
+                status_conta=StatusContaEnum.ativo,
             )
             sessao.add(u)
             sessao.commit()
             return {"id": u.id_usuario, "email": u.email}
         finally:
             sessao.close()
+
     return _criar
 
 
@@ -73,6 +81,7 @@ def _enviar(cliente, arquivo, nome_arquivo, nome="Maria da Silva", extra=None):
 # Foto
 # ------------------------------------------------------------------
 
+
 @pytest.mark.parametrize("formato,nome_arquivo", [("JPEG", "foto.jpg"), ("PNG", "foto.png"), ("WEBP", "foto.webp")])
 def test_upload_valido_vira_webp_256_com_nome_aleatorio(app, criar_usuario, pasta_avatares, formato, nome_arquivo):
     u = criar_usuario()
@@ -82,7 +91,7 @@ def test_upload_valido_vira_webp_256_com_nome_aleatorio(app, criar_usuario, past
         assert r.status_code == 302
 
         foto = _usuario(u["id"]).foto_perfil
-        assert re.fullmatch(r"[0-9a-f]{32}\.webp", foto)       # nome aleatorio, nunca o original
+        assert re.fullmatch(r"[0-9a-f]{32}\.webp", foto)  # nome aleatorio, nunca o original
         caminho = pasta_avatares / foto
         assert caminho.exists()
         with Image.open(caminho) as img:
@@ -190,12 +199,13 @@ def test_sem_foto_a_tela_mostra_iniciais(app, criar_usuario, pasta_avatares):
         entrar(c, u["email"])
         pagina = c.get("/perfil").get_data(as_text=True)
         assert 'class="av-ini">MD<' in pagina
-        assert "av-img" not in pagina.split("<main")[0]   # nenhuma foto no cabecalho/menu
+        assert "av-img" not in pagina.split("<main")[0]  # nenhuma foto no cabecalho/menu
 
 
 # ------------------------------------------------------------------
 # Nome
 # ------------------------------------------------------------------
+
 
 def test_editar_nome(app, criar_usuario, pasta_avatares):
     u = criar_usuario()
@@ -219,6 +229,7 @@ def test_nome_vazio_e_recusado(app, criar_usuario, pasta_avatares):
 # Isolamento: cada usuario altera so o proprio perfil
 # ------------------------------------------------------------------
 
+
 def test_usuario_nao_altera_perfil_de_outro(app, criar_usuario, pasta_avatares):
     atacante = criar_usuario(nome="Atacante")
     vitima = criar_usuario(nome="Vitima")
@@ -230,16 +241,21 @@ def test_usuario_nao_altera_perfil_de_outro(app, criar_usuario, pasta_avatares):
         assert r.status_code == 403
         r = _enviar(c, _imagem(), "x.jpg", nome="Hackeado", extra={"id_usuario": str(vitima["id"])})
         assert r.status_code == 403
-        r = c.post("/perfil/senha", data={
-            "id_usuario": str(vitima["id"]), "senha_atual": "senha_teste_123",
-            "nova_senha": "NovaSenha@123", "confirmar_senha": "NovaSenha@123",
-        })
+        r = c.post(
+            "/perfil/senha",
+            data={
+                "id_usuario": str(vitima["id"]),
+                "senha_atual": "senha_teste_123",
+                "nova_senha": "NovaSenha@123",
+                "confirmar_senha": "NovaSenha@123",
+            },
+        )
         assert r.status_code == 403
 
     v = _usuario(vitima["id"])
     assert v.nome == "Vitima" and v.foto_perfil is None
     assert bcrypt.checkpw(b"senha_teste_123", v.senha_hash.encode())
-    assert _usuario(atacante["id"]).nome == "Atacante"      # nada foi gravado em lugar nenhum
+    assert _usuario(atacante["id"]).nome == "Atacante"  # nada foi gravado em lugar nenhum
 
 
 def test_alteracao_sem_login_vai_para_o_login(app):
@@ -263,6 +279,7 @@ def test_o_formulario_nao_aceita_id_na_url(app, criar_usuario):
 # CSRF
 # ------------------------------------------------------------------
 
+
 def test_perfil_exige_csrf(app, criar_usuario, csrf_ligado, pasta_avatares):
     u = criar_usuario()
     with app.test_client() as c:
@@ -283,17 +300,23 @@ def test_formulario_da_tela_leva_o_token_csrf(app, criar_usuario, csrf_ligado):
         entrar(c, u["email"])
         token = c.get_cookie("csrf_access_token").value
         pagina = c.get("/perfil").get_data(as_text=True)
-        assert pagina.count(f'name="csrf_token" value="{token}"') >= 2   # dados, senha (e Sair)
+        assert pagina.count(f'name="csrf_token" value="{token}"') >= 2  # dados, senha (e Sair)
 
 
 # ------------------------------------------------------------------
 # Senha
 # ------------------------------------------------------------------
 
+
 def _trocar_senha(c, atual, nova, confirma=None):
-    return c.post("/perfil/senha", data={
-        "senha_atual": atual, "nova_senha": nova, "confirmar_senha": nova if confirma is None else confirma,
-    })
+    return c.post(
+        "/perfil/senha",
+        data={
+            "senha_atual": atual,
+            "nova_senha": nova,
+            "confirmar_senha": nova if confirma is None else confirma,
+        },
+    )
 
 
 def test_trocar_senha_com_sucesso(app, criar_usuario):
@@ -317,11 +340,14 @@ def test_trocar_senha_pede_a_senha_atual(app, criar_usuario):
         assert bcrypt.checkpw(b"senha_teste_123", _usuario(u["id"]).senha_hash.encode())
 
 
-@pytest.mark.parametrize("nova,confirma,trecho", [
-    ("curta", "curta", "pelo menos 8"),
-    ("OutraSenha@456", "diferente@456", "confirmação"),
-    ("senha_teste_123", "senha_teste_123", "diferente da atual"),
-])
+@pytest.mark.parametrize(
+    "nova,confirma,trecho",
+    [
+        ("curta", "curta", "pelo menos 8"),
+        ("OutraSenha@456", "diferente@456", "confirmação"),
+        ("senha_teste_123", "senha_teste_123", "diferente da atual"),
+    ],
+)
 def test_senha_nova_invalida(app, criar_usuario, nova, confirma, trecho):
     u = criar_usuario()
     with app.test_client() as c:
@@ -336,6 +362,7 @@ def test_senha_nova_invalida(app, criar_usuario, nova, confirma, trecho):
 # Acesso pelos tres perfis + registro nos logs
 # ------------------------------------------------------------------
 
+
 @pytest.mark.parametrize("cargo", [CargoEnum.Gestor, CargoEnum.Supervisor, CargoEnum.Tecnico])
 def test_os_tres_perfis_abrem_meu_perfil_e_o_menu_aponta_para_ele(app, criar_usuario, cargo):
     u = criar_usuario(cargo=cargo)
@@ -344,7 +371,7 @@ def test_os_tres_perfis_abrem_meu_perfil_e_o_menu_aponta_para_ele(app, criar_usu
         r = c.get("/perfil")
         assert r.status_code == 200
         pagina = r.get_data(as_text=True)
-        assert pagina.count('href="/perfil"') >= 3        # menu do avatar, menu lateral, painel "Mais"
+        assert pagina.count('href="/perfil"') >= 3  # menu do avatar, menu lateral, painel "Mais"
         assert "Meu perfil" in pagina
 
 

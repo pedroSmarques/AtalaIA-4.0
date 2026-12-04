@@ -1,4 +1,8 @@
-"""Avisos de camera (defeito/queda) para o toast das telas de gestor e supervisor."""
+"""Avisos de camera (defeito/queda) para o toast das telas de gestor e supervisor.
+
+Camada MVC: Controller (rotas).
+"""
+
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt_identity
 
@@ -13,6 +17,7 @@ avisos_bp = Blueprint("avisos", __name__, url_prefix="/avisos")
 @avisos_bp.route("/cameras")
 @perfil_requerido("Gestor", "Supervisor")
 def cameras():
+    """Avisos de camera com defeito/queda depois do id `depois`, so dos setores do usuario. Devolve JSON."""
     depois = request.args.get("depois", type=int)
     sessao = abrir_sessao()
     try:

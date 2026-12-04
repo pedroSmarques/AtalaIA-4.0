@@ -4,7 +4,7 @@
     <button class="btn btn-primario" data-modal-open="modalRelatorio" data-relatorio="incidentes">Gerar PDF</button>
   O valor de data-relatorio escolhe o tipo já selecionado. Os tipos listados dependem do perfil.
   Lógica (baixar / enviar por e-mail) em base.js → initRelatorios().
-#}
+   Camada MVC: View (componente incluído por outros templates). #}
 {% set tipos_rel = tipos_relatorio(usuario_cargo) %}
 {% set padrao_inicio, padrao_fim = periodo_padrao_relatorio() %}
 <div id="modalRelatorio" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalRelatorioTitulo" aria-hidden="true">
@@ -45,6 +45,9 @@
             <textarea id="relObs" name="observacoes" rows="3" maxlength="1000" aria-describedby="relObsDica"
                       placeholder="Texto livre que aparece no final do PDF"></textarea>
             <p class="campo-dica" id="relObsDica"><span id="relObsContagem">0</span>/1000 caracteres</p>
+          </div>
+          <div class="campo campo-full">
+            <label class="rel-simulacoes"><input type="checkbox" id="relSimulacoes" name="incluir_simulacoes" value="1"> Incluir simulações</label>
           </div>
           <div class="campo campo-full rel-ia">
             <button type="button" class="btn btn-secundario" id="btnRelAnalise">

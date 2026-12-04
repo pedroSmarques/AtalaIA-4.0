@@ -1,0 +1,55 @@
+{# Modais "Simular incidente" e "Limpar simulações" (perfil do gestor e do técnico).
+   O envio da simulação é feito por static/js/simulacao.js, sem recarregar a página.
+   Camada MVC: View (componente incluído por outros templates). #}
+{% from 'componentes/formulario.html' import modal with context %}
+{% set sim = opcoes_simulacao() %}
+
+<div id="modalSimular" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalSimularTitulo" aria-hidden="true">
+  <div class="modal">
+    <form class="modal-form" id="formSimular" method="post" action="{{ url_for('simulacao.simular') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <header class="modal-topo">
+        <div class="modal-cabecalho-texto">
+          <h2 class="modal-titulo" id="modalSimularTitulo">Simular incidente</h2>
+          <p class="modal-sub">Cria um incidente para demonstração e envia as notificações.</p>
+        </div>
+        <button type="button" class="modal-fechar" data-modal-close aria-label="Fechar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div class="modal-corpo">
+        <div class="form-grid">
+          <div class="campo campo-full">
+            <label for="simCamera" class="req">Câmera</label>
+            <select id="simCamera" name="camera" required>
+              {% for id, rotulo in sim.cameras %}<option value="{{ id }}">{{ rotulo }}</option>
+              {% else %}<option value="">Nenhuma câmera cadastrada</option>{% endfor %}
+            </select>
+          </div>
+          <div class="campo">
+            <label for="simEpi" class="req">EPI ausente</label>
+            <select id="simEpi" name="epi" required>
+              {% for valor, rotulo, padrao in sim.epis %}<option value="{{ valor }}" data-gravidade="{{ padrao }}">{{ rotulo }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="campo">
+            <label for="simGravidade" class="req">Gravidade</label>
+            <select id="simGravidade" name="gravidade" required>
+              {% for valor, rotulo in sim.gravidades %}<option value="{{ valor }}"{% if valor == sim.epis[0][2] %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+      <footer class="modal-rodape">
+        <button type="button" class="btn btn-secundario" data-modal-close>Cancelar</button>
+        <button type="submit" class="btn btn-primario" {% if not sim.cameras %}disabled{% endif %}>Simular agora</button>
+      </footer>
+    </form>
+  </div>
+</div>
+
+{% call modal('modalLimparSimulacoes', 'Limpar simulações', salvar='Remover simulações', acao=url_for('simulacao.limpar')) %}
+  <p>Remover todos os incidentes simulados? Os incidentes reais não são apagados.</p>
+{% endcall %}
+
+<script src="{{ url_for('static', filename='js/simulacao.js') }}" defer></script>

@@ -2,13 +2,24 @@
 Tecnico de TI: administrador da plataforma.
 Gerencia contas de gestor/supervisor, acompanha os logs de seguranca e faz a manutencao das cameras.
 Nao ve alertas, incidentes nem fotos de infracoes (menor privilegio).
+
+Camada MVC: Controller (rotas).
 """
+
 import re
 from datetime import date, datetime, timedelta
 
 import bcrypt
 from flask import (
-    Blueprint, Response, abort, current_app, flash, redirect, render_template, request, url_for,
+    Blueprint,
+    Response,
+    abort,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    url_for,
 )
 from flask_jwt_extended import get_jwt_identity
 
@@ -60,10 +71,12 @@ def _situacoes_ao_vivo() -> dict:
 # Dashboard
 # =====================================================================
 
+
 @tecnico_bp.route("/")
 @tecnico_bp.route("")
 @perfil_requerido("Tecnico")
 def dashboard():
+    """Painel do tecnico: cameras por status, situacao ao vivo e resumo de seguranca."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
@@ -74,18 +87,20 @@ def dashboard():
             por_status[c.status.value] += 1
         ativas = [c for c in cameras if c.status == StatusCameraEnum.ativa]
         online = sum(1 for c in ativas if ao_vivo.get(c.id_camera, {}).get("status") == "online")
-        ctx.update({
-            "contas": UsuarioDAO(sessao).contar_por_status(),
-            "cameras": cameras,
-            "cameras_total": len(cameras),
-            "cameras_por_status": por_status,
-            "cameras_online": online,
-            "cameras_offline": len(ativas) - online,
-            "servico_cameras": bool(current_app.extensions.get("cameras")),
-            "seguranca_24h": EventoSegurancaDAO(sessao).ultimas_24h(),
-            "rotulo_evento": {t: r for t, (_, r) in TIPOS_DE_EVENTO.items()},
-            "rotulo_status_camera": ROTULO_STATUS_CAMERA,
-        })
+        ctx.update(
+            {
+                "contas": UsuarioDAO(sessao).contar_por_status(),
+                "cameras": cameras,
+                "cameras_total": len(cameras),
+                "cameras_por_status": por_status,
+                "cameras_online": online,
+                "cameras_offline": len(ativas) - online,
+                "servico_cameras": bool(current_app.extensions.get("cameras")),
+                "seguranca_24h": EventoSegurancaDAO(sessao).ultimas_24h(),
+                "rotulo_evento": {t: r for t, (_, r) in TIPOS_DE_EVENTO.items()},
+                "rotulo_status_camera": ROTULO_STATUS_CAMERA,
+            }
+        )
     finally:
         sessao.close()
     return render_template("tecnico/dashboard.html", **ctx)
@@ -94,6 +109,7 @@ def dashboard():
 # =====================================================================
 # Gestao de usuarios (so o tecnico): cadastrar, editar, desativar e reativar
 # =====================================================================
+
 
 def _cargo_gerenciado(texto: str):
     try:
@@ -116,17 +132,20 @@ def _conta_gerenciada(dao: UsuarioDAO, id_usuario: int):
 @tecnico_bp.route("/usuarios")
 @perfil_requerido("Tecnico")
 def usuarios():
+    """Contas de gestores e supervisores, com o historico de desativacoes."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
         lista = UsuarioDAO(sessao).listar_por_cargos(list(CARGOS_GERENCIADOS))
-        ctx.update({
-            "usuarios": lista,
-            "setores_do_usuario": {u.id_usuario: [s.id_setor for s in u.setores] for u in lista},
-            "nomes_setores_do_usuario": {u.id_usuario: [s.nome_setor for s in u.setores] for u in lista},
-            "setores": SetorDAO(sessao).listar_todos(),
-            "historico": HistoricoContaDAO(sessao).listar_recentes(limite=15),
-        })
+        ctx.update(
+            {
+                "usuarios": lista,
+                "setores_do_usuario": {u.id_usuario: [s.id_setor for s in u.setores] for u in lista},
+                "nomes_setores_do_usuario": {u.id_usuario: [s.nome_setor for s in u.setores] for u in lista},
+                "setores": SetorDAO(sessao).listar_todos(),
+                "historico": HistoricoContaDAO(sessao).listar_recentes(limite=15),
+            }
+        )
     finally:
         sessao.close()
     return render_template("tecnico/usuarios.html", **ctx)
@@ -135,6 +154,7 @@ def usuarios():
 @tecnico_bp.route("/usuarios", methods=["POST"])
 @perfil_requerido("Tecnico")
 def criar_usuario():
+    """Cria uma conta com senha provisoria (a pessoa troca no primeiro acesso)."""
     nome = limpar_texto(request.form.get("nome"))
     email = (request.form.get("email") or "").strip().lower()
     cpf = (request.form.get("cpf") or "").strip()
@@ -166,11 +186,13 @@ def criar_usuario():
         senha_hash = bcrypt.hashpw(senha.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
         novo = dao.criar(cpf, nome, email, senha_hash, cargo, StatusContaEnum.ativo)
         id_novo = novo.id_usuario
-        dao.definir_troca_obrigatoria(id_novo, True)   # senha provisoria: troca no primeiro acesso
+        dao.definir_troca_obrigatoria(id_novo, True)  # senha provisoria: troca no primeiro acesso
         dao.definir_setores(id_novo, ids_setores)
     finally:
         sessao.close()
-    registrar_acao("USUARIO_CRIADO", f"{email} ({cargo.value}), senha provisoria", tabela="Usuarios", id_registro=id_novo)
+    registrar_acao(
+        "USUARIO_CRIADO", f"{email} ({cargo.value}), senha provisoria", tabela="Usuarios", id_registro=id_novo
+    )
     flash(f"Conta de {nome} criada. A senha provisória deve ser trocada no primeiro acesso.", "sucesso")
     return _voltar("tecnico.usuarios")
 
@@ -178,6 +200,7 @@ def criar_usuario():
 @tecnico_bp.route("/usuarios/<int:id_usuario>/editar", methods=["POST"])
 @perfil_requerido("Tecnico")
 def editar_usuario(id_usuario: int):
+    """Edita nome, e-mail, cargo e setores de uma conta."""
     nome = limpar_texto(request.form.get("nome"))
     email = (request.form.get("email") or "").strip().lower()
     cargo = _cargo_gerenciado(request.form.get("cargo", ""))
@@ -237,8 +260,12 @@ def desativar_usuario(id_usuario: int):
         HistoricoContaDAO(sessao).registrar(id_usuario, "desativada", motivo, solicitado_por, int(get_jwt_identity()))
     finally:
         sessao.close()
-    registrar_acao("USUARIO_DESATIVADO", f"{nome}; motivo: {motivo}; solicitado por: {solicitado_por}"[:1000],
-                   tabela="Usuarios", id_registro=id_usuario)
+    registrar_acao(
+        "USUARIO_DESATIVADO",
+        f"{nome}; motivo: {motivo}; solicitado por: {solicitado_por}"[:1000],
+        tabela="Usuarios",
+        id_registro=id_usuario,
+    )
     flash(f"Conta de {nome} desativada. As sessões abertas foram encerradas.", "sucesso")
     return _voltar("tecnico.usuarios")
 
@@ -246,6 +273,7 @@ def desativar_usuario(id_usuario: int):
 @tecnico_bp.route("/usuarios/<int:id_usuario>/reativar", methods=["POST"])
 @perfil_requerido("Tecnico")
 def reativar_usuario(id_usuario: int):
+    """Reativa uma conta desativada (pede motivo e quem solicitou)."""
     dados, erro = _motivo_e_solicitante()
     if erro:
         return _erro(erro, "tecnico.usuarios")
@@ -261,8 +289,12 @@ def reativar_usuario(id_usuario: int):
         HistoricoContaDAO(sessao).registrar(id_usuario, "reativada", motivo, solicitado_por, int(get_jwt_identity()))
     finally:
         sessao.close()
-    registrar_acao("USUARIO_REATIVADO", f"{nome}; motivo: {motivo}; solicitado por: {solicitado_por}"[:1000],
-                   tabela="Usuarios", id_registro=id_usuario)
+    registrar_acao(
+        "USUARIO_REATIVADO",
+        f"{nome}; motivo: {motivo}; solicitado por: {solicitado_por}"[:1000],
+        tabela="Usuarios",
+        id_registro=id_usuario,
+    )
     flash(f"Conta de {nome} reativada.", "sucesso")
     return _voltar("tecnico.usuarios")
 
@@ -271,21 +303,25 @@ def reativar_usuario(id_usuario: int):
 # Cameras: manutencao
 # =====================================================================
 
+
 @tecnico_bp.route("/cameras")
 @perfil_requerido("Tecnico")
 def cameras():
+    """Manutencao de cameras: situacao ao vivo, status e comunicado do problema."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
         config = ConfiguracaoDAO(sessao)
-        ctx.update({
-            "cameras": CameraDAO(sessao).listar_todas(),
-            "ao_vivo": _situacoes_ao_vivo(),
-            "servico_cameras": bool(current_app.extensions.get("cameras")),
-            "rotulo_status_camera": ROTULO_STATUS_CAMERA,
-            "email_responsavel": config.obter("email_responsavel_ti"),
-            "cargo_responsavel": config.obter("cargo_responsavel_ti"),
-        })
+        ctx.update(
+            {
+                "cameras": CameraDAO(sessao).listar_todas(),
+                "ao_vivo": _situacoes_ao_vivo(),
+                "servico_cameras": bool(current_app.extensions.get("cameras")),
+                "rotulo_status_camera": ROTULO_STATUS_CAMERA,
+                "email_responsavel": config.obter("email_responsavel_ti"),
+                "cargo_responsavel": config.obter("cargo_responsavel_ti"),
+            }
+        )
     finally:
         sessao.close()
     return render_template("tecnico/cameras.html", **ctx)
@@ -324,8 +360,13 @@ def editar_camera(id_camera: int):
     novo = dados["status"]
     registrar_acao("CAMERA_EDITADA", f"{codigo} (ajuste tecnico: {novo.value})", tabela="Camera", id_registro=id_camera)
     if novo == StatusCameraEnum.defeito and anterior != StatusCameraEnum.defeito:
-        avisar_problema(id_camera, "defeito", descricao, ip=request.remote_addr or "desconhecido",
-                        id_usuario=int(get_jwt_identity()))
+        avisar_problema(
+            id_camera,
+            "defeito",
+            descricao,
+            ip=request.remote_addr or "desconhecido",
+            id_usuario=int(get_jwt_identity()),
+        )
         flash(f"Câmera {codigo} marcada com defeito. Gestores e supervisores do setor foram avisados.", "sucesso")
     elif novo == StatusCameraEnum.manutencao and anterior != novo:
         registrar_acao("CAMERA_MANUTENCAO", f"{codigo}: {descricao}"[:500], tabela="Camera", id_registro=id_camera)
@@ -343,19 +384,27 @@ def _dados_do_comunicado(sessao, id_camera: int) -> dict:
     tecnico = UsuarioDAO(sessao).buscar_por_id(int(get_jwt_identity()))
     vivo = _situacoes_ao_vivo().get(id_camera)
     if vivo:
-        conexao = {"online": "Online", "offline": "Offline", "conectando": "Conectando"}.get(vivo["status"], vivo["status"])
+        conexao = {"online": "Online", "offline": "Offline", "conectando": "Conectando"}.get(
+            vivo["status"], vivo["status"]
+        )
         fps = f"{vivo['fps']:.1f} de {camera.fps_operacao} configurados"
         ultimo = vivo.get("ultimo_quadro")
         ultimo = datetime.fromisoformat(ultimo).strftime("%d/%m/%Y %H:%M:%S") if ultimo else "nenhum"
     else:
-        conexao, fps, ultimo = "Sem serviço de vídeo ligado para esta câmera", f"- (config.: {camera.fps_operacao})", "-"
+        conexao, fps, ultimo = (
+            "Sem serviço de vídeo ligado para esta câmera",
+            f"- (config.: {camera.fps_operacao})",
+            "-",
+        )
     return {
         "codigo": camera.codigo_identificador,
         "setor": camera.setor.nome_setor if camera.setor else "-",
         "status": ROTULO_STATUS_CAMERA.get(camera.status.value, camera.status.value),
         "descricao": camera.descricao_status or (vivo or {}).get("mensagem") or "",
         "desde": camera.status_desde.strftime("%d/%m/%Y %H:%M") if camera.status_desde else "-",
-        "conexao": conexao, "fps": fps, "ultimo_quadro": ultimo,
+        "conexao": conexao,
+        "fps": fps,
+        "ultimo_quadro": ultimo,
         "tecnico": tecnico.nome if tecnico else "-",
         "destinatario": config.obter("email_responsavel_ti"),
         "cargo_destinatario": config.obter("cargo_responsavel_ti"),
@@ -366,14 +415,18 @@ def _dados_do_comunicado(sessao, id_camera: int) -> dict:
 @tecnico_bp.route("/cameras/<int:id_camera>/comunicado.pdf")
 @perfil_requerido("Tecnico")
 def comunicado_pdf(id_camera: int):
+    """PDF de uma pagina com o problema da camera, para enviar ao responsavel."""
     sessao = abrir_sessao()
     try:
         dados = _dados_do_comunicado(sessao, id_camera)
     finally:
         sessao.close()
     nome = re.sub(r"[^A-Za-z0-9_-]", "_", dados["codigo"])
-    return Response(gerar_pdf_comunicado(dados), mimetype="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="comunicado_{nome}.pdf"'})
+    return Response(
+        gerar_pdf_comunicado(dados),
+        mimetype="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="comunicado_{nome}.pdf"'},
+    )
 
 
 @tecnico_bp.route("/cameras/<int:id_camera>/comunicar", methods=["POST"])
@@ -392,17 +445,24 @@ def comunicar_responsavel(id_camera: int):
     # ---- envio real de e-mail entra aqui (anexar `conteudo`) ----
     _ = conteudo
     # -------------------------------------------------------------
-    registrar_acao("COMUNICADO_SIMULADO",
-                   f"{dados['codigo']}: PDF ({len(conteudo)} bytes) para {dados['destinatario']} (simulado)",
-                   tabela="Camera", id_registro=id_camera)
-    flash(f"Comunicado da câmera {dados['codigo']} enviado para {dados['cargo_destinatario']} "
-          f"({dados['destinatario']}). Envio simulado: nenhum e-mail real saiu.", "sucesso")
+    registrar_acao(
+        "COMUNICADO_SIMULADO",
+        f"{dados['codigo']}: PDF ({len(conteudo)} bytes) para {dados['destinatario']} (simulado)",
+        tabela="Camera",
+        id_registro=id_camera,
+    )
+    flash(
+        f"Comunicado da câmera {dados['codigo']} enviado para {dados['cargo_destinatario']} "
+        f"({dados['destinatario']}). Envio simulado: nenhum e-mail real saiu.",
+        "sucesso",
+    )
     return _voltar("tecnico.cameras")
 
 
 # =====================================================================
 # Logs de seguranca
 # =====================================================================
+
 
 def _ler_data(texto: str | None) -> date | None:
     try:
@@ -429,10 +489,13 @@ def _filtros_de_seguranca() -> tuple[dict, dict]:
     if de:
         filtros["de"] = datetime.combine(de, datetime.min.time())
     if ate:
-        filtros["ate"] = datetime.combine(ate + timedelta(days=1), datetime.min.time())   # dia inteiro
+        filtros["ate"] = datetime.combine(ate + timedelta(days=1), datetime.min.time())  # dia inteiro
     valores = {
-        "tipo": filtros.get("tipo", ""), "gravidade": filtros["gravidade"].value if filtros.get("gravidade") else "",
-        "ip": filtros.get("ip", ""), "de": de.isoformat() if de else "", "ate": ate.isoformat() if ate else "",
+        "tipo": filtros.get("tipo", ""),
+        "gravidade": filtros["gravidade"].value if filtros.get("gravidade") else "",
+        "ip": filtros.get("ip", ""),
+        "de": de.isoformat() if de else "",
+        "ate": ate.isoformat() if ate else "",
     }
     return {k: v for k, v in filtros.items() if v}, valores
 
@@ -440,22 +503,25 @@ def _filtros_de_seguranca() -> tuple[dict, dict]:
 @tecnico_bp.route("/logs")
 @perfil_requerido("Tecnico")
 def logs():
+    """Logs de seguranca com filtros (tipo, gravidade, IP, periodo)."""
     ctx = _contexto_usuario()
     filtros, valores = _filtros_de_seguranca()
     sessao = abrir_sessao()
     try:
         dao = EventoSegurancaDAO(sessao)
-        ctx.update({
-            "eventos": dao.listar(limite=200, **filtros),
-            "total": dao.contar(**filtros),
-            "por_tipo": dao.contar_por_tipo(**filtros),
-            "por_gravidade": dao.contar_por_gravidade(**filtros),
-            "ips": dao.ips_mais_frequentes(limite=5, **filtros),
-            "filtros": valores,
-            "tipos": TIPOS_DE_EVENTO,
-            "gravidades": [g.value for g in GravidadeEventoEnum],
-            "limite_ip": ConfiguracaoDAO(sessao).obter_int("alerta_ip_limite"),
-        })
+        ctx.update(
+            {
+                "eventos": dao.listar(limite=200, **filtros),
+                "total": dao.contar(**filtros),
+                "por_tipo": dao.contar_por_tipo(**filtros),
+                "por_gravidade": dao.contar_por_gravidade(**filtros),
+                "ips": dao.ips_mais_frequentes(limite=5, **filtros),
+                "filtros": valores,
+                "tipos": TIPOS_DE_EVENTO,
+                "gravidades": [g.value for g in GravidadeEventoEnum],
+                "limite_ip": ConfiguracaoDAO(sessao).obter_int("alerta_ip_limite"),
+            }
+        )
     finally:
         sessao.close()
     return render_template("tecnico/logs.html", **ctx)
@@ -464,6 +530,7 @@ def logs():
 @tecnico_bp.route("/logs/<int:id_evento>")
 @perfil_requerido("Tecnico")
 def detalhe_evento(id_evento: int):
+    """Detalhe de um evento de seguranca (404 se nao existe)."""
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
@@ -471,11 +538,13 @@ def detalhe_evento(id_evento: int):
         evento = dao.buscar_por_id(id_evento)
         if evento is None:
             abort(404)
-        ctx.update({
-            "evento": evento,
-            "rotulo": TIPOS_DE_EVENTO.get(evento.tipo, (None, evento.tipo))[1],
-            "do_mesmo_ip": dao.contar(ip=evento.ip_origem, de=datetime.now() - timedelta(hours=24)),
-        })
+        ctx.update(
+            {
+                "evento": evento,
+                "rotulo": TIPOS_DE_EVENTO.get(evento.tipo, (None, evento.tipo))[1],
+                "do_mesmo_ip": dao.contar(ip=evento.ip_origem, de=datetime.now() - timedelta(hours=24)),
+            }
+        )
     finally:
         sessao.close()
     return render_template("tecnico/evento.html", **ctx)
@@ -488,8 +557,13 @@ def auditoria():
     ctx = _contexto_usuario()
     sessao = abrir_sessao()
     try:
-        ctx["logs"] = (sessao.query(Log).filter(~Log.acao_realizada.like("INCIDENTE%"))
-                       .order_by(Log.data_hora.desc(), Log.id_log.desc()).limit(150).all())
+        ctx["logs"] = (
+            sessao.query(Log)
+            .filter(~Log.acao_realizada.like("INCIDENTE%"))
+            .order_by(Log.data_hora.desc(), Log.id_log.desc())
+            .limit(150)
+            .all()
+        )
     finally:
         sessao.close()
     return render_template("tecnico/auditoria.html", **ctx)
@@ -499,9 +573,11 @@ def auditoria():
 # Configuracoes do sistema
 # =====================================================================
 
+
 @tecnico_bp.route("/configuracoes", methods=["GET", "POST"])
 @perfil_requerido("Tecnico")
 def configuracoes():
+    """Ajustes do sistema (responsavel de TI, limite de alerta por IP). GET mostra, POST salva."""
     sessao = abrir_sessao()
     try:
         dao = ConfiguracaoDAO(sessao)
@@ -521,8 +597,11 @@ def configuracoes():
             dao.definir("email_responsavel_ti", email)
             dao.definir("cargo_responsavel_ti", cargo)
             dao.definir("alerta_ip_limite", str(limite))
-            registrar_acao("CONFIG_ALTERADA", f"responsavel={email} ({cargo}); alerta IP > {limite}/5min",
-                           tabela="ConfiguracaoSistema")
+            registrar_acao(
+                "CONFIG_ALTERADA",
+                f"responsavel={email} ({cargo}); alerta IP > {limite}/5min",
+                tabela="ConfiguracaoSistema",
+            )
             flash("Configurações salvas.", "sucesso")
             return _voltar("tecnico.configuracoes")
         valores = dao.todas()

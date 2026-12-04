@@ -1,6 +1,7 @@
 // camera_detalhe.js — painel de detalhe da câmera (clicar no cartão).
 // Mostra identificação, relógio, vídeo ao vivo e o painel de EPI (lido a cada 2 s).
 // Fecha com X, Esc ou clicando fora; ao fechar, para o vídeo e as leituras.
+// Camada MVC: View (roda no navegador).
 (function () {
   const INTERVALO_MS = 2000;
   const NS = 'http://www.w3.org/2000/svg';
@@ -9,22 +10,31 @@
   const ICONES = {
     detectado: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>',
     ausente: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
-    sem_pessoa: '<circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M4 4l16 16"/>',
+    sem_pessoa:
+      '<circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M4 4l16 16"/>',
     sem_leitura: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
   };
   const TEXTO_ESTADO = {
-    detectado: 'Detectado', ausente: 'Ausente', sem_pessoa: 'Sem pessoa no quadro', sem_leitura: 'Sem leitura',
+    detectado: 'Detectado',
+    ausente: 'Ausente',
+    sem_pessoa: 'Sem pessoa no quadro',
+    sem_leitura: 'Sem leitura',
+    analisando: 'Analisando…',
   };
   const TEXTO_STATUS = {
-    online: 'Online', offline: 'Offline', conectando: 'Conectando',
-    ativa: 'Ativa', inativa: 'Inativa', 'manutenção': 'Em manutenção',
+    online: 'Online',
+    offline: 'Offline',
+    conectando: 'Conectando',
+    ativa: 'Ativa',
+    inativa: 'Inativa',
+    'manutenção': 'Em manutenção',
   };
   const EPIS_PADRAO = ['Capacete', 'Óculos'];
 
   let overlay = null;
   let el = {};
-  let atual = null;          // { cartao, controle, timer, relogio, origem, ... }
-  const ultimaImagem = new Map();   // id da câmera -> { url, horario } (última imagem ao vivo vista)
+  let atual = null; // { cartao, controle, timer, relogio, origem, ... }
+  const ultimaImagem = new Map(); // id da câmera -> { url, horario } (última imagem ao vivo vista)
 
   function criar(tag, classe, texto) {
     const n = document.createElement(tag);
@@ -36,7 +46,7 @@
     const s = document.createElementNS(NS, 'svg');
     s.setAttribute('viewBox', '0 0 24 24');
     s.setAttribute('aria-hidden', 'true');
-    s.innerHTML = corpo;   // só ícones fixos deste arquivo
+    s.innerHTML = corpo; // só ícones fixos deste arquivo
     return s;
   }
   function montar() {
@@ -70,35 +80,60 @@
             <div class="cam-det-video">
               <img class="cam-det-img" id="camDetImg" alt="" decoding="async" hidden>
               <img class="cam-det-img" id="camDetUltima" alt="Última imagem conhecida da câmera" hidden>
+              <img class="cam-det-img cam-det-diag-img" id="camDetDiagImg" alt="Último quadro analisado, com as caixas e os nomes das classes" hidden>
               <p class="cam-det-aviso" id="camDetAviso" hidden></p>
             </div>
             <section class="cam-det-epi" aria-labelledby="camDetEpiTitulo">
               <h3 class="cam-det-epi-titulo" id="camDetEpiTitulo">Equipamentos (EPI)</h3>
               <ul class="cam-det-epi-lista" id="camDetEpis"></ul>
               <p class="cam-det-epi-nota" id="camDetNota"></p>
+              <div class="cam-det-diag" id="camDetDiag" hidden>
+                <label class="cam-det-diag-chave"><input type="checkbox" id="camDetDiagLigar"> Modo diagnóstico</label>
+                <ul class="cam-det-diag-lista" id="camDetDiagLista" hidden></ul>
+              </div>
             </section>
           </div>
         </div>
       </div>`;
     document.body.append(overlay);
     ['Id', 'Codigo', 'Setor', 'Status', 'Fps', 'Relogio', 'Img', 'Ultima', 'Aviso', 'Epis', 'Nota', 'Titulo', 'Sub']
-      .forEach(k => { el[k.toLowerCase()] = overlay.querySelector('#camDet' + k); });
+      .concat(['Diag', 'DiagLigar', 'DiagImg', 'DiagLista'])
+      .forEach((k) => {
+        el[k.toLowerCase()] = overlay.querySelector('#camDet' + k);
+      });
+    el.diagligar.addEventListener('change', () => {
+      mostrarDiagnostico();
+      if (el.diagligar.checked) atualizar();
+    });
     el.fechar = overlay.querySelector('.modal-fechar');
 
     el.fechar.addEventListener('click', fechar);
-    overlay.addEventListener('mousedown', e => { if (e.target === overlay) fechar(); });
+    overlay.addEventListener('mousedown', (e) => {
+      if (e.target === overlay) fechar();
+    });
     document.addEventListener('keydown', teclado);
   }
 
   function teclado(e) {
     if (!atual) return;
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); return; }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      fechar();
+      return;
+    }
     if (e.key !== 'Tab') return;
     const lista = [...overlay.querySelectorAll('button:not([disabled]), a[href]')];
     if (!lista.length) return;
-    const primeiro = lista[0], ultimo = lista[lista.length - 1];
-    if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
-    else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+    const primeiro = lista[0],
+      ultimo = lista[lista.length - 1];
+    if (e.shiftKey && document.activeElement === primeiro) {
+      e.preventDefault();
+      ultimo.focus();
+    } else if (!e.shiftKey && document.activeElement === ultimo) {
+      e.preventDefault();
+      primeiro.focus();
+    }
   }
 
   // ---------- relógio ----------
@@ -121,21 +156,30 @@
   }
 
   function desenharEpis(lista, horario, semDados) {
-    const itens = lista && lista.length ? lista : EPIS_PADRAO.map(nome => ({ nome, estado: 'sem_leitura', confianca: null }));
-    el.epis.replaceChildren(...itens.map(item => {
-      const estado = semDados ? 'sem_leitura' : item.estado;
-      const li = criar('li', 'cam-det-epi-item ' + estado);
-      li.append(svg(ICONES[estado] || ICONES.sem_leitura));
-      const texto = criar('div', 'cam-det-epi-texto');
-      texto.append(criar('b', 'cam-det-epi-nome', item.nome));
-      texto.append(criar('span', 'cam-det-epi-estado', TEXTO_ESTADO[estado] || estado));
-      li.append(texto);
-      const lado = criar('div', 'cam-det-epi-lado');
-      lado.append(criar('span', 'cam-det-epi-conf',
-        !semDados && item.confianca != null && estado !== 'sem_pessoa' ? item.confianca + '%' : '—'));
-      li.append(lado);
-      return li;
-    }));
+    const itens =
+      lista && lista.length ? lista : EPIS_PADRAO.map((nome) => ({ nome, estado: 'sem_leitura', confianca: null }));
+    el.epis.replaceChildren(
+      ...itens.map((item) => {
+        const estado = semDados ? 'sem_leitura' : item.estado;
+        const li = criar('li', 'cam-det-epi-item ' + estado);
+        li.append(svg(ICONES[estado] || ICONES.sem_leitura));
+        const texto = criar('div', 'cam-det-epi-texto');
+        texto.append(criar('b', 'cam-det-epi-nome', item.nome));
+        texto.append(criar('span', 'cam-det-epi-estado', TEXTO_ESTADO[estado] || estado));
+        texto.append(criar('span', 'cam-det-epi-classe', 'Classe: ' + ((!semDados && item.classe) || '—')));
+        li.append(texto);
+        const lado = criar('div', 'cam-det-epi-lado');
+        lado.append(
+          criar(
+            'span',
+            'cam-det-epi-conf',
+            !semDados && item.confianca != null && estado !== 'sem_pessoa' ? item.confianca + '%' : '—'
+          )
+        );
+        li.append(lado);
+        return li;
+      })
+    );
     el.nota.textContent = horario ? 'Última leitura: ' + hora(horario) : 'Nenhuma leitura registrada ainda.';
   }
 
@@ -148,7 +192,7 @@
       img.hidden = false;
     } else {
       img.hidden = true;
-      img.removeAttribute('src');   // fecha a conexão do vídeo enquanto a câmera está fora
+      img.removeAttribute('src'); // fecha a conexão do vídeo enquanto a câmera está fora
     }
   }
 
@@ -177,7 +221,44 @@
       c.height = Math.round(img.naturalHeight * escala);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       ultimaImagem.set(atual.id, { url: c.toDataURL('image/jpeg', 0.7), horario: horario || new Date().toISOString() });
-    } catch (e) { /* imagem indisponível: segue sem guardar */ }
+    } catch (e) {
+      /* imagem indisponível: segue sem guardar */
+    }
+  }
+
+  // ---------- modo diagnóstico (só nas telas que marcam data-modo-diagnostico: as do técnico) ----------
+  function mostrarDiagnostico(sim = el.diagligar.checked) {
+    el.diagimg.hidden = el.diaglista.hidden = !sim;
+    if (!sim) {
+      el.diagimg.removeAttribute('src');
+      el.diaglista.replaceChildren();
+    }
+  }
+
+  async function atualizarDiagnostico(sessao) {
+    if (el.diag.hidden || !el.diagligar.checked) return;
+    const base = sessao.cartao.dataset.detalhe.replace(/detalhe$/, 'diagnostico');
+    const r = await fetch(base, { credentials: 'same-origin', cache: 'no-store', signal: sessao.controle.signal });
+    if (atual !== sessao) return;
+    if (!r.ok || r.redirected) {
+      mostrarDiagnostico(false);
+      return;
+    }
+    const d = await r.json();
+    if (atual !== sessao || !el.diagligar.checked) return;
+    mostrarDiagnostico(true);
+    el.diagimg.src = base + '.jpg?t=' + Date.now();
+    el.diaglista.replaceChildren(
+      ...(d.deteccoes.length
+        ? d.deteccoes.map((x) =>
+            criar(
+              'li',
+              x.aceita ? 'aceita' : 'recusada',
+              `${x.classe} (id ${x.id}) ${x.confianca}% · ${x.aceita ? 'aceita' : 'recusada: ' + x.motivo}`
+            )
+          )
+        : [criar('li', '', 'Nenhuma detecção no último quadro.')])
+    );
   }
 
   // ---------- leitura periódica ----------
@@ -186,7 +267,9 @@
     if (!sessao || document.hidden) return;
     try {
       const r = await fetch(sessao.cartao.dataset.detalhe, {
-        credentials: 'same-origin', cache: 'no-store', signal: sessao.controle.signal,
+        credentials: 'same-origin',
+        cache: 'no-store',
+        signal: sessao.controle.signal,
       });
       if (atual !== sessao) return;
       if (!r.ok || r.redirected) {
@@ -196,7 +279,11 @@
       const d = await r.json();
       if (atual !== sessao) return;
       aplicar(d);
-    } catch (e) { /* cancelado ao fechar ou rede fora: tenta de novo no próximo ciclo */ }
+      if (d.status === 'online') await atualizarDiagnostico(sessao);
+      else mostrarDiagnostico(false);
+    } catch (e) {
+      /* cancelado ao fechar ou rede fora: tenta de novo no próximo ciclo */
+    }
   }
 
   function aplicar(d) {
@@ -209,7 +296,7 @@
       desenharEpis(d.epis, d.horario, !d.modelo);
       if (!d.modelo) el.nota.textContent = 'Modelo YOLO não carregado: só o vídeo.';
     } else {
-      mostrarOffline(d.status === 'conectando' ? 'Conectando à câmera...' : (d.mensagem || 'Câmera offline.'), d.horario);
+      mostrarOffline(d.status === 'conectando' ? 'Conectando à câmera...' : d.mensagem || 'Câmera offline.', d.horario);
       desenharEpis(d.epis, d.horario, false);
     }
   }
@@ -235,10 +322,14 @@
     el.setor.textContent = cartao.dataset.setor;
     el.fps.textContent = '--';
     el.img.alt = 'Vídeo ao vivo da câmera ' + cartao.dataset.codigo;
-    el.img.hidden = true; el.img.removeAttribute('src');
+    el.img.hidden = true;
+    el.img.removeAttribute('src');
     el.ultima.hidden = true;
     el.aviso.hidden = true;
     desenharEpis(null, null, true);
+    el.diag.hidden = !(ativa && document.querySelector('[data-modo-diagnostico]'));
+    el.diagligar.checked = false;
+    mostrarDiagnostico(false);
     el.nota.textContent = 'Carregando...';
     tickRelogio();
     atual.relogio = setInterval(tickRelogio, 1000);
@@ -267,8 +358,9 @@
     atual = null;
     clearInterval(sessao.timer);
     clearInterval(sessao.relogio);
-    sessao.controle.abort();                 // cancela a leitura em andamento
-    el.img.removeAttribute('src');           // fecha o vídeo no servidor
+    sessao.controle.abort(); // cancela a leitura em andamento
+    el.img.removeAttribute('src'); // fecha o vídeo no servidor
+    mostrarDiagnostico(false);
     overlay.classList.remove('aberto');
     overlay.setAttribute('aria-hidden', 'true');
     document.documentElement.classList.remove('modal-aberto');
@@ -276,14 +368,17 @@
   }
 
   // ---------- cliques nos cartões (delegação: sobrevive a quando a área é recarregada) ----------
-  document.addEventListener('click', e => {
+  document.addEventListener('click', (e) => {
     const cartao = e.target.closest('.cam-clicavel');
     if (cartao) abrir(cartao);
   });
-  document.addEventListener('keydown', e => {
+  document.addEventListener('keydown', (e) => {
     if (atual || (e.key !== 'Enter' && e.key !== ' ')) return;
     const cartao = e.target.closest?.('.cam-clicavel');
-    if (cartao && e.target === cartao) { e.preventDefault(); abrir(cartao); }
+    if (cartao && e.target === cartao) {
+      e.preventDefault();
+      abrir(cartao);
+    }
   });
   window.addEventListener('pagehide', fechar);
 })();

@@ -4,7 +4,10 @@ Regra de EPI: junta o que o YOLO viu (pessoas, capacetes, oculos) e decide quem 
 O modelo treinado (best.pt) so enxerga o EPI PRESENTE. Para saber quem NAO esta usando, o detector
 tambem acha as pessoas (yolov8n.pt, classe "person") e aqui cada EPI e ligado a pessoa em cujo
 rosto/cabeca ele aparece. Pessoa sem o EPI = falta.
+
+Camada MVC: Controller (servico de visao computacional usado pelas rotas).
 """
+
 from dataclasses import dataclass, field
 
 from app.visao.detector import CLASSE_PESSOA, Deteccao
@@ -29,12 +32,13 @@ ALIAS_GRAVIDADE = {"alta": "grave", "média": "media", "crítica": "critica"}
 PADRAO_EPI = {
     "ligado": True,
     "modelo_pessoas": "visao_computacional/yolov8n.pt",
-    "confianca_pessoa": 0.5,      # pessoa detectada com menos que isso nao conta
-    "confianca_epi": 0.25,        # EPI com menos que isso nao conta como "usando" (baixo = menos falso alarme)
-    "altura_minima": 0.12,        # pessoa menor que isso (fracao da altura do quadro) esta longe demais para julgar
-    "exigidos": list(EPIS),       # quais EPIs sao obrigatorios
+    "confianca_pessoa": 0.5,  # pessoa detectada com menos que isso nao conta
+    "confianca_epi": 0.25,  # EPI com menos que isso nao conta como "usando" (baixo = menos falso alarme)
+    "confianca_por_classe": {"CAPACETE": 0.5, "OCULOS": 0.25},  # vale no lugar de confianca_epi
+    "altura_minima": 0.12,  # pessoa menor que isso (fracao da altura do quadro) esta longe demais para julgar
+    "exigidos": list(EPIS),  # quais EPIs sao obrigatorios
     "gravidade_um_epi": "media",  # falta de um so
-    "gravidade_ambos": "grave",   # falta dos dois ("alta")
+    "gravidade_ambos": "grave",  # falta dos dois ("alta")
 }
 
 
@@ -46,17 +50,20 @@ def normalizar_gravidade(valor, padrao: str) -> str:
 
 @dataclass
 class PessoaEpi:
+    """Uma pessoa vista pela camera e se esta usando cada EPI exigido."""
+
     caixa: tuple
     confianca: float
-    usando: dict = field(default_factory=dict)   # {"CAPACETE": True, "OCULOS": False}, so os exigidos
+    # {"CAPACETE": True, "OCULOS": False}, so os exigidos; None = a suavizacao ainda esta analisando
+    usando: dict = field(default_factory=dict)
 
     @property
     def faltando(self) -> list[str]:
-        return [epi for epi, ok in self.usando.items() if not ok]
+        return [epi for epi, ok in self.usando.items() if ok is False]
 
     @property
     def conforme(self) -> bool:
-        return not self.faltando
+        return all(self.usando.values())
 
     @property
     def classe_de_falta(self) -> str | None:
@@ -84,8 +91,9 @@ def analisar(deteccoes: list[Deteccao], config_epi: dict, altura_quadro: int | N
     exigidos = [e for e in config_epi.get("exigidos", EPIS) if e in EPIS]
     minimo = config_epi.get("altura_minima", 0) * (altura_quadro or 0)
     confianca_epi = config_epi.get("confianca_epi", 0)
+    por_classe = config_epi.get("confianca_por_classe") or {}
     confianca_pessoa = config_epi.get("confianca_pessoa", 0)
-    epis = [d for d in deteccoes if d.classe in EPIS and d.confianca >= confianca_epi]
+    epis = [d for d in deteccoes if d.classe in EPIS and d.confianca >= por_classe.get(d.classe, confianca_epi)]
     resultado = []
     for pessoa in deteccoes:
         if pessoa.classe != CLASSE_PESSOA or pessoa.confianca < confianca_pessoa:
@@ -103,7 +111,7 @@ def faltas_como_deteccoes(pessoas: list[PessoaEpi]) -> list[Deteccao]:
 
 
 def estado_dos_epis(pessoas: list[PessoaEpi], exigidos) -> dict:
-    """Resumo por EPI: "usando" (todos usam), "ausente" (alguem nao usa) ou "sem_pessoa"."""
+    """Resumo por EPI: "usando" (todos usam), "ausente" (alguem nao usa), "analisando" ou "sem_pessoa"."""
     estado = {}
     for epi in EPIS:
         if epi not in exigidos:
@@ -111,5 +119,6 @@ def estado_dos_epis(pessoas: list[PessoaEpi], exigidos) -> dict:
         elif not pessoas:
             estado[epi] = "sem_pessoa"
         else:
-            estado[epi] = "usando" if all(p.usando.get(epi) for p in pessoas) else "ausente"
+            leituras = [p.usando.get(epi) for p in pessoas]
+            estado[epi] = "ausente" if False in leituras else "analisando" if None in leituras else "usando"
     return estado

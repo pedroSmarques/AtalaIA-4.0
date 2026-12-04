@@ -1,0 +1,6 @@
+# Templates Jinja (src/views) nao passam pelo prettier: ele quebra a sintaxe {% %} / {{ }}
+src/views/
+guia-atalaia/
+.venv/
+visao_computacional/
+*.md

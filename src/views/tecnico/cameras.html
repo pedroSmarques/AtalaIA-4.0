@@ -1,3 +1,5 @@
+{# Técnico de TI: manutenção de câmeras (situação ao vivo, status e comunicado).
+   Camada MVC: View. -#}
 {% extends 'base.html' %}
 {% from 'componentes/camera_card.html' import camera_card %}
 {% from 'componentes/formulario.html' import modal, campo, campo_select with context %}
@@ -73,7 +75,7 @@
 </div>
 
 {% if cameras %}
-<div class="cam-grade">
+<div class="cam-grade" data-modo-diagnostico>
   {% for cam in cameras %}{{ camera_card(cam) }}{% endfor %}
 </div>
 {% endif %}

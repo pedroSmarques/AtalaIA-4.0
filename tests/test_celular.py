@@ -1,11 +1,11 @@
-"""Acesso pelo celular: PWA (manifesto, service worker, icones), tunel https e rotulo do cargo."""
-import pytest
+"""Acesso pelo celular: PWA (manifesto, service worker, icones) e rotulo do cargo.
 
-from app import criar_app
-from app.config import Config
+Testes automatizados (pytest), fora do MVC.
+"""
+
 from app.contexto import rotulo_do_cargo
 from src.models import CargoEnum
-from tests.conftest import ConfigTeste, entrar
+from tests.conftest import entrar
 
 
 def test_manifesto_na_raiz(cliente):
@@ -56,43 +56,3 @@ def test_tecnico_ve_tecnico_de_ti_e_o_banco_nao_muda(cliente, usuarios_teste):
     assert "TÉCNICO DE TI" in cliente.get("/tecnico/").get_data(as_text=True)
     assert "Técnico de TI" in cliente.get("/perfil").get_data(as_text=True)
     assert CargoEnum.Tecnico.value == "Tecnico"
-
-
-class _ConfigTunel(ConfigTeste):
-    ATRAS_DE_TUNEL = True
-    JWT_COOKIE_SECURE = True
-    PREFERRED_URL_SCHEME = "https"
-
-
-@pytest.fixture
-def cliente_tunel(app):
-    # criar_app() troca o banco global; devolve o banco de testes para os demais testes
-    import src.database as bd
-    engine, sessao = bd._engine, bd._SessaoLocal
-    try:
-        app_tunel = criar_app(_ConfigTunel)
-    finally:
-        bd._engine, bd._SessaoLocal = engine, sessao
-    return app_tunel.test_client()
-
-
-def test_tunel_cookies_secure_e_redirecionamento_https(cliente_tunel, usuarios_teste):
-    r = cliente_tunel.post(
-        "/login", data={"email": usuarios_teste["tecnico_email"], "senha_hash": usuarios_teste["senha"]},
-        headers={"X-Forwarded-Proto": "https", "X-Forwarded-Host": "cortex-scribble-husked.ngrok-free.dev"},
-    )
-    assert r.status_code == 302
-    cookies = r.headers.getlist("Set-Cookie")
-    assert cookies and all("Secure" in c for c in cookies if "access_token" in c)
-    assert r.headers["Location"].endswith("/tecnico/") or "/tecnico" in r.headers["Location"]
-    # Redirecionamento absoluto sai no dominio fixo, em https
-    assert not r.headers["Location"].startswith("http://")
-
-
-def test_sem_tunel_cookie_nao_e_secure(cliente, usuarios_teste):
-    r = cliente.post("/login", data={"email": usuarios_teste["tecnico_email"], "senha_hash": usuarios_teste["senha"]})
-    assert not any("Secure" in c for c in r.headers.getlist("Set-Cookie"))
-
-
-def test_config_padrao_nao_liga_tunel():
-    assert Config.ATRAS_DE_TUNEL is False

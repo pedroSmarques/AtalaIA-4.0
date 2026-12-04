@@ -1,4 +1,7 @@
-"""Notificacoes Web Push: inscricao dos aparelhos, envio e rotas."""
+"""Notificacoes Web Push: inscricao dos aparelhos, envio e rotas.
+
+Camada MVC: Controller (servico com as regras usadas pelas rotas).
+"""
 
 
 def registrar_notificacoes(app) -> None:

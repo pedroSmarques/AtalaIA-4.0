@@ -1,4 +1,8 @@
-"""Rotas do ao vivo: video MJPEG por camera, situacao das cameras e novidades de incidentes."""
+"""Rotas do ao vivo: video MJPEG por camera, situacao das cameras e novidades de incidentes.
+
+Camada MVC: Controller (rotas).
+"""
+
 import time
 import unicodedata
 from datetime import datetime
@@ -7,7 +11,7 @@ from flask import Blueprint, Response, abort, current_app, jsonify, request, str
 from sqlalchemy import func
 
 from app.autenticacao.decoradores import perfil_requerido
-from app.visao.detector import quadro_sem_sinal
+from app.visao.detector import desenhar_diagnostico, quadro_sem_sinal
 from src.database import abrir_sessao
 from src.models import Incidente, StatusAtendimentoEnum
 
@@ -21,14 +25,22 @@ _sem_sinal_cache: dict[str, bytes] = {}
 def _jpeg_sem_sinal(texto: str) -> bytes:
     if texto not in _sem_sinal_cache:
         import cv2
+
         _, dados = cv2.imencode(".jpg", quadro_sem_sinal(texto), [cv2.IMWRITE_JPEG_QUALITY, 70])
         _sem_sinal_cache[texto] = dados.tobytes()
     return _sem_sinal_cache[texto]
 
 
 def _parte(jpeg: bytes) -> bytes:
-    return (b"--" + LIMITE + b"\r\nContent-Type: image/jpeg\r\nContent-Length: "
-            + str(len(jpeg)).encode() + b"\r\n\r\n" + jpeg + b"\r\n")
+    return (
+        b"--"
+        + LIMITE
+        + b"\r\nContent-Type: image/jpeg\r\nContent-Length: "
+        + str(len(jpeg)).encode()
+        + b"\r\n\r\n"
+        + jpeg
+        + b"\r\n"
+    )
 
 
 def _gerenciador():
@@ -38,6 +50,7 @@ def _gerenciador():
 @visao_bp.route("/cameras/<int:id_camera>/video")
 @perfil_requerido(*TODOS)
 def video(id_camera: int):
+    """Video ao vivo da camera em MJPEG (com as caixas do YOLO). 404 se a camera nao tem servico."""
     gerenciador = _gerenciador()
     if gerenciador is None or gerenciador.servico(id_camera) is None:
         abort(404)
@@ -45,7 +58,7 @@ def video(id_camera: int):
     def gerar():
         ultimo = -1
         while not gerenciador.parado:
-            servico = gerenciador.servico(id_camera)   # busca de novo: o servico pode ter sido reiniciado
+            servico = gerenciador.servico(id_camera)  # busca de novo: o servico pode ter sido reiniciado
             if servico is None:
                 yield _parte(_jpeg_sem_sinal("CAMERA DESATIVADA"))
                 return
@@ -54,7 +67,7 @@ def video(id_camera: int):
                 texto = "CONECTANDO..." if servico.status == "conectando" else "SEM SINAL"
                 yield _parte(_jpeg_sem_sinal(texto))
                 ultimo = -1
-                time.sleep(1)   # sem sinal: um quadro por segundo basta
+                time.sleep(1)  # sem sinal: um quadro por segundo basta
             elif numero != ultimo:
                 ultimo = numero
                 yield _parte(jpeg)
@@ -68,6 +81,7 @@ def video(id_camera: int):
 @visao_bp.route("/cameras/situacao")
 @perfil_requerido(*TODOS)
 def situacao():
+    """Situacao de cada camera (online/offline, FPS, ultima deteccao). Devolve JSON."""
     gerenciador = _gerenciador()
     return jsonify(gerenciador.situacao() if gerenciador else {})
 
@@ -78,7 +92,7 @@ EPIS = {
     "Óculos": {"presente": {"OCULOS"}, "ausente": {"SEM_OCULOS"}},
 }
 CLASSES_PESSOA = {"PESSOA", "PERSON"}
-_ultima_leitura: dict[int, dict] = {}   # id da camera -> ultima leitura online (mostrada quando cai)
+_ultima_leitura: dict[int, dict] = {}  # id da camera -> ultima leitura online (mostrada quando cai)
 
 
 def _normalizar(classe: str) -> str:
@@ -86,8 +100,14 @@ def _normalizar(classe: str) -> str:
     return sem_acento.strip().upper().replace(" ", "_")
 
 
-def _ler_epis(deteccoes) -> list[dict]:
-    """Estado de cada EPI no quadro: detectado, ausente (so se o modelo tem classe de falta/pessoa) ou sem_pessoa."""
+ESTADOS = {"usando": "detectado", "ausente": "ausente", "analisando": "analisando", "sem_pessoa": "sem_pessoa"}
+
+
+def _ler_epis(deteccoes, suavizado: dict | None = None, vistos: dict | None = None) -> list[dict]:
+    """
+    Estado, classe lida e confianca de cada EPI. Sem `suavizado`, o estado sai do proprio quadro; com ele
+    (a leitura da camera: {"CAPACETE": "usando", ...}) vale o estado suavizado no tempo.
+    """
     melhores: dict[str, float] = {}
     for d in list(deteccoes):
         classe = _normalizar(d.classe)
@@ -103,8 +123,21 @@ def _ler_epis(deteccoes) -> list[dict]:
             estado, confianca = "ausente", ausente
         else:
             estado, confianca = "sem_pessoa", None
-        epis.append({"nome": nome, "estado": estado,
-                     "confianca": None if confianca is None else round(confianca * 100)})
+        lida = next((c for c in (*classes["presente"], *classes["ausente"]) if c in melhores), None)
+        chave = next(iter(classes["presente"]))
+        estavel = ESTADOS.get((suavizado or {}).get(chave))
+        if estavel:
+            estado = estavel
+            if estado == "detectado" and lida is None and chave in (vistos or {}):
+                lida, confianca = chave, vistos[chave]  # o quadro piscou: mostra a ultima leitura
+        epis.append(
+            {
+                "nome": nome,
+                "estado": estado,
+                "classe": lida,
+                "confianca": None if confianca is None else round(confianca * 100),
+            }
+        )
     return epis
 
 
@@ -117,24 +150,74 @@ def detalhe(id_camera: int):
     if servico is None:
         abort(404)
     if servico.status == "online":
-        _ultima_leitura[id_camera] = {"horario": datetime.now().isoformat(timespec="seconds"),
-                                      "epis": _ler_epis(servico._deteccoes)}
+        leitura_epi = getattr(servico, "ultima_deteccao", None) or {}
+        _ultima_leitura[id_camera] = {
+            "horario": datetime.now().isoformat(timespec="seconds"),
+            "epis": _ler_epis(servico._deteccoes, leitura_epi.get("epis"), getattr(servico, "vistos", None)),
+        }
     leitura = _ultima_leitura.get(id_camera) or {"horario": None, "epis": _ler_epis([])}
-    resposta = jsonify({
-        "camera": servico.codigo,
-        "status": servico.status,
-        "fps": round(servico.fps, 1),
-        "mensagem": servico.mensagem,
-        "modelo": servico.erro_modelo is None,
-        "horario": leitura["horario"],
-        "epis": leitura["epis"],
-    })
+    resposta = jsonify(
+        {
+            "camera": servico.codigo,
+            "status": servico.status,
+            "fps": round(servico.fps, 1),
+            "mensagem": servico.mensagem,
+            "modelo": servico.erro_modelo is None,
+            "horario": leitura["horario"],
+            "epis": leitura["epis"],
+        }
+    )
     resposta.headers["Cache-Control"] = "no-store"
     return resposta
 
 
+def _analise(id_camera: int):
+    gerenciador = _gerenciador()
+    servico = gerenciador.servico(id_camera) if gerenciador else None
+    analise = getattr(servico, "analise", None)
+    if analise is None or servico.status != "online":
+        abort(404)
+    return servico, analise
+
+
+@visao_bp.route("/cameras/<int:id_camera>/diagnostico")
+@perfil_requerido("Tecnico")
+def diagnostico(id_camera: int):
+    """Tudo o que o YOLO viu no ultimo quadro analisado, com o motivo do que foi recusado."""
+    servico, (_, aceitas, recusadas) = _analise(id_camera)
+    resposta = jsonify(
+        {
+            "imgsz": servico.config.get("imgsz"),
+            "deteccoes": [
+                {
+                    "classe": d.classe,
+                    "id": d.id_classe,
+                    "confianca": round(d.confianca * 100),
+                    "caixa": list(d.caixa),
+                    "aceita": motivo is None,
+                    "motivo": motivo,
+                }
+                for d, motivo in [(d, None) for d in aceitas] + list(recusadas)
+            ],
+        }
+    )
+    resposta.headers["Cache-Control"] = "no-store"
+    return resposta
+
+
+@visao_bp.route("/cameras/<int:id_camera>/diagnostico.jpg")
+@perfil_requerido("Tecnico")
+def diagnostico_imagem(id_camera: int):
+    """O ultimo quadro analisado com todas as caixas e os nomes das classes."""
+    import cv2
+
+    _, (quadro, aceitas, recusadas) = _analise(id_camera)
+    _, dados = cv2.imencode(".jpg", desenhar_diagnostico(quadro, aceitas, recusadas), [cv2.IMWRITE_JPEG_QUALITY, 80])
+    return Response(dados.tobytes(), mimetype="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
 @visao_bp.route("/novidades")
-@perfil_requerido("Gestor", "Supervisor")   # incidentes: o tecnico de TI nao ve (menor privilegio)
+@perfil_requerido("Gestor", "Supervisor")  # incidentes: o tecnico de TI nao ve (menor privilegio)
 def novidades():
     """
     Incidentes novos depois do id `depois` (para o toast) e uma assinatura que muda quando
@@ -149,16 +232,22 @@ def novidades():
         )
         novos = []
         if depois is not None and ultimo_id > depois:
-            for inc in (sessao.query(Incidente).filter(Incidente.id_incidente > depois)
-                        .order_by(Incidente.id_incidente).limit(10)):
-                novos.append({
-                    "id": inc.id_incidente,
-                    "camera": inc.camera.codigo_identificador,
-                    "tipo": inc.tipo_infracao.nome,
-                    "gravidade": getattr(inc.tipo_infracao.gravidade, "value", inc.tipo_infracao.gravidade),
-                    "confianca": inc.confianca_ia,
-                    "hora": inc.data_hora_deteccao.strftime("%H:%M:%S"),
-                })
+            for inc in (
+                sessao.query(Incidente)
+                .filter(Incidente.id_incidente > depois)
+                .order_by(Incidente.id_incidente)
+                .limit(10)
+            ):
+                novos.append(
+                    {
+                        "id": inc.id_incidente,
+                        "camera": inc.camera.codigo_identificador,
+                        "tipo": inc.tipo_infracao.nome,
+                        "gravidade": inc.gravidade,
+                        "confianca": inc.confianca_ia,
+                        "hora": inc.data_hora_deteccao.strftime("%H:%M:%S"),
+                    }
+                )
     finally:
         sessao.close()
     assinatura = f"{ultimo_id}:" + ",".join(str(contagem.get(s, 0)) for s in StatusAtendimentoEnum)

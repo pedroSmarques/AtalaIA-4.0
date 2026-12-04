@@ -1,22 +1,31 @@
+"""
+Configuracao do Flask lida do .env: chaves, banco, cookies, limite de upload, push e IA.
+
+Configuracao do sistema, fora do MVC.
+"""
+
 import os
 from datetime import timedelta
+
 from dotenv import load_dotenv
 
 load_dotenv()
 
 
 class Config:
+    """Valores lidos do .env na hora do import. Os testes usam uma subclasse com SQLite."""
+
     # Chave secreta do Flask (sessoes, flash messages)
     SECRET_KEY = os.environ["JWT_SECRET_KEY"]
 
     # JWT
     JWT_SECRET_KEY = os.environ["JWT_SECRET_KEY"]
     JWT_TOKEN_LOCATION = ["cookies"]
-    # Acesso pelo celular via tunel https (iniciar-celular.bat): o bat liga ATALAIA_TUNEL=1.
-    # Atras do tunel o navegador fala https, entao os cookies passam a ser "Secure".
-    ATRAS_DE_TUNEL = os.environ.get("ATALAIA_TUNEL") == "1"
-    JWT_COOKIE_SECURE = ATRAS_DE_TUNEL or os.environ.get("FLASK_ENV") == "production"
-    PREFERRED_URL_SCHEME = "https" if ATRAS_DE_TUNEL else "http"
+    # O flag Secure NAO vem de variavel de ambiente: app/acesso.py decide a cada requisicao
+    # (https: Secure; http na rede local: sem Secure).
+    JWT_COOKIE_SECURE = False
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_HTTPONLY = True
     JWT_COOKIE_SAMESITE = "Lax"
     JWT_COOKIE_HTTPONLY = True
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=15)

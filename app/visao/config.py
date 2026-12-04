@@ -1,9 +1,15 @@
-"""Leitura do arquivo visao_computacional/config_deteccao.yaml (com valores padrao)."""
+"""Leitura do arquivo visao_computacional/config_deteccao.yaml (com valores padrao).
+
+Camada MVC: Controller (servico de visao computacional usado pelas rotas).
+"""
+
 import os
 
 import yaml
 
 from app.visao.epi import PADRAO_EPI, normalizar_gravidade
+from app.visao.filtros import juntar_filtros
+from app.visao.suavizacao import PADRAO_SUAVIZACAO
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ARQUIVO_CONFIG = os.path.join(RAIZ, "visao_computacional", "config_deteccao.yaml")
@@ -18,8 +24,12 @@ PADRAO = {
     "confianca_minima": 0.5,
     "espera_segundos": 30,
     "qualidade_jpeg": 70,
+    "fonte_teste": "",
+    "predicao": {"agnostic_nms": False, "iou": 0.7, "classes": None},
     "mapa_classes": {},
     "epi": PADRAO_EPI,
+    "filtros": None,
+    "suavizacao": PADRAO_SUAVIZACAO,
 }
 
 
@@ -29,6 +39,7 @@ def caminho_do_projeto(caminho: str) -> str:
 
 
 def carregar_config(caminho: str = ARQUIVO_CONFIG) -> dict:
+    """Le o config_deteccao.yaml por cima dos valores padrao. Devolve o dicionario de ajustes."""
     config = dict(PADRAO)
     if os.path.exists(caminho):
         with open(caminho, encoding="utf-8") as arquivo:
@@ -41,6 +52,10 @@ def carregar_config(caminho: str = ARQUIVO_CONFIG) -> dict:
     config["qualidade_jpeg"] = min(100, max(1, int(config["qualidade_jpeg"])))
     config["modelo"] = caminho_do_projeto(str(config["modelo"]))
     config["epi"] = _config_epi(config.get("epi"))
+    config["fonte_teste"] = str(config.get("fonte_teste") or "").strip()
+    config["predicao"] = {**PADRAO["predicao"], **(config.get("predicao") or {})}
+    config["filtros"] = juntar_filtros(config.get("filtros"))
+    config["suavizacao"] = {**PADRAO_SUAVIZACAO, **(config.get("suavizacao") or {})}
     return config
 
 
@@ -50,6 +65,8 @@ def _config_epi(valores) -> dict:
     epi["modelo_pessoas"] = caminho_do_projeto(str(epi["modelo_pessoas"]))
     for chave in ("confianca_pessoa", "confianca_epi", "altura_minima"):
         epi[chave] = float(epi[chave])
+    por_classe = {**PADRAO_EPI["confianca_por_classe"], **(epi.get("confianca_por_classe") or {})}
+    epi["confianca_por_classe"] = {str(c).strip().upper(): float(v) for c, v in por_classe.items()}
     epi["exigidos"] = [str(e).strip().upper() for e in (epi["exigidos"] or [])]
     epi["gravidade_um_epi"] = normalizar_gravidade(epi["gravidade_um_epi"], "media")
     epi["gravidade_ambos"] = normalizar_gravidade(epi["gravidade_ambos"], "grave")

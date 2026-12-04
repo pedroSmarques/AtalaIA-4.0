@@ -1,7 +1,10 @@
 """
 Servicos de camera em segundo plano: uma thread por camera ativa, fora das requisicoes do Flask.
 Cada uma le os quadros, roda o YOLO a cada N quadros, grava incidentes e reconecta sozinha.
+
+Camada MVC: Controller (servico de visao computacional usado pelas rotas).
 """
+
 import atexit
 import logging
 import threading
@@ -10,20 +13,21 @@ from datetime import datetime
 
 import cv2
 
+from app.visao import epi, filtros
 from app.visao.config import carregar_config
-from app.visao import epi
 from app.visao.detector import CLASSE_PESSOA, MedidorFps, desenhar, obter_detector
-from app.visao.fonte import Captura, dica_de_conexao
 from app.visao.eventos import emitir_camera_offline
+from app.visao.fonte import Captura, dica_de_conexao
 from app.visao.incidentes import garantir_tipos_epi, registrar_evento, resolver_mapa, salvar_incidente
+from app.visao.suavizacao import Suavizador
 
 log = logging.getLogger("atalaia.cameras")
 
-ESPERA_MINIMA = 2     # segundos ate a primeira nova tentativa de conexao
-ESPERA_MAXIMA = 30    # dobra a cada falha ate este limite
-ESPECTADOR_SEGUNDOS = 5   # so gera o JPEG do video ao vivo se alguem pediu nos ultimos 5 s
-CONTAGEM_SEGUNDOS = 1     # a conformidade conta cada pessoa no maximo uma vez por segundo
-GRAVAR_CONTAGEM_SEGUNDOS = 10   # e soma as contagens no banco a cada 10 s
+ESPERA_MINIMA = 2  # segundos ate a primeira nova tentativa de conexao
+ESPERA_MAXIMA = 30  # dobra a cada falha ate este limite
+ESPECTADOR_SEGUNDOS = 5  # so gera o JPEG do video ao vivo se alguem pediu nos ultimos 5 s
+CONTAGEM_SEGUNDOS = 1  # a conformidade conta cada pessoa no maximo uma vez por segundo
+GRAVAR_CONTAGEM_SEGUNDOS = 10  # e soma as contagens no banco a cada 10 s
 
 
 class ControleEspera:
@@ -45,9 +49,23 @@ class ControleEspera:
 
 
 class ServicoCamera(threading.Thread):
-    def __init__(self, id_camera: int, codigo: str, fonte: str, fps_maximo: int, config: dict,
-                 espera: ControleEspera, mapa: dict | None = None, fabrica_detector=obter_detector,
-                 ao_detectar=None):
+    """
+    Thread de uma camera: le o video, roda o YOLO, aplica a regra de EPI e grava os incidentes.
+    Reconecta sozinha se a camera cair.
+    """
+
+    def __init__(
+        self,
+        id_camera: int,
+        codigo: str,
+        fonte: str,
+        fps_maximo: int,
+        config: dict,
+        espera: ControleEspera,
+        mapa: dict | None = None,
+        fabrica_detector=obter_detector,
+        ao_detectar=None,
+    ):
         super().__init__(daemon=True, name=f"camera-{codigo}")
         self.id_camera = id_camera
         self.codigo = codigo
@@ -55,23 +73,27 @@ class ServicoCamera(threading.Thread):
         self.fps_maximo = max(1, int(fps_maximo or 30))
         self.config = config
         self.espera = espera
-        self.mapa = dict(mapa or {})       # classe do modelo -> id do tipo de infracao
+        self.mapa = dict(mapa or {})  # classe do modelo -> id do tipo de infracao
         self._fabrica_detector = fabrica_detector
         self._ao_detectar = ao_detectar or self._salvar_incidente
 
-        self.status = "conectando"         # conectando | online | offline
+        self.status = "conectando"  # conectando | online | offline
         self.mensagem = ""
         self.fps = 0.0
-        self.ultimo_quadro = None          # datetime do ultimo quadro recebido da fonte (tela do tecnico)
+        self.ultimo_quadro = None  # datetime do ultimo quadro recebido da fonte (tela do tecnico)
         self.erro_modelo = None
 
         self._parar = threading.Event()
         self._detector = None
-        self._deteccoes = []               # o que o YOLO viu: EPIs e pessoas
-        self._faltas = []                  # pessoas sem EPI (SEM_CAPACETE, SEM_OCULOS, SEM_CAPACETE_E_OCULOS)
-        self.ultima_deteccao = None        # ultima leitura de EPI da camera (dict; ver _registrar_leitura)
+        self._deteccoes = []  # o que passou pelos filtros: EPIs e pessoas
+        self.analise = None  # (quadro, aceitas, recusadas) do ultimo quadro, para o diagnostico
+        self.vistos = {}  # classe -> ultima confianca aceita (painel da camera)
+        self.relogio = time.monotonic  # trocado nos testes
+        self._suavizador = Suavizador(config.get("suavizacao"))
+        self._faltas = []  # pessoas sem EPI (SEM_CAPACETE, SEM_OCULOS, SEM_CAPACETE_E_OCULOS)
+        self.ultima_deteccao = None  # ultima leitura de EPI da camera (dict; ver _registrar_leitura)
         self._contador = 0
-        self._contagem = [0, 0]            # [pessoas conferidas, conformes] ainda nao gravadas
+        self._contagem = [0, 0]  # [pessoas conferidas, conformes] ainda nao gravadas
         self._ultima_contagem = 0.0
         self._ultima_gravacao = time.monotonic()
         self._medidor = MedidorFps()
@@ -101,7 +123,7 @@ class ServicoCamera(threading.Thread):
                     self._mudar_status("online", "")
                     espera = ESPERA_MINIMA
                     self._ler_quadros(captura)
-            except Exception as erro:   # nada aqui pode derrubar o servidor
+            except Exception as erro:  # nada aqui pode derrubar o servidor
                 log.exception("camera %s: erro inesperado", self.codigo)
                 self._mudar_status("offline", f"Erro inesperado: {erro}")
             finally:
@@ -120,7 +142,7 @@ class ServicoCamera(threading.Thread):
                 return
             self.ultimo_quadro = datetime.now()
             agora = time.monotonic()
-            if agora - ultimo < intervalo * 0.9:   # respeita o FPS cadastrado na camera
+            if agora - ultimo < intervalo * 0.9:  # respeita o FPS cadastrado na camera
                 continue
             ultimo = agora
             self.processar(quadro)
@@ -138,7 +160,7 @@ class ServicoCamera(threading.Thread):
         if status == "offline":
             log.warning("camera %s offline: %s", self.codigo, mensagem)
             registrar_evento("CAMERA_OFFLINE", f"{self.codigo}: {mensagem}", self.id_camera)
-            if anterior == "online":   # caiu depois de funcionar (nao avisa a cada tentativa ao ligar o sistema)
+            if anterior == "online":  # caiu depois de funcionar (nao avisa a cada tentativa ao ligar o sistema)
                 emitir_camera_offline(self.id_camera, self.codigo)
         elif status == "online":
             log.info("camera %s online (%s)", self.codigo, self.fonte)
@@ -167,7 +189,10 @@ class ServicoCamera(threading.Thread):
         detector = self.detector()
         if detector is not None and (self._contador - 1) % self.config["analisar_a_cada"] == 0:
             try:
-                self._deteccoes = detector.detectar(quadro)
+                brutas, recusadas = detector.detectar(quadro), []
+                self._deteccoes, recusadas = filtros.filtrar(brutas, self.config, quadro.shape[:2])
+                self.analise = (quadro, self._deteccoes, recusadas)
+                self.vistos.update({d.classe: d.confianca for d in self._deteccoes})
             except Exception as erro:
                 log.warning("camera %s: falha na deteccao: %s", self.codigo, erro)
                 self._deteccoes = []
@@ -188,7 +213,8 @@ class ServicoCamera(threading.Thread):
         return novos
 
     def _alertas_liberados(self) -> list:
-        """Melhor deteccao de cada tipo mapeado, acima da confianca minima e fora do tempo de espera."""
+        """Melhor deteccao de cada tipo mapeado, acima da confianca minima e fora do tempo de espera.
+        (As faltas ja chegam suavizadas: so depois de alguns segundos continuos sem o EPI.)"""
         melhores = {}
         for d in self._deteccoes + self._faltas:
             id_tipo = self.mapa.get(d.classe)
@@ -202,9 +228,11 @@ class ServicoCamera(threading.Thread):
         """Quem esta sem o que: atualiza as faltas, a ultima leitura da camera e a contagem de conformidade."""
         config_epi = self.config["epi"]
         pessoas = epi.analisar(self._deteccoes, config_epi, quadro.shape[0]) if config_epi["ligado"] else []
-        self._faltas = epi.faltas_como_deteccoes(pessoas)
+        pessoas, em_falta = self._suavizador.atualizar(pessoas, self.relogio())
+        self._faltas = epi.faltas_como_deteccoes(em_falta)
         self._registrar_leitura(pessoas, config_epi)
         agora = time.monotonic()
+        pessoas = [p for p in pessoas if None not in p.usando.values()]  # so conta o que ja esta decidido
         if pessoas and agora - self._ultima_contagem >= CONTAGEM_SEGUNDOS:
             self._ultima_contagem = agora
             self._contagem[0] += len(pessoas)
@@ -220,12 +248,19 @@ class ServicoCamera(threading.Thread):
             "pessoas": len(pessoas),
             "epis": epi.estado_dos_epis(pessoas, config_epi["exigidos"] if config_epi["ligado"] else []),
             "detalhes": [
-                {"caixa": list(p.caixa), "confianca": round(p.confianca, 2), "conforme": p.conforme,
-                 "usando": dict(p.usando), "faltando": p.faltando}
+                {
+                    "caixa": list(p.caixa),
+                    "confianca": round(p.confianca, 2),
+                    "conforme": p.conforme,
+                    "usando": dict(p.usando),
+                    "faltando": p.faltando,
+                }
                 for p in pessoas
             ],
-            "deteccoes": [{"classe": d.classe, "confianca": round(d.confianca, 2), "caixa": list(d.caixa)}
-                          for d in self._deteccoes],
+            "deteccoes": [
+                {"classe": d.classe, "confianca": round(d.confianca, 2), "caixa": list(d.caixa)}
+                for d in self._deteccoes
+            ],
         }
 
     def _gravar_contagem(self, forcar: bool = False):
@@ -239,19 +274,21 @@ class ServicoCamera(threading.Thread):
         try:
             from src.dao.verificacao_epi_dao import VerificacaoEpiDAO
             from src.database import abrir_sessao
+
             sessao = abrir_sessao()
             try:
                 VerificacaoEpiDAO(sessao).somar(self.id_camera, verificadas, conformes)
             finally:
                 sessao.close()
         except Exception as erro:
-            self._contagem[0] += verificadas   # tenta de novo na proxima
+            self._contagem[0] += verificadas  # tenta de novo na proxima
             self._contagem[1] += conformes
             log.warning("camera %s: nao foi possivel gravar a conformidade: %s", self.codigo, erro)
 
     def _salvar_incidente(self, servico, id_tipo, deteccao, quadro_anotado):
-        return salvar_incidente(self.id_camera, self.codigo, id_tipo, deteccao.confianca,
-                                quadro_anotado, self.config["qualidade_jpeg"])
+        return salvar_incidente(
+            self.id_camera, self.codigo, id_tipo, deteccao.confianca, quadro_anotado, self.config["qualidade_jpeg"]
+        )
 
     def _anotar(self, quadro):
         aviso = "SEM MODELO" if self.erro_modelo else None
@@ -329,9 +366,13 @@ class GerenciadorCameras:
         try:
             cameras = {
                 c.id_camera: (c.codigo_identificador, c.url_rtsp_stream.strip(), c.fps_operacao)
-                for c in CameraDAO(sessao).listar_todas() if c.status == StatusCameraEnum.ativa
+                for c in CameraDAO(sessao).listar_todas()
+                if c.status == StatusCameraEnum.ativa
             }
-            mapa = {**garantir_tipos_epi(self.config["epi"], sessao), **resolver_mapa(self.config["mapa_classes"], sessao)}
+            mapa = {
+                **garantir_tipos_epi(self.config["epi"], sessao),
+                **resolver_mapa(self.config["mapa_classes"], sessao),
+            }
         finally:
             if propria:
                 sessao.close()
@@ -346,8 +387,9 @@ class GerenciadorCameras:
                     del self.servicos[id_camera]
             for id_camera, (codigo, fonte, fps) in cameras.items():
                 if id_camera not in self.servicos:
-                    servico = ServicoCamera(id_camera, codigo, fonte, fps, self.config, self.espera, mapa,
-                                            self._fabrica_detector)
+                    servico = ServicoCamera(
+                        id_camera, codigo, fonte, fps, self.config, self.espera, mapa, self._fabrica_detector
+                    )
                     self.servicos[id_camera] = servico
                     servico.start()
                     log.info("servico da camera %s iniciado (fonte: %s)", codigo, fonte)

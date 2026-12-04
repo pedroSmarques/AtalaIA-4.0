@@ -10,9 +10,8 @@ echo ============================================================
 echo.
 
 REM O tunel so existe enquanto este arquivo estiver aberto.
-REM ATALAIA_TUNEL=1: cookies seguros e leitura dos cabecalhos do tunel (ProxyFix).
+REM Os cookies seguem a conexao: Secure no https do tunel, sem Secure no http da rede local.
 REM FLASK_DEBUG=0: o depurador do Flask nunca pode ficar exposto na internet.
-set ATALAIA_TUNEL=1
 set FLASK_DEBUG=0
 
 where ngrok >nul 2>&1
@@ -24,8 +23,9 @@ if errorlevel 1 (
 )
 
 REM Janela do tunel: espera o sistema ligar e abre o ngrok no dominio fixo do .env (NGROK_DOMINIO, PORTA)
-start "ATALAIA - Tunel https" python scripts\tunel_celular.py
+REM cmd /k: a janela fica aberta se der erro, para dar tempo de ler
+start "ATALAIA - Tunel https" cmd /k python scripts\tunel_ngrok.py
 
 echo Ligando o sistema. O endereco fixo https aparece na janela "Tunel https".
 echo.
-call iniciar.bat
+call "%~dp0iniciar.bat"

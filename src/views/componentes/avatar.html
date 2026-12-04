@@ -8,7 +8,7 @@
     {{ avatar(usuario_nome, usuario_foto) }}
 
   Se a foto não carregar, base.js remove a imagem e as iniciais aparecem.
-#}
+   Camada MVC: View (componente incluído por outros templates). #}
 {% macro avatar(nome, foto=none) -%}
 <span class="av{{ ' skeleton' if foto }}" aria-hidden="true"><span class="av-ini">{{ nome | iniciais }}</span>{% if foto %}<img class="av-img" src="{{ foto }}" alt="" width="256" height="256" decoding="async">{% endif %}</span>
 {%- endmacro %}

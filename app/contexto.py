@@ -1,11 +1,15 @@
 """
 Dados do usuario logado que todo template precisa (cabecalho, menu, avatar).
 Antes cada Blueprint tinha a sua copia desta funcao.
+
+Camada MVC: Controller (servico com as regras usadas pelas rotas).
 """
+
 from flask import url_for
 from flask_jwt_extended import get_jwt, get_jwt_identity
-from src.database import abrir_sessao
+
 from src.dao.usuario_dao import UsuarioDAO
+from src.database import abrir_sessao
 
 
 def iniciais_do_nome(nome: str) -> str:

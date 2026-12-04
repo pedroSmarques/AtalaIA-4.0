@@ -141,6 +141,10 @@ ALTER TABLE camera MODIFY COLUMN status ENUM('ativa', 'inativa', 'manutenção',
 ALTER TABLE camera ADD COLUMN descricao_status VARCHAR(500) NULL;
 ALTER TABLE camera ADD COLUMN status_desde DATETIME NULL;
 
+-- Simulação de incidente (demonstração): marca interna, fora dos relatórios
+ALTER TABLE incidente ADD COLUMN simulado BOOLEAN NOT NULL DEFAULT 0;
+ALTER TABLE incidente ADD COLUMN gravidade_informada VARCHAR(10) NULL;
+
 -- Logs de segurança (docs/logs-seguranca.md)
 CREATE TABLE IF NOT EXISTS EventoSeguranca (
     id_evento INT AUTO_INCREMENT PRIMARY KEY,

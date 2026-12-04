@@ -3,7 +3,7 @@
   o status online/offline e o FPS medido são atualizados por static/js/cameras.js a cada 5 s.
   Clicar no cartão abre o painel de detalhe (static/js/camera_detalhe.js).
   Uso: {% from 'componentes/camera_card.html' import camera_card %}{{ camera_card(cam) }}
-#}
+   Camada MVC: View (componente incluído por outros templates). #}
 {% macro camera_card(cam) %}
 {% set estado = cam.status.value %}
 <article class="cam-card cam-clicavel" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Câmera {{ cam.codigo_identificador }}, {{ estado }}. Abrir detalhes"

@@ -4,6 +4,8 @@
  * Deixa o sistema instalavel, mostra um aviso quando o celular fica sem
  * internet e recebe as notificacoes push. Nao guarda telas nem dados: as
  * paginas mostram informacoes de seguranca e precisam estar sempre atualizadas.
+ *
+ * Camada MVC: View (roda no navegador).
  */
 const VERSAO = 'atalaia-sw-3';
 const ICONE = '/static/img/pwa/icone-192.png';
@@ -12,7 +14,8 @@ self.addEventListener('install', () => self.skipWaiting());
 
 self.addEventListener('activate', (evento) => {
   evento.waitUntil(
-    caches.keys()
+    caches
+      .keys()
       .then((nomes) => Promise.all(nomes.filter((n) => n !== VERSAO).map((n) => caches.delete(n))))
       .then(() => self.clients.claim())
   );
@@ -33,10 +36,13 @@ self.addEventListener('fetch', (evento) => {
   // Rede primeiro, sempre: qualquer resposta do servidor (200, 302, 404, 500, pagina do ngrok)
   // e entregue como veio. A tela "Sem conexao" so aparece se o fetch falhar de verdade.
   evento.respondWith(
-    fetch(pedido).catch(() => new Response(PAGINA_SEM_CONEXAO, {
-      status: 503,
-      headers: { 'Content-Type': 'text/html; charset=utf-8' },
-    }))
+    fetch(pedido).catch(
+      () =>
+        new Response(PAGINA_SEM_CONEXAO, {
+          status: 503,
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        })
+    )
   );
 });
 
@@ -49,15 +55,17 @@ self.addEventListener('push', (evento) => {
   } catch (erro) {
     dados = { corpo: evento.data ? evento.data.text() : '' };
   }
-  evento.waitUntil(self.registration.showNotification(dados.titulo || 'ATALAIA', {
-    body: dados.corpo || '',
-    icon: ICONE,
-    lang: 'pt-BR',
-    tag: dados.tag || undefined,       // mesma camera: o aviso novo substitui o anterior
-    renotify: Boolean(dados.tag),      // ...mas ainda vibra/toca de novo
-    vibrate: [200, 100, 200],
-    data: { url: dados.url || '/' },
-  }));
+  evento.waitUntil(
+    self.registration.showNotification(dados.titulo || 'ATALAIA', {
+      body: dados.corpo || '',
+      icon: ICONE,
+      lang: 'pt-BR',
+      tag: dados.tag || undefined, // mesma camera: o aviso novo substitui o anterior
+      renotify: Boolean(dados.tag), // ...mas ainda vibra/toca de novo
+      vibrate: [200, 100, 200],
+      data: { url: dados.url || '/' },
+    })
+  );
 });
 
 // Ao tocar: abre o detalhe do incidente. Se a sessao expirou, o servidor
@@ -65,17 +73,21 @@ self.addEventListener('push', (evento) => {
 self.addEventListener('notificationclick', (evento) => {
   evento.notification.close();
   const destino = new URL((evento.notification.data && evento.notification.data.url) || '/', self.location.origin);
-  if (destino.origin !== self.location.origin) return;   // so abre telas do proprio sistema
+  if (destino.origin !== self.location.origin) return; // so abre telas do proprio sistema
 
-  evento.waitUntil((async () => {
-    const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const janela of janelas) {
-      if (new URL(janela.url).origin !== destino.origin) continue;
-      try {
-        await janela.focus();
-        if ('navigate' in janela) return await janela.navigate(destino.href);
-      } catch (erro) { /* janela que o service worker nao controla: abre outra */ }
-    }
-    return self.clients.openWindow(destino.href);
-  })());
+  evento.waitUntil(
+    (async () => {
+      const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const janela of janelas) {
+        if (new URL(janela.url).origin !== destino.origin) continue;
+        try {
+          await janela.focus();
+          if ('navigate' in janela) return await janela.navigate(destino.href);
+        } catch (erro) {
+          /* janela que o service worker nao controla: abre outra */
+        }
+      }
+      return self.clients.openWindow(destino.href);
+    })()
+  );
 });

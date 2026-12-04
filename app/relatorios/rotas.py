@@ -1,28 +1,51 @@
-"""Relatorios em PDF: baixar e enviar por e-mail (envio SIMULADO)."""
+"""Relatorios em PDF: baixar e enviar por e-mail (envio SIMULADO).
+
+Camada MVC: Controller (rotas).
+"""
+
 from flask import Blueprint, Response, jsonify, request
 from flask_jwt_extended import get_jwt
 
 from app.auditoria import registrar_acao
-from app.autenticacao.decoradores import perfil_requerido
+from app.autenticacao.decoradores import TODOS_OS_PERFIS, perfil_requerido
 from app.contexto import contexto_usuario
 from app.relatorios.ia import gerar_analise
 from app.relatorios.pdf import gerar_pdf
 from app.relatorios.servico import (
-    ErroRelatorio, coletar_dados, montar_dados_ia, nome_do_arquivo, validar_destinatario, validar_pedido,
+    ErroRelatorio,
+    coletar_dados,
+    montar_dados_ia,
+    nome_do_arquivo,
+    validar_destinatario,
+    validar_pedido,
 )
 from src.database import abrir_sessao
 
 relatorios_bp = Blueprint("relatorios", __name__, url_prefix="/relatorios")
-
-TODOS_OS_PERFIS = ("Gestor", "Supervisor", "Tecnico")
 
 
 def _erro_json(mensagem: str, campo: str = "", status: int = 400):
     return jsonify({"ok": False, "mensagem": mensagem, "campo": campo}), status
 
 
+def _validar_pedido(cargo: str):
+    """
+    Confere o formulario do relatorio (tipo, periodo, observacoes) para o cargo logado.
+    Devolve (pedido, None) se estiver tudo certo, ou (None, resposta JSON de erro).
+    Tipo que o cargo nao pode gerar responde 403.
+    """
+    try:
+        return validar_pedido(request.form, cargo), None
+    except ErroRelatorio as e:
+        return None, _erro_json(str(e), e.campo)
+    except PermissionError as e:
+        return None, _erro_json(str(e), "tipo", 403)
+
+
 def _descricao(pedido) -> str:
     texto = f"{pedido.tipo} de {pedido.inicio.isoformat()} a {pedido.fim.isoformat()}"
+    if pedido.incluir_simulacoes:
+        texto += " (com simulações)"
     # quem gerou fica no proprio log (usuario); aqui vai com qual provedor a analise foi feita
     return f"{texto}; análise: {pedido.provedor_ia}" if pedido.provedor_ia else texto
 
@@ -35,12 +58,9 @@ def analisar():
     a pessoa revisar antes do PDF. A IA recebe so dados agregados (ver servico.montar_dados_ia).
     """
     cargo = get_jwt().get("cargo", "")
-    try:
-        pedido = validar_pedido(request.form, cargo)
-    except ErroRelatorio as e:
-        return _erro_json(str(e), e.campo)
-    except PermissionError as e:
-        return _erro_json(str(e), "tipo", 403)
+    pedido, erro = _validar_pedido(cargo)
+    if erro:
+        return erro
 
     sessao = abrir_sessao()
     try:
@@ -52,15 +72,18 @@ def analisar():
     motivo = f" ({resultado.aviso})" if resultado.aviso else ""
     registrar_acao(
         "RELATORIO_ANALISE_IA",
-        f"{_descricao(pedido)}; provedor: {resultado.provedor}{motivo}", tabela="Relatorio",
+        f"{_descricao(pedido)}; provedor: {resultado.provedor}{motivo}",
+        tabela="Relatorio",
     )
-    return jsonify({
-        "ok": True,
-        "texto": resultado.texto,
-        "provedor": resultado.provedor,
-        "usou_ia": resultado.usou_ia,
-        "aviso": resultado.aviso,
-    })
+    return jsonify(
+        {
+            "ok": True,
+            "texto": resultado.texto,
+            "provedor": resultado.provedor,
+            "usou_ia": resultado.usou_ia,
+            "aviso": resultado.aviso,
+        }
+    )
 
 
 @relatorios_bp.route("/pdf", methods=["POST"])
@@ -68,12 +91,9 @@ def analisar():
 def baixar():
     """Gera o PDF no servidor e devolve como application/pdf."""
     cargo = get_jwt().get("cargo", "")
-    try:
-        pedido = validar_pedido(request.form, cargo)
-    except ErroRelatorio as e:
-        return _erro_json(str(e), e.campo)
-    except PermissionError as e:
-        return _erro_json(str(e), "tipo", 403)
+    pedido, erro = _validar_pedido(cargo)
+    if erro:
+        return erro
 
     ctx = contexto_usuario()
     sessao = abrir_sessao()
@@ -100,13 +120,13 @@ def enviar_por_email():
     anexando `conteudo` (o PDF) a mensagem.
     """
     cargo = get_jwt().get("cargo", "")
+    pedido, erro = _validar_pedido(cargo)
+    if erro:
+        return erro
     try:
-        pedido = validar_pedido(request.form, cargo)
         destinatario = validar_destinatario(request.form.get("destinatario"))
     except ErroRelatorio as e:
         return _erro_json(str(e), e.campo)
-    except PermissionError as e:
-        return _erro_json(str(e), "tipo", 403)
 
     ctx = contexto_usuario()
     sessao = abrir_sessao()
@@ -119,12 +139,16 @@ def enviar_por_email():
         _ = conteudo
         # -------------------------------------------------------------
 
-        registrar_acao("RELATORIO_EMAIL_SIMULADO", f"{_descricao(pedido)} para {destinatario} (simulado)", tabela="Relatorio")
+        registrar_acao(
+            "RELATORIO_EMAIL_SIMULADO", f"{_descricao(pedido)} para {destinatario} (simulado)", tabela="Relatorio"
+        )
     finally:
         sessao.close()
 
-    return jsonify({
-        "ok": True,
-        "simulado": True,
-        "mensagem": f"Relatório enviado para {destinatario}",
-    })
+    return jsonify(
+        {
+            "ok": True,
+            "simulado": True,
+            "mensagem": f"Relatório enviado para {destinatario}",
+        }
+    )

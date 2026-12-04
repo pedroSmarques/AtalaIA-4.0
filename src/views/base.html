@@ -1,3 +1,6 @@
+{# Layout-base das telas logadas: cabeçalho, menu, avisos e scripts comuns.
+   As telas usam {% extends 'base.html' %} e preenchem os blocos.
+   Camada MVC: View. -#}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -96,6 +99,7 @@
   <div class="push-banner-texto">
     <strong>Ativar notificações</strong>
     <p>Receba no celular cada nova infração de EPI, mesmo com o app fechado.</p>
+    <p data-push-sem-https hidden><b>Notificações exigem o endereço https</b>.</p>
     <p data-push-ios hidden>No iPhone, primeiro toque em <b>Compartilhar</b> → <b>Adicionar à Tela de Início</b> e abra o app pelo ícone.</p>
   </div>
   <div class="push-acoes">

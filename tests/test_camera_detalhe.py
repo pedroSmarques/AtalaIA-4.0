@@ -1,4 +1,8 @@
-"""Painel de detalhe da camera: rota de leitura dos EPIs e cartoes clicaveis."""
+"""Painel de detalhe da camera: rota de leitura dos EPIs e cartoes clicaveis.
+
+Testes automatizados (pytest), fora do MVC.
+"""
+
 from app.visao.detector import Deteccao
 from app.visao.rotas import _ler_epis
 from tests.conftest import entrar
@@ -29,7 +33,7 @@ def test_estados_dos_epis():
     vazio = por_nome(_ler_epis([]))
     assert vazio["Capacete"]["estado"] == "sem_pessoa" and vazio["Capacete"]["confianca"] is None
     achou = por_nome(_ler_epis([_d("CAPACETE", 0.874)]))
-    assert achou["Capacete"] == {"nome": "Capacete", "estado": "detectado", "confianca": 87}
+    assert achou["Capacete"] == {"nome": "Capacete", "estado": "detectado", "classe": "CAPACETE", "confianca": 87}
     assert achou["Óculos"]["estado"] == "sem_pessoa"
     falta = por_nome(_ler_epis([_d("SEM_OCULOS", 0.7), _d("CAPACETE", 0.9)]))
     assert falta["Óculos"]["estado"] == "ausente" and falta["Capacete"]["estado"] == "detectado"
@@ -43,19 +47,21 @@ def test_rota_de_detalhe_exige_login_e_perfil(cliente):
 def test_rota_de_detalhe_devolve_epis_e_guarda_a_ultima_leitura(app, cliente, usuarios_teste, dados_de_exemplo):
     id_cam, _ = _ids(app, dados_de_exemplo)
     entrar(cliente, usuarios_teste["tecnico_email"])
-    assert cliente.get(f"/visao/cameras/{id_cam}/detalhe").status_code == 404   # servico desligado
+    assert cliente.get(f"/visao/cameras/{id_cam}/detalhe").status_code == 404  # servico desligado
     servico = _Servico(deteccoes=[_d("CAPACETE", 0.91)])
     app.extensions["cameras"] = _Gerenciador(id_cam, servico)
     try:
         dados = cliente.get(f"/visao/cameras/{id_cam}/detalhe").get_json()
         assert dados["camera"] == "CAM-IA" and dados["status"] == "online" and dados["fps"] == 12.3
         assert dados["horario"] and {e["nome"]: e["estado"] for e in dados["epis"]} == {
-            "Capacete": "detectado", "Óculos": "sem_pessoa"}
+            "Capacete": "detectado",
+            "Óculos": "sem_pessoa",
+        }
         servico.status = "offline"
         servico._deteccoes = []
         offline = cliente.get(f"/visao/cameras/{id_cam}/detalhe").get_json()
         assert offline["status"] == "offline" and offline["horario"] == dados["horario"]
-        assert offline["epis"][0]["estado"] == "detectado"   # mostra a ultima leitura conhecida
+        assert offline["epis"][0]["estado"] == "detectado"  # mostra a ultima leitura conhecida
     finally:
         app.extensions.pop("cameras", None)
 

@@ -2,7 +2,10 @@
 Gera o PDF do relatorio com fpdf2 (no servidor).
 Usa as fontes padrao do PDF (Helvetica): acentos do portugues funcionam; caracteres
 fora do alfabeto latino (emoji, por exemplo) viram "?" para nao quebrar a geracao.
+
+Camada MVC: Controller (servico com as regras usadas pelas rotas).
 """
+
 import os
 from datetime import datetime
 
@@ -29,6 +32,8 @@ def _t(texto) -> str:
 
 
 class RelatorioPDF(FPDF):
+    """Pagina A4 do relatorio com cabecalho (logo e titulo) e rodape (quem gerou e quando)."""
+
     def __init__(self, gerado_por: str, cargo: str, gerado_em: datetime):
         super().__init__(orientation="P", unit="mm", format="A4")
         self.gerado_por = gerado_por

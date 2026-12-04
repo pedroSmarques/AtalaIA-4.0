@@ -1,5 +1,6 @@
-{# Tags de app instalavel (Android e iPhone). Usado no <head> do layout-base e do login. #}
-<link rel="manifest" href="{{ url_for('pwa.manifesto') }}">
+{# Tags de app instalavel (Android e iPhone). Usado no <head> do layout-base e do login. Camada MVC: View (componente incluído por outros templates). #}
+{# use-credentials: sem o cookie, o ngrok devolve a página de aviso no lugar do manifesto #}
+<link rel="manifest" href="{{ url_for('pwa.manifesto') }}" crossorigin="use-credentials">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/pwa/apple-touch-icon.png') }}">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">

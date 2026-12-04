@@ -1,4 +1,11 @@
+"""
+Tabela VerificacaoEpi: total diario de pessoas conferidas e conformes por camera.
+
+Camada MVC: Model (tabela do banco).
+"""
+
 from sqlalchemy import Column, Date, ForeignKey, Integer, UniqueConstraint
+
 from src.database import Base
 
 
@@ -7,6 +14,7 @@ class VerificacaoEpi(Base):
     Quantas pessoas a camera conferiu num dia (uma conferencia por pessoa por segundo) e quantas
     estavam com todo o EPI exigido. Base do indicador de conformidade do painel.
     """
+
     __tablename__ = "VerificacaoEpi"
     __table_args__ = (UniqueConstraint("dia", "fk_Camera_id_camera", name="uq_verificacao_dia_camera"),)
 
