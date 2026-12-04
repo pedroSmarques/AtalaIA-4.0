@@ -1308,3 +1308,5 @@ html.modal-aberto { overflow: hidden; }
 .selo-simulacao { display: inline-block; margin-left: 6px; padding: 1px 7px; border: 1px dashed var(--suave);
   border-radius: 999px; color: var(--suave); font-size: 10px; letter-spacing: .04em; text-transform: uppercase;
   vertical-align: middle; white-space: nowrap; }
+.rel-simulacoes { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.rel-simulacoes input { width: auto; margin: 0; }

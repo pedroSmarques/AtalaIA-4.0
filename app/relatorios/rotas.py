@@ -23,6 +23,8 @@ def _erro_json(mensagem: str, campo: str = "", status: int = 400):
 
 def _descricao(pedido) -> str:
     texto = f"{pedido.tipo} de {pedido.inicio.isoformat()} a {pedido.fim.isoformat()}"
+    if pedido.incluir_simulacoes:
+        texto += " (com simulações)"
     # quem gerou fica no proprio log (usuario); aqui vai com qual provedor a analise foi feita
     return f"{texto}; análise: {pedido.provedor_ia}" if pedido.provedor_ia else texto
 

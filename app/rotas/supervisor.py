@@ -100,7 +100,7 @@ def relatorio_ia():
     sessao = abrir_sessao()
     try:
         inc_dao = IncidenteDAO(sessao)
-        ctx["incidentes"] = inc_dao.listar_todos()
+        ctx["incidentes"] = [i for i in inc_dao.listar_todos() if not i.simulado]   # resumo oficial
     finally:
         sessao.close()
     return render_template("supervisor/relatorio_ia.html", **ctx)

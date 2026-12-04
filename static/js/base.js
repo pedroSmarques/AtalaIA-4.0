@@ -490,8 +490,8 @@ function initRelatorios() {
   form.addEventListener('input', e => limparErro(e.target));
   analise.addEventListener('input', () => { analiseContagem.textContent = String(analise.value.length); });
   // mudou tipo ou período depois de gerar: a análise antiga não vale mais
-  [tipo, inicio, fim].forEach(el => el.addEventListener('change', () => {
-    if (!analiseCampo.hidden) mostrarStatus('Você mudou o tipo ou o período. Gere a análise de novo para atualizar os números.', 'aviso');
+  [tipo, inicio, fim, $('relSimulacoes')].forEach(el => el.addEventListener('change', () => {
+    if (!analiseCampo.hidden) mostrarStatus('Você mudou o tipo, o período ou as simulações. Gere a análise de novo para atualizar os números.', 'aviso');
   }));
   // fechar o modal faz form.reset(): limpa também o aviso de status e a análise
   form.addEventListener('reset', () => {

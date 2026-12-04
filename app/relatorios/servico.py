@@ -63,6 +63,7 @@ class Pedido:
     observacoes: str
     analise: str = ""          # texto da analise (da IA ou do resumo automatico), ja revisado pela pessoa
     provedor_ia: str = ""      # "gemini", "automatico" ou "" (sem analise): so para o log
+    incluir_simulacoes: bool = False   # incidentes simulados ficam fora, salvo se a pessoa marcar
 
 
 def validar_pedido(form, cargo: str) -> Pedido:
@@ -99,7 +100,7 @@ def validar_pedido(form, cargo: str) -> Pedido:
     elif provedor not in (PROVEDOR_GEMINI, PROVEDOR_AUTOMATICO):
         provedor = "manual"
 
-    return Pedido(tipo, inicio, fim, observacoes, analise, provedor)
+    return Pedido(tipo, inicio, fim, observacoes, analise, provedor, form.get("incluir_simulacoes") == "1")
 
 
 def validar_destinatario(texto: str) -> str:
@@ -119,6 +120,11 @@ def _pct(valor: float) -> str:
     return f"{valor:.0f}%"
 
 
+def _oficiais(pedido: Pedido) -> list:
+    """Filtro das estatisticas oficiais: sem os incidentes simulados."""
+    return [] if pedido.incluir_simulacoes else [Incidente.simulado.is_(False)]
+
+
 def coletar_dados(sessao, pedido: Pedido) -> dict:
     """
     Devolve tudo que o PDF precisa, ja em texto:
@@ -130,14 +136,15 @@ def coletar_dados(sessao, pedido: Pedido) -> dict:
     incidentes = (
         sessao.query(Incidente)
         .options(joinedload(Incidente.camera).joinedload(Camera.setor), joinedload(Incidente.tipo_infracao))
-        .filter(Incidente.data_hora_deteccao >= de, Incidente.data_hora_deteccao < ate)
+        .filter(Incidente.data_hora_deteccao >= de, Incidente.data_hora_deteccao < ate, *_oficiais(pedido))
         .order_by(Incidente.data_hora_deteccao.desc())
         .all()
     )
 
-    if pedido.tipo == "incidentes":
-        return _dados_incidentes(incidentes)
-    return _dados_cameras(sessao, incidentes)
+    dados = _dados_incidentes(incidentes) if pedido.tipo == "incidentes" else _dados_cameras(sessao, incidentes)
+    if any(i.simulado for i in incidentes):
+        dados["aviso"] = f"{dados['aviso']} Inclui incidentes simulados.".strip()
+    return dados
 
 
 def _dados_incidentes(incidentes: list) -> dict:
@@ -255,7 +262,7 @@ def montar_dados_ia(sessao, pedido: Pedido, cargo: str) -> dict:
     incidentes = (
         sessao.query(Incidente)
         .options(joinedload(Incidente.camera).joinedload(Camera.setor), joinedload(Incidente.tipo_infracao))
-        .filter(Incidente.data_hora_deteccao >= de, Incidente.data_hora_deteccao < ate)
+        .filter(Incidente.data_hora_deteccao >= de, Incidente.data_hora_deteccao < ate, *_oficiais(pedido))
         .all()
     )
     cameras = sessao.query(Camera).options(joinedload(Camera.setor)).order_by(Camera.codigo_identificador).all()
@@ -313,7 +320,8 @@ def montar_dados_ia(sessao, pedido: Pedido, cargo: str) -> dict:
         anterior_de, anterior_ate = de - timedelta(days=dias), de
         anterior = (
             sessao.query(Incidente)
-            .filter(Incidente.data_hora_deteccao >= anterior_de, Incidente.data_hora_deteccao < anterior_ate)
+            .filter(Incidente.data_hora_deteccao >= anterior_de, Incidente.data_hora_deteccao < anterior_ate,
+                    *_oficiais(pedido))
             .count()
         )
         reais = total - por_status[StatusAtendimentoEnum.falso_positivo.value]
