@@ -1,5 +1,7 @@
 from sqlalchemy.orm import Session
-from src.models import Setor, NivelRiscoEnum
+
+from src.models import NivelRiscoEnum, Setor
+
 
 class SetorDAO:
     def __init__(self, db: Session):
@@ -8,12 +10,15 @@ class SetorDAO:
     def listar_todos(self) -> list[Setor]:
         """Todos os setores, em ordem alfabetica (sem diferenciar maiuscula nem acento)."""
         from app.setores import chave_do_nome
+
         return sorted(self.db.query(Setor).all(), key=lambda s: chave_do_nome(s.nome_setor))
 
     def buscar_por_id(self, id_setor: int) -> Setor | None:
         return self.db.query(Setor).filter(Setor.id_setor == id_setor).first()
 
-    def atualizar(self, id_setor: int, nome_setor: str, nivel_risco: NivelRiscoEnum, descricao: str = None) -> Setor | None:
+    def atualizar(
+        self, id_setor: int, nome_setor: str, nivel_risco: NivelRiscoEnum, descricao: str = None
+    ) -> Setor | None:
         setor = self.buscar_por_id(id_setor)
         if not setor:
             return None

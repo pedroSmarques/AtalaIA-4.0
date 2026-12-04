@@ -1,6 +1,9 @@
-from sqlalchemy.orm import Session
 from datetime import datetime
+
+from sqlalchemy.orm import Session
+
 from src.models import NotificacaoPush, StatusEnvioEnum
+
 
 class NotificacaoPushDAO:
     def __init__(self, db: Session):
@@ -11,7 +14,7 @@ class NotificacaoPushDAO:
             data_hora_envio=datetime.now(),
             status_envio=status_envio,
             fk_Usuarios_id_usuario=id_usuario,
-            fk_Incidente_id_incidente=id_incidente
+            fk_Incidente_id_incidente=id_incidente,
         )
         self.db.add(nova_notificacao)
         self.db.commit()

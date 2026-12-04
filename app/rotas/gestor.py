@@ -1,19 +1,22 @@
-from flask import Blueprint, render_template, abort, request, redirect, url_for, flash
-from app.autenticacao.decoradores import perfil_requerido
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+
 from app.auditoria import registrar_acao
+from app.autenticacao.decoradores import perfil_requerido
 from app.contexto import contexto_usuario as _contexto_usuario
 from app.rotas.comum import buscar_incidente_ou_404
 from app.setores import ler_setor_do_form, nome_livre, validar_nome
 from app.validacao import limpar_texto
-from src.database import abrir_sessao
 from app.visao.fonte import fonte_valida
 from src.dao.camera_dao import CameraDAO
 from src.dao.incidente_dao import IncidenteDAO
 from src.dao.log_dao import LogDAO
 from src.dao.setor_dao import SetorDAO
 from src.dao.verificacao_epi_dao import VerificacaoEpiDAO
+from src.database import abrir_sessao
 from src.models import (
-    CargoEnum, NivelRiscoEnum, StatusCameraEnum,
+    CargoEnum,
+    NivelRiscoEnum,
+    StatusCameraEnum,
 )
 
 gestor_bp = Blueprint("gestor", __name__, url_prefix="/gestor")
@@ -34,18 +37,20 @@ def inicio():
         cameras_ativas = sum(1 for c in todas_cameras if c.status == StatusCameraEnum.ativa)
         cameras_total = len(todas_cameras)
 
-        incidentes_abertos = inc_dao.contar_abertos()   # pendentes + em atendimento
+        incidentes_abertos = inc_dao.contar_abertos()  # pendentes + em atendimento
         incidentes_hoje = inc_dao.contar_hoje()
         incidentes_recentes = inc_dao.listar_recentes(limite=5)
 
-        ctx.update({
-            "cameras_ativas": cameras_ativas,
-            "cameras_total": cameras_total,
-            "incidentes_hoje": incidentes_hoje,
-            "incidentes_abertos": incidentes_abertos,
-            "incidentes_recentes": incidentes_recentes,
-            "conformidade_pct": VerificacaoEpiDAO(sessao).conformidade(),   # None ate a camera conferir alguem hoje
-        })
+        ctx.update(
+            {
+                "cameras_ativas": cameras_ativas,
+                "cameras_total": cameras_total,
+                "incidentes_hoje": incidentes_hoje,
+                "incidentes_abertos": incidentes_abertos,
+                "incidentes_recentes": incidentes_recentes,
+                "conformidade_pct": VerificacaoEpiDAO(sessao).conformidade(),  # None ate a camera conferir alguem hoje
+            }
+        )
     finally:
         sessao.close()
     return render_template("gestor/inicio.html", **ctx)
@@ -84,13 +89,15 @@ def cameras():
         ativas = sum(1 for c in lista if c.status == StatusCameraEnum.ativa)
         inativas = sum(1 for c in lista if c.status == StatusCameraEnum.inativa)
         manutencao = sum(1 for c in lista if c.status.value == "manutenção")
-        ctx.update({
-            "cameras": lista,
-            "cameras_ativas": ativas,
-            "cameras_inativas": inativas,
-            "cameras_manutencao": manutencao,
-            "setores": SetorDAO(sessao).listar_todos(),
-        })
+        ctx.update(
+            {
+                "cameras": lista,
+                "cameras_ativas": ativas,
+                "cameras_inativas": inativas,
+                "cameras_manutencao": manutencao,
+                "setores": SetorDAO(sessao).listar_todos(),
+            }
+        )
     finally:
         sessao.close()
     return render_template("gestor/cameras.html", **ctx)
@@ -133,6 +140,7 @@ def logs():
 # Cadastros: usuarios, setores e cameras (POST -> grava -> redireciona com aviso)
 # =====================================================================
 
+
 def _voltar(endpoint: str):
     return redirect(url_for(endpoint))
 
@@ -154,6 +162,7 @@ def _valor_enum(enum_cls, texto: str):
 # Contas de gestor e supervisor sao geridas so pelo Tecnico de TI (app/rotas/tecnico.py).
 
 # ---------- Setores ----------
+
 
 def _ler_setor():
     nome, erro_nome = validar_nome(request.form.get("nome_setor"))
@@ -177,7 +186,7 @@ def criar_setor():
     nome, nivel, descricao = dados
     sessao = abrir_sessao()
     try:
-        _, erro = nome_livre(sessao, nome)   # nao repete outro setor (ignora acento e maiuscula)
+        _, erro = nome_livre(sessao, nome)  # nao repete outro setor (ignora acento e maiuscula)
         if erro:
             return _erro(erro, "gestor.setores")
         novo = SetorDAO(sessao).criar(nome, nivel, descricao)
@@ -214,6 +223,7 @@ def editar_setor(id_setor: int):
 
 # ---------- Cameras ----------
 
+
 def ler_dados_da_camera(form, completo: bool = True):
     """
     Valida os campos de camera. completo=True inclui o codigo (gestor; o setor e lido a parte,
@@ -227,8 +237,10 @@ def ler_dados_da_camera(form, completo: bool = True):
     except ValueError:
         fps = 0
     if not url or len(url) > 512 or not fonte_valida(url):
-        return None, ("Informe a fonte da câmera: uma URL (rtsp://, http://...), "
-                      "o número da webcam (0, 1) ou um arquivo de vídeo (.mp4, .avi).")
+        return None, (
+            "Informe a fonte da câmera: uma URL (rtsp://, http://...), "
+            "o número da webcam (0, 1) ou um arquivo de vídeo (.mp4, .avi)."
+        )
     if not 1 <= fps <= 60:
         return None, "O FPS deve ser um número entre 1 e 60."
     if status is None:
@@ -257,8 +269,11 @@ def criar_camera():
         if CameraDAO(sessao).buscar_por_codigo(dados["codigo_identificador"]):
             return _erro("Já existe uma câmera com este código.", "gestor.cameras")
         nova = CameraDAO(sessao).criar(
-            dados["codigo_identificador"], dados["url_rtsp_stream"], dados["status"],
-            dados["fps_operacao"], dados["fk_Setor_id_setor"],
+            dados["codigo_identificador"],
+            dados["url_rtsp_stream"],
+            dados["status"],
+            dados["fps_operacao"],
+            dados["fk_Setor_id_setor"],
         )
         id_nova = nova.id_camera
     finally:

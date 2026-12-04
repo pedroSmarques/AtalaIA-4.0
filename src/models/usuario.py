@@ -1,18 +1,23 @@
 import enum
-from sqlalchemy import Boolean, Column, Integer, String, DateTime, Enum, func
+
+from sqlalchemy import Boolean, Column, DateTime, Enum, Integer, String, func
 from sqlalchemy.orm import relationship
+
 from app.database import Base
 from src.models.associacoes import setor_usuario
+
 
 class CargoEnum(str, enum.Enum):
     Gestor = "Gestor"
     Supervisor = "Supervisor"
     Tecnico = "Tecnico"
 
+
 class StatusContaEnum(str, enum.Enum):
     ativo = "ativo"
     inativo = "inativo"
     bloqueado = "bloqueado"
+
 
 class Usuario(Base):
     __tablename__ = "Usuarios"
@@ -36,8 +41,9 @@ class Usuario(Base):
     setores = relationship("Setor", secondary=setor_usuario, back_populates="usuarios")
     incidentes_atendidos = relationship("Incidente", back_populates="responsavel")
     notificacoes = relationship("NotificacaoPush", back_populates="usuario")
-    inscricoes_push = relationship("InscricaoPush", back_populates="usuario",
-                                   cascade="all, delete-orphan", passive_deletes=True)
+    inscricoes_push = relationship(
+        "InscricaoPush", back_populates="usuario", cascade="all, delete-orphan", passive_deletes=True
+    )
     logs = relationship("Log", back_populates="usuario")
 
     def __repr__(self):

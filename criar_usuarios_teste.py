@@ -10,6 +10,7 @@ ATENCAO (modo interativo): a digitacao da senha fica INVISIVEL no terminal.
 Isso e normal — e um recurso de seguranca do sistema operacional. Pressione Enter
 sem digitar nada para gerar uma senha forte automaticamente.
 """
+
 import sys
 import secrets
 import string
@@ -24,7 +25,12 @@ from app.config import Config
 from src.database import inicializar_banco, abrir_sessao, Base, obter_engine, garantir_colunas_novas
 from src.models import Usuario, CargoEnum, StatusContaEnum
 from src.models import (  # noqa: F401
-    Setor, Camera, Incidente, TipoInfracao, NotificacaoPush, Log
+    Setor,
+    Camera,
+    Incidente,
+    TipoInfracao,
+    NotificacaoPush,
+    Log,
 )
 
 
@@ -136,11 +142,13 @@ def main():
 
             existente = sessao.query(Usuario).filter(Usuario.email == email).first()
             if existente:
-                credenciais_finais.append({
-                    "cargo": cargo_nome,
-                    "email": email,
-                    "senha": senha_env or "(ver .env)",
-                })
+                credenciais_finais.append(
+                    {
+                        "cargo": cargo_nome,
+                        "email": email,
+                        "senha": senha_env or "(ver .env)",
+                    }
+                )
                 if not modo_auto and not modo_resetar:
                     print(f"[{cargo_nome}] {email} ja existe — ignorando.")
                 continue
@@ -165,11 +173,13 @@ def main():
             sessao.add(novo)
             sessao.commit()
 
-            credenciais_finais.append({
-                "cargo": cargo_nome,
-                "email": email,
-                "senha": senha,
-            })
+            credenciais_finais.append(
+                {
+                    "cargo": cargo_nome,
+                    "email": email,
+                    "senha": senha,
+                }
+            )
 
             if not modo_auto and not modo_resetar:
                 print()

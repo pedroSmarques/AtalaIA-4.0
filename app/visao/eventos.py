@@ -11,6 +11,7 @@ Ponto unico de "novo incidente": quem precisa reagir (notificacao push, e-mail, 
 Os ouvintes rodam na thread da camera, um depois do outro: tem que ser rapido (para algo lento, abra uma thread).
 Se um ouvinte falhar, o erro e registrado no log e os demais continuam; a deteccao nunca para por causa deles.
 """
+
 import logging
 from dataclasses import asdict, dataclass
 from datetime import datetime
@@ -26,11 +27,11 @@ class NovoIncidente:
     id_setor: int | None
     nome_setor: str | None
     id_tipo: int
-    tipo: str            # "Sem capacete" | "Sem óculos" | "Sem capacete e óculos"
-    gravidade: str       # leve | media | grave | critica
-    confianca: float     # 0 a 1
+    tipo: str  # "Sem capacete" | "Sem óculos" | "Sem capacete e óculos"
+    gravidade: str  # leve | media | grave | critica
+    confianca: float  # 0 a 1
     data_hora: datetime
-    foto: str            # caminho relativo a static/ (ex.: uploads/incidentes/cam1_....jpg)
+    foto: str  # caminho relativo a static/ (ex.: uploads/incidentes/cam1_....jpg)
 
     def como_dict(self) -> dict:
         dados = asdict(self)

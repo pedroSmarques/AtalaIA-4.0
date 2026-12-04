@@ -1,4 +1,5 @@
 """Navegacao pelo celular: http no IP da rede local e https pelo tunel (X-Forwarded-Proto)."""
+
 import os
 
 import pytest
@@ -16,7 +17,7 @@ class _Aparelho:
     """Cliente de teste preso a um endereco: toda requisicao sai com o mesmo Host."""
 
     def __init__(self, cliente, host):
-        self.cliente, self.base = cliente, f"http://{host}"   # atras do tunel o Flask tambem recebe http
+        self.cliente, self.base = cliente, f"http://{host}"  # atras do tunel o Flask tambem recebe http
 
     def get(self, url, **kw):
         return self.cliente.get(url, base_url=self.base, **kw)
@@ -43,7 +44,7 @@ def _conferir_cookies(resposta, https: bool):
         nome = cookie.split("=")[0]
         assert ("Secure" in atributos) is https, f"{nome}: Secure errado para https={https}"
         assert "SameSite=Lax" in atributos, nome
-        if not nome.startswith("csrf_"):   # o CSRF precisa ser lido pelo JavaScript
+        if not nome.startswith("csrf_"):  # o CSRF precisa ser lido pelo JavaScript
             assert "HttpOnly" in atributos, nome
 
 
@@ -60,9 +61,10 @@ def _telas(app, prefixo: str, ids: dict) -> list[str]:
 
 @pytest.fixture
 def ids(app, dados_de_exemplo):
+    from app.seguranca.eventos import registrar_evento
     from src.database import abrir_sessao
     from src.models import Camera, EventoSeguranca, Incidente
-    from app.seguranca.eventos import registrar_evento
+
     with app.test_request_context("/"):
         registrar_evento("ACESSO_NEGADO", trecho="teste de navegacao")
     sessao = abrir_sessao()
@@ -91,8 +93,14 @@ def test_login_navegacao_e_logout(app, usuarios_teste, ids, csrf_ligado, perfil,
     r = entrar(cliente, usuarios_teste[f"{perfil}_email"])
     _conferir_cookies(r, https)
     nomes = {c.split("=")[0] for c in r.headers.getlist("Set-Cookie")}
-    assert {"access_token_cookie", "refresh_token_cookie", "csrf_access_token", "csrf_refresh_token", "session"} <= nomes
-    assert not r.headers["Location"].startswith("http")   # redirecionamento relativo: mantem o esquema
+    assert {
+        "access_token_cookie",
+        "refresh_token_cookie",
+        "csrf_access_token",
+        "csrf_refresh_token",
+        "session",
+    } <= nomes
+    assert not r.headers["Location"].startswith("http")  # redirecionamento relativo: mantem o esquema
 
     telas = _telas(app, PERFIS[perfil], ids)
     assert len(telas) >= 3

@@ -6,6 +6,7 @@ abre o tunel no dominio fixo. Le NGROK_DOMINIO e PORTA do .env. Nao le nem grava
 authtoken: ele fica na configuracao do proprio ngrok (ngrok config add-authtoken ...).
 Para encerrar o tunel: Ctrl+C ou feche esta janela. Usa so a biblioteca padrao do Python.
 """
+
 import os
 import shutil
 import socket
@@ -80,7 +81,11 @@ def main() -> int:
     print("Sistema no ar. Abrindo o tunel...")
     processo = subprocess.Popen(
         [exe, "http", f"--url=https://{DOMINIO}", str(PORTA), "--log=stdout", "--log-format=logfmt"],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     mostrou = False
     try:

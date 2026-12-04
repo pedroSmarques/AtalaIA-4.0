@@ -9,7 +9,7 @@ if __name__ == "__main__":
         data="dataset/data.yaml",
         epochs=100,
         imgsz=640,
-        batch=8,       # Se der erro de memória (CUDA out of memory), mude para 4
+        batch=8,  # Se der erro de memória (CUDA out of memory), mude para 4
         workers=2,
-        device=0       # Usa a sua GeForce GTX 1650
-)
+        device=0,  # Usa a sua GeForce GTX 1650
+    )

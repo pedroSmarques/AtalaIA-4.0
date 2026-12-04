@@ -9,6 +9,7 @@ Registrar nunca derruba a requisicao: qualquer falha aqui so vai para o log do s
 Quando o mesmo IP passa de N eventos em 5 minutos (N configuravel na tela do tecnico),
 os tecnicos recebem uma notificacao push (no maximo uma por IP a cada 5 minutos).
 """
+
 import logging
 import threading
 import time
@@ -27,22 +28,22 @@ log = logging.getLogger("atalaia.seguranca")
 
 # tipo -> (gravidade, texto da tela)
 TIPOS = {
-    "SQL_INJECTION":        (GravidadeEventoEnum.alta,    "Padrão de SQL injection"),
-    "XSS":                  (GravidadeEventoEnum.alta,    "Padrão de XSS"),
-    "RATE_LIMIT":           (GravidadeEventoEnum.alta,    "Limite de tentativas atingido"),
-    "LOGIN_FALHO_REPETIDO": (GravidadeEventoEnum.media,   "Login falho repetido"),
-    "CSRF_INVALIDO":        (GravidadeEventoEnum.media,   "Token CSRF ausente ou inválido"),
-    "JWT_INVALIDO":         (GravidadeEventoEnum.media,   "Token de sessão adulterado ou inválido"),
-    "JWT_EXCESSO":          (GravidadeEventoEnum.alta,    "Tokens inválidos/expirados em excesso"),
-    "SESSAO_REVOGADA":      (GravidadeEventoEnum.media,   "Sessão de conta desativada"),
-    "ACESSO_NEGADO":        (GravidadeEventoEnum.baixa,   "Acesso negado (403)"),
-    "UPLOAD_RECUSADO":      (GravidadeEventoEnum.media,   "Upload recusado"),
+    "SQL_INJECTION": (GravidadeEventoEnum.alta, "Padrão de SQL injection"),
+    "XSS": (GravidadeEventoEnum.alta, "Padrão de XSS"),
+    "RATE_LIMIT": (GravidadeEventoEnum.alta, "Limite de tentativas atingido"),
+    "LOGIN_FALHO_REPETIDO": (GravidadeEventoEnum.media, "Login falho repetido"),
+    "CSRF_INVALIDO": (GravidadeEventoEnum.media, "Token CSRF ausente ou inválido"),
+    "JWT_INVALIDO": (GravidadeEventoEnum.media, "Token de sessão adulterado ou inválido"),
+    "JWT_EXCESSO": (GravidadeEventoEnum.alta, "Tokens inválidos/expirados em excesso"),
+    "SESSAO_REVOGADA": (GravidadeEventoEnum.media, "Sessão de conta desativada"),
+    "ACESSO_NEGADO": (GravidadeEventoEnum.baixa, "Acesso negado (403)"),
+    "UPLOAD_RECUSADO": (GravidadeEventoEnum.media, "Upload recusado"),
 }
 
-JANELA_IP = timedelta(minutes=5)        # janela do alerta "mesmo IP com muitos eventos"
-ESPERA_ALERTA_IP = 300                  # segundos entre dois alertas do mesmo IP
-LOGIN_FALHO_A_PARTIR = 3                # registra "login falho repetido" a partir da 3a falha em 5 min
-JWT_LIMITE = 5                          # tokens rejeitados do mesmo IP em 5 min = "em excesso"
+JANELA_IP = timedelta(minutes=5)  # janela do alerta "mesmo IP com muitos eventos"
+ESPERA_ALERTA_IP = 300  # segundos entre dois alertas do mesmo IP
+LOGIN_FALHO_A_PARTIR = 3  # registra "login falho repetido" a partir da 3a falha em 5 min
+JWT_LIMITE = 5  # tokens rejeitados do mesmo IP em 5 min = "em excesso"
 JWT_JANELA = 300
 
 _ultimo_alerta: dict[str, float] = {}
@@ -67,13 +68,15 @@ def _id_usuario_da_requisicao() -> int | None:
         return None
     try:
         from flask_jwt_extended import decode_token
+
         return int(decode_token(token, allow_expired=True)["sub"])
     except Exception:
         return None
 
 
-def registrar_evento(tipo: str, trecho: str | None = None, gravidade: GravidadeEventoEnum | None = None,
-                     id_usuario: int | None = None) -> None:
+def registrar_evento(
+    tipo: str, trecho: str | None = None, gravidade: GravidadeEventoEnum | None = None, id_usuario: int | None = None
+) -> None:
     try:
         gravidade = gravidade or TIPOS.get(tipo, (GravidadeEventoEnum.media,))[0]
         ip = _ip()
@@ -84,8 +87,13 @@ def registrar_evento(tipo: str, trecho: str | None = None, gravidade: GravidadeE
         sessao = abrir_sessao()
         try:
             EventoSegurancaDAO(sessao).registrar(
-                tipo, gravidade, ip, metodo=metodo, rota=rota,
-                trecho=limpar_trecho(trecho) if trecho else None, id_usuario=id_usuario,
+                tipo,
+                gravidade,
+                ip,
+                metodo=metodo,
+                rota=rota,
+                trecho=limpar_trecho(trecho) if trecho else None,
+                id_usuario=id_usuario,
             )
             _conferir_alerta_ip(sessao, ip)
         finally:
@@ -110,12 +118,17 @@ def _conferir_alerta_ip(sessao, ip: str) -> bool:
             return False
         _ultimo_alerta[ip] = agora
     from app.manutencao.push_cargos import enviar_para_cargos
-    enviar_para_cargos([CargoEnum.Tecnico], {
-        "titulo": "Alerta de segurança — ATALAIA",
-        "corpo": f"O IP {ip} gerou {total} eventos de segurança em 5 min · {datetime.now():%H:%M}",
-        "tag": f"seguranca-{ip}"[:60],
-        "url": f"/tecnico/logs?ip={ip}",
-    }, topico=f"seg-{ip}".replace(".", "-").replace(":", "-"))
+
+    enviar_para_cargos(
+        [CargoEnum.Tecnico],
+        {
+            "titulo": "Alerta de segurança — ATALAIA",
+            "corpo": f"O IP {ip} gerou {total} eventos de segurança em 5 min · {datetime.now():%H:%M}",
+            "tag": f"seguranca-{ip}"[:60],
+            "url": f"/tecnico/logs?ip={ip}",
+        },
+        topico=f"seg-{ip}".replace(".", "-").replace(":", "-"),
+    )
     return True
 
 

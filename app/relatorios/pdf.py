@@ -3,6 +3,7 @@ Gera o PDF do relatorio com fpdf2 (no servidor).
 Usa as fontes padrao do PDF (Helvetica): acentos do portugues funcionam; caracteres
 fora do alfabeto latino (emoji, por exemplo) viram "?" para nao quebrar a geracao.
 """
+
 import os
 from datetime import datetime
 

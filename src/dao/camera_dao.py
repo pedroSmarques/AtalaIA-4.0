@@ -1,17 +1,26 @@
 from sqlalchemy.orm import Session
+
 from src.models import Camera, StatusCameraEnum
+
 
 class CameraDAO:
     def __init__(self, db: Session):
         self.db = db
 
-    def criar(self, codigo_identificador: str, url_rtsp_stream: str, status: StatusCameraEnum, fps_operacao: int, fk_Setor_id_setor: int) -> Camera:
+    def criar(
+        self,
+        codigo_identificador: str,
+        url_rtsp_stream: str,
+        status: StatusCameraEnum,
+        fps_operacao: int,
+        fk_Setor_id_setor: int,
+    ) -> Camera:
         nova_camera = Camera(
             codigo_identificador=codigo_identificador,
             url_rtsp_stream=url_rtsp_stream,
             status=status,
             fps_operacao=fps_operacao,
-            fk_Setor_id_setor=fk_Setor_id_setor
+            fk_Setor_id_setor=fk_Setor_id_setor,
         )
         self.db.add(nova_camera)
         self.db.commit()

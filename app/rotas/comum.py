@@ -1,6 +1,7 @@
 """
 Controller (MVC): funcoes de apoio usadas por mais de um blueprint de app/rotas/.
 """
+
 from flask import abort
 
 from src.dao.incidente_dao import IncidenteDAO

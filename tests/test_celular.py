@@ -1,4 +1,5 @@
 """Acesso pelo celular: PWA (manifesto, service worker, icones) e rotulo do cargo."""
+
 from app.contexto import rotulo_do_cargo
 from src.models import CargoEnum
 from tests.conftest import entrar

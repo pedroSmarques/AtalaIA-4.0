@@ -43,3 +43,7 @@ static/uploads/
 # Fotos de coleta e de diagnostico das cameras (imagens de pessoas)
 visao_computacional/dataset_coleta/
 visao_computacional/diagnostico/
+
+# Cache das ferramentas de formatacao
+.ruff_cache/
+node_modules/

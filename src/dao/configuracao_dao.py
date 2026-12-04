@@ -4,9 +4,9 @@ from src.models import ConfiguracaoSistema
 
 # Valores usados enquanto o tecnico nao muda nada na tela
 PADROES = {
-    "email_responsavel_ti": "coordenacao.ti@atalaia.com",   # cargo superior do tecnico (comunicado de camera)
+    "email_responsavel_ti": "coordenacao.ti@atalaia.com",  # cargo superior do tecnico (comunicado de camera)
     "cargo_responsavel_ti": "Coordenação de TI",
-    "alerta_ip_limite": "10",                                # push ao tecnico: mesmo IP com mais de N eventos em 5 min
+    "alerta_ip_limite": "10",  # push ao tecnico: mesmo IP com mais de N eventos em 5 min
 }
 
 

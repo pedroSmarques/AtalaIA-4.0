@@ -2,6 +2,7 @@
 Rotas da simulacao: so gestor e tecnico, com login (JWT) e token CSRF (sao POST).
 Quem simulou ou limpou fica nos logs do sistema (usuario, IP e horario).
 """
+
 from flask import Blueprint, current_app, flash, jsonify, redirect, request, url_for
 from flask_jwt_extended import get_jwt_identity
 
@@ -16,7 +17,7 @@ QUEM_SIMULA = ("Gestor", "Tecnico")
 
 
 def _pasta() -> str:
-    return current_app.config.get("PASTA_INCIDENTES", PASTA_INCIDENTES)   # os testes usam pasta temporaria
+    return current_app.config.get("PASTA_INCIDENTES", PASTA_INCIDENTES)  # os testes usam pasta temporaria
 
 
 @simulacao_bp.route("/incidente", methods=["POST"])
@@ -27,8 +28,11 @@ def simular():
         return jsonify({"ok": False, "mensagem": f"Aguarde {espera} s para simular de novo."}), 429
     try:
         id_incidente, descricao = servico.simular(
-            request.form.get("camera", type=int), request.form.get("epi", ""), request.form.get("gravidade", ""),
-            gerenciador=current_app.extensions.get("cameras"), pasta=_pasta(),
+            request.form.get("camera", type=int),
+            request.form.get("epi", ""),
+            request.form.get("gravidade", ""),
+            gerenciador=current_app.extensions.get("cameras"),
+            pasta=_pasta(),
         )
     except ValueError as erro:
         return jsonify({"ok": False, "mensagem": str(erro)}), 400
@@ -41,6 +45,8 @@ def simular():
 def limpar():
     total = servico.limpar_simulacoes(_pasta())
     registrar_acao("SIMULACOES_LIMPAS", f"{total} incidente(s) simulado(s) removido(s)", tabela="Incidente")
-    flash(f"{total} simulação(ões) removida(s)." if total else "Não há simulações para remover.",
-          "sucesso" if total else "aviso")
+    flash(
+        f"{total} simulação(ões) removida(s)." if total else "Não há simulações para remover.",
+        "sucesso" if total else "aviso",
+    )
     return redirect(url_for("perfil.meu_perfil"))

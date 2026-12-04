@@ -4,6 +4,7 @@ Deteccao de padroes de SQL injection e XSS em parametros e formularios.
 So DETECTA e registra (app/seguranca/eventos.py). A protecao continua a de sempre:
 o SQLAlchemy usa parametros (nada vira SQL) e o Jinja escapa tudo o que vai para a tela.
 """
+
 import html
 import re
 from urllib.parse import unquote_plus
@@ -15,9 +16,9 @@ _CAMPOS_SENSIVEIS = ("senha", "password", "csrf", "token", "secret", "chave", "a
 
 _SQLI = [
     r"\bunion\b(\s+all)?\s+select\b",
-    r"'\s*(or|and)\s+['\"\w]+\s*(=|like|<|>)",        # ' or '1'='1   ' and 1=1
-    r"\b(or|and)\s+\d+\s*=\s*\d+",                    # or 1=1
-    r"'\s*(--|#|/\*)",                                # ' --   '#   '/*
+    r"'\s*(or|and)\s+['\"\w]+\s*(=|like|<|>)",  # ' or '1'='1   ' and 1=1
+    r"\b(or|and)\s+\d+\s*=\s*\d+",  # or 1=1
+    r"'\s*(--|#|/\*)",  # ' --   '#   '/*
     r";\s*(drop|delete|insert|update|alter|truncate|create|exec|shutdown)\b",
     r"\b(drop|truncate)\s+table\b",
     r"\bselect\b[^\n]{0,80}\bfrom\b",

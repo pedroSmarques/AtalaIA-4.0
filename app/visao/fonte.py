@@ -4,6 +4,7 @@ Fonte de video de uma camera. O campo de URL da camera aceita:
   - numero de webcam: "0", "1"
   - arquivo de video: videos/demo.mp4 (relativo a pasta do projeto) ou caminho completo
 """
+
 import os
 import sys
 import threading
@@ -15,7 +16,7 @@ from app.visao.config import caminho_do_projeto
 
 ESQUEMAS_URL = ("rtsp://", "rtsps://", "http://", "https://")
 EXTENSOES_VIDEO = (".mp4", ".avi", ".mkv", ".mov", ".webm", ".m4v")
-TEMPO_LIMITE_MS = 5000   # para abrir e para ler da rede; sem isso o OpenCV pode travar ~30 s
+TEMPO_LIMITE_MS = 5000  # para abrir e para ler da rede; sem isso o OpenCV pode travar ~30 s
 
 
 def tipo_da_fonte(texto: str) -> str | None:
@@ -54,6 +55,7 @@ def fonte_configurada(config: dict) -> str:
         from src.dao.camera_dao import CameraDAO
         from src.database import abrir_sessao, inicializar_banco
         from src.models import StatusCameraEnum
+
         inicializar_banco(Config.DATABASE_URL)
         sessao = abrir_sessao()
         try:
@@ -70,6 +72,7 @@ def fonte_configurada(config: dict) -> str:
 def droidcam_ocupado(url: str) -> bool:
     """O DroidCam responde uma pagina 'DroidCam is Busy' quando outro programa ja esta com o video."""
     from urllib.request import urlopen
+
     try:
         with urlopen(url, timeout=2) as resposta:
             if "text/html" not in resposta.headers.get("Content-Type", ""):
@@ -85,14 +88,22 @@ def dica_de_conexao(texto: str) -> str:
     if tipo == "url":
         if ":4747" in texto:
             if droidcam_ocupado(texto):
-                return ("O DroidCam esta ocupado (aceita um programa por vez). Feche a aba do navegador "
-                        "ou o outro programa que esta usando a camera e tente de novo.")
-            return ("Nao foi possivel conectar ao DroidCam. Abra o app DroidCam no iPhone, "
-                    "confira se o iPhone e o PC estao na mesma rede e teste a URL no navegador.")
-        return "Nao foi possivel conectar a camera. Confira se a camera e o PC estao na mesma rede e se a URL esta certa."
+                return (
+                    "O DroidCam esta ocupado (aceita um programa por vez). Feche a aba do navegador "
+                    "ou o outro programa que esta usando a camera e tente de novo."
+                )
+            return (
+                "Nao foi possivel conectar ao DroidCam. Abra o app DroidCam no iPhone, "
+                "confira se o iPhone e o PC estao na mesma rede e teste a URL no navegador."
+            )
+        return (
+            "Nao foi possivel conectar a camera. Confira se a camera e o PC estao na mesma rede e se a URL esta certa."
+        )
     if tipo == "webcam":
-        return (f"Webcam {texto} nao encontrada. Feche outros programas que usam a camera; "
-                "se for o DroidCam por USB, abra o cliente DroidCam no PC e clique em Start.")
+        return (
+            f"Webcam {texto} nao encontrada. Feche outros programas que usam a camera; "
+            "se for o DroidCam por USB, abra o cliente DroidCam no PC e clique em Start."
+        )
     if tipo == "arquivo":
         caminho = interpretar_fonte(texto)
         if not os.path.exists(caminho):
@@ -107,10 +118,16 @@ def abrir_captura(fonte: int | str) -> cv2.VideoCapture:
         api = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY
         return cv2.VideoCapture(fonte, api)
     if fonte.lower().startswith(ESQUEMAS_URL):
-        return cv2.VideoCapture(fonte, cv2.CAP_FFMPEG, [
-            cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, TEMPO_LIMITE_MS,
-            cv2.CAP_PROP_READ_TIMEOUT_MSEC, TEMPO_LIMITE_MS,
-        ])
+        return cv2.VideoCapture(
+            fonte,
+            cv2.CAP_FFMPEG,
+            [
+                cv2.CAP_PROP_OPEN_TIMEOUT_MSEC,
+                TEMPO_LIMITE_MS,
+                cv2.CAP_PROP_READ_TIMEOUT_MSEC,
+                TEMPO_LIMITE_MS,
+            ],
+        )
     return cv2.VideoCapture(fonte)
 
 
@@ -175,9 +192,9 @@ class Captura:
             espera = self._proximo - time.monotonic()
             if espera > 0:
                 time.sleep(espera)
-            self._proximo = max(self._proximo + self._intervalo, time.monotonic())   # atrasou: nao le em rajada
+            self._proximo = max(self._proximo + self._intervalo, time.monotonic())  # atrasou: nao le em rajada
             ok, quadro = self._cap.read()
-            if not ok:   # fim do video: recomeca
+            if not ok:  # fim do video: recomeca
                 self._cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
                 ok, quadro = self._cap.read()
             return quadro if ok else None

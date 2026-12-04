@@ -15,7 +15,7 @@ def ip_da_rede() -> str | None:
     """IP deste PC na rede local (o que o celular usa). None se nao houver rede."""
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.connect(("10.255.255.255", 1))   # nao envia nada: so descobre qual placa de rede seria usada
+            s.connect(("10.255.255.255", 1))  # nao envia nada: so descobre qual placa de rede seria usada
             ip = s.getsockname()[0]
         return None if ip.startswith("127.") else ip
     except OSError:
@@ -45,5 +45,6 @@ if __name__ == "__main__":
         mostrar_enderecos()
     if not get_debug_flag() or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
         from app.visao.servico import iniciar_servicos
+
         iniciar_servicos(app)
     app.run(host="0.0.0.0", port=PORTA, threaded=True)

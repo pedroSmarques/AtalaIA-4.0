@@ -3,20 +3,21 @@ Suavizacao no tempo, para um quadro ruim nao virar alerta.
 Cada pessoa e acompanhada de um quadro para o outro (pela sobreposicao das caixas). O estado de cada EPI
 so muda depois de N quadros analisados seguidos, e a falta so vira incidente depois de X segundos continuos.
 """
+
 from app.visao.epi import PessoaEpi
 from app.visao.filtros import sobreposicao
 
 PADRAO_SUAVIZACAO = {
-    "quadros_para_mudar": 5,     # quadros analisados seguidos para o estado de um EPI mudar
-    "segundos_de_ausencia": 3,   # ausencia continua antes de gerar incidente
-    "segundos_sem_ver": 2,       # pessoa sumida por mais que isso e esquecida
+    "quadros_para_mudar": 5,  # quadros analisados seguidos para o estado de um EPI mudar
+    "segundos_de_ausencia": 3,  # ausencia continua antes de gerar incidente
+    "segundos_sem_ver": 2,  # pessoa sumida por mais que isso e esquecida
 }
-SOBREPOSICAO_MINIMA = 0.3        # para considerar que e a mesma pessoa do quadro anterior
+SOBREPOSICAO_MINIMA = 0.3  # para considerar que e a mesma pessoa do quadro anterior
 
 
 class _EstadoEpi:
     def __init__(self):
-        self.estavel = None        # True (usando), False (ausente) ou None (ainda analisando)
+        self.estavel = None  # True (usando), False (ausente) ou None (ainda analisando)
         self.candidato = None
         self.seguidos = 0
         self.candidato_desde = 0.0
@@ -59,8 +60,14 @@ class Suavizador:
         em_falta = so as que ja estao sem algum EPI ha tempo suficiente para virar incidente.
         """
         self._trilhas = [t for t in self._trilhas if agora - t.visto_em <= self.esquecer]
-        pares = sorted(((sobreposicao(p.caixa, t.caixa), i, j) for i, p in enumerate(pessoas)
-                        for j, t in enumerate(self._trilhas)), reverse=True)
+        pares = sorted(
+            (
+                (sobreposicao(p.caixa, t.caixa), i, j)
+                for i, p in enumerate(pessoas)
+                for j, t in enumerate(self._trilhas)
+            ),
+            reverse=True,
+        )
         donos, usadas = {}, set()
         for valor, i, j in pares:
             if valor >= SOBREPOSICAO_MINIMA and i not in donos and j not in usadas:
@@ -83,6 +90,5 @@ class Suavizador:
             maduras = [epi for epi in ausentes if agora - trilha.epis[epi].ausente_desde >= self.segundos]
             # com outro EPI tambem ausente mas ainda no prazo, espera: sai um alerta so ("capacete e oculos")
             if maduras and len(maduras) == len(ausentes):
-                em_falta.append(PessoaEpi(pessoa.caixa, pessoa.confianca,
-                                          {epi: epi not in maduras for epi in estado}))
+                em_falta.append(PessoaEpi(pessoa.caixa, pessoa.confianca, {epi: epi not in maduras for epi in estado}))
         return estaveis, em_falta

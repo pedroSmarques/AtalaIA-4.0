@@ -1,6 +1,7 @@
-from sqlalchemy.orm import Session
 from sqlalchemy import func
-from src.models import Setor, Usuario, CargoEnum, StatusContaEnum
+from sqlalchemy.orm import Session
+
+from src.models import CargoEnum, Setor, StatusContaEnum, Usuario
 
 # Valor especial: "nao mexer neste campo" (diferente de None, que limpa o campo)
 _SEM_MUDANCA = object()
@@ -10,10 +11,11 @@ class UsuarioDAO:
     def __init__(self, db: Session):
         self.db = db
 
-    def criar(self, cpf: str, nome: str, email: str, senha_hash: str, cargo: CargoEnum, status_conta: StatusContaEnum) -> Usuario:
+    def criar(
+        self, cpf: str, nome: str, email: str, senha_hash: str, cargo: CargoEnum, status_conta: StatusContaEnum
+    ) -> Usuario:
         novo_usuario = Usuario(
-            cpf=cpf, nome=nome, email=email, 
-            senha_hash=senha_hash, cargo=cargo, status_conta=status_conta
+            cpf=cpf, nome=nome, email=email, senha_hash=senha_hash, cargo=cargo, status_conta=status_conta
         )
         self.db.add(novo_usuario)
         self.db.commit()
@@ -22,7 +24,7 @@ class UsuarioDAO:
 
     def buscar_por_id(self, id_usuario: int) -> Usuario | None:
         return self.db.query(Usuario).filter(Usuario.id_usuario == id_usuario).first()
-    
+
     def buscar_por_cpf(self, cpf: str) -> Usuario | None:
         return self.db.query(Usuario).filter(Usuario.cpf == cpf).first()
 
@@ -45,7 +47,9 @@ class UsuarioDAO:
         self.db.refresh(usuario)
         return usuario
 
-    def atualizar(self, id_usuario: int, nome: str, email: str, cargo: CargoEnum, status_conta: StatusContaEnum) -> Usuario | None:
+    def atualizar(
+        self, id_usuario: int, nome: str, email: str, cargo: CargoEnum, status_conta: StatusContaEnum
+    ) -> Usuario | None:
         usuario = self.buscar_por_id(id_usuario)
         if not usuario:
             return None

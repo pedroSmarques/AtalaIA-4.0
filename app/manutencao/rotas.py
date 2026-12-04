@@ -1,4 +1,5 @@
 """Avisos de camera (defeito/queda) para o toast das telas de gestor e supervisor."""
+
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt_identity
 

@@ -2,6 +2,7 @@
 Rotas das notificacoes push. Todas exigem login (JWT) e, por serem POST, o token CSRF
 (cabecalho X-CSRF-TOKEN no fetch).
 """
+
 from urllib.parse import urlparse
 
 from flask import Blueprint, jsonify, request
@@ -17,11 +18,11 @@ notificacoes_bp = Blueprint("notificacoes", __name__, url_prefix="/notificacoes"
 # O servidor faz um POST para o endpoint que o navegador informou. Para nao virar uma porta
 # para chamar qualquer endereco, so aceita os servicos de push dos navegadores.
 SERVICOS_DE_PUSH = (
-    "fcm.googleapis.com",            # Chrome, Edge e Android
+    "fcm.googleapis.com",  # Chrome, Edge e Android
     "android.googleapis.com",
-    "push.apple.com",                # Safari / iPhone (web.push.apple.com)
-    "push.services.mozilla.com",     # Firefox
-    "notify.windows.com",            # Edge antigo no Windows
+    "push.apple.com",  # Safari / iPhone (web.push.apple.com)
+    "push.services.mozilla.com",  # Firefox
+    "notify.windows.com",  # Edge antigo no Windows
 )
 
 
@@ -46,7 +47,12 @@ def inscrever():
     p256dh, auth = chaves.get("p256dh"), chaves.get("auth")
     if not endpoint_aceito(endpoint):
         return _erro("Endereço de notificação inválido.")
-    if not isinstance(p256dh, str) or not isinstance(auth, str) or not (0 < len(p256dh) <= 200) or not (0 < len(auth) <= 100):
+    if (
+        not isinstance(p256dh, str)
+        or not isinstance(auth, str)
+        or not (0 < len(p256dh) <= 200)
+        or not (0 < len(auth) <= 100)
+    ):
         return _erro("Chaves de notificação inválidas.")
 
     id_usuario = int(get_jwt_identity())
@@ -57,7 +63,9 @@ def inscrever():
         id_inscricao, aparelhos = inscricao.id_inscricao, dao.contar_por_usuario(id_usuario)
     finally:
         sessao.close()
-    registrar_acao("PUSH_ATIVADO", "Notificacoes ativadas neste aparelho", tabela="InscricaoPush", id_registro=id_inscricao)
+    registrar_acao(
+        "PUSH_ATIVADO", "Notificacoes ativadas neste aparelho", tabela="InscricaoPush", id_registro=id_inscricao
+    )
     return jsonify({"ok": True, "aparelhos": aparelhos}), 201
 
 

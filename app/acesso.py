@@ -6,6 +6,7 @@ Acesso por http (rede local) ou https (tunel): tudo decidido a cada requisicao.
 - O flag Secure dos cookies (acesso, renovacao, CSRF e sessao) segue a conexao: em https
   sempre, em http nunca (o navegador do celular descarta cookie Secure vindo por http).
 """
+
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 _PROXY_LOCAL = ("127.0.0.1", "::1")
@@ -27,8 +28,10 @@ class CookiesPorConexao:
     def __call__(self, environ, start_response):
         def responder(status, cabecalhos, exc_info=None):
             https = environ.get("wsgi.url_scheme") == "https"
-            cabecalhos = [(nome, _com_secure(valor, https) if nome.lower() == "set-cookie" else valor)
-                          for nome, valor in cabecalhos]
+            cabecalhos = [
+                (nome, _com_secure(valor, https) if nome.lower() == "set-cookie" else valor)
+                for nome, valor in cabecalhos
+            ]
             return start_response(status, cabecalhos, exc_info)
 
         return self.app(environ, responder)

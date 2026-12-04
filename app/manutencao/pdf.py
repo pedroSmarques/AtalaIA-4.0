@@ -1,4 +1,5 @@
 """PDF curto (uma pagina) com o problema de uma camera, para o tecnico comunicar o responsavel."""
+
 from datetime import datetime
 
 from fpdf import FPDF
@@ -40,9 +41,14 @@ def gerar_pdf_comunicado(dados: dict) -> bytes:
     pdf.set_text_color(0, 0, 0)
     pdf.set_xy(15, 38)
     pdf.set_font("Helvetica", "", 10)
-    pdf.multi_cell(0, 5, _latin1(
-        f"Para: {dados.get('cargo_destinatario')} <{dados.get('destinatario')}>\n"
-        f"De: {dados.get('tecnico')} (Técnico de TI)"))
+    pdf.multi_cell(
+        0,
+        5,
+        _latin1(
+            f"Para: {dados.get('cargo_destinatario')} <{dados.get('destinatario')}>\n"
+            f"De: {dados.get('tecnico')} (Técnico de TI)"
+        ),
+    )
     pdf.ln(4)
 
     linhas = [
@@ -71,7 +77,12 @@ def gerar_pdf_comunicado(dados: dict) -> bytes:
     pdf.ln(6)
     pdf.set_font("Helvetica", "I", 8)
     pdf.set_text_color(*CINZA)
-    pdf.multi_cell(0, 4, _latin1(
-        "Documento gerado automaticamente pelo ATALAIA. Não contém imagens nem dados de pessoas; "
-        "trata apenas do equipamento."))
+    pdf.multi_cell(
+        0,
+        4,
+        _latin1(
+            "Documento gerado automaticamente pelo ATALAIA. Não contém imagens nem dados de pessoas; "
+            "trata apenas do equipamento."
+        ),
+    )
     return bytes(pdf.output())

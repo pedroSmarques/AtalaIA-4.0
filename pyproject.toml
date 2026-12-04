@@ -1,0 +1,31 @@
+# Padrão de código do ATALAIA 4.0 (ruff: formatação e conferência do Python)
+# Formatar:  .venv\Scripts\python.exe -m ruff format .
+# Conferir:  .venv\Scripts\python.exe -m ruff check .
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["guia-atalaia", "visao_computacional/dataset", "visao_computacional/runs", "*.md"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ruff.lint]
+# F = erros (imports e variáveis sem uso), I = ordem dos imports, W = espaços sobrando
+select = ["F", "I", "W"]
+# F541: f-string sem variável é inofensiva; corrigir mudaria a árvore de sintaxe
+ignore = ["F541"]
+
+[tool.ruff.lint.per-file-ignores]
+# __init__.py reexporta as classes de propósito (from src.models import Usuario)
+"__init__.py" = ["F401"]
+# fixtures do pytest importadas de outro arquivo de teste
+"tests/*" = ["F811"]
+# imports mantidos como estavam: reordenar mudaria a árvore de sintaxe (load_dotenv antes dos imports, imports juntos)
+"app/__init__.py" = ["I001"]
+"criar_usuario_tecnico.py" = ["I001"]
+"criar_usuarios_teste.py" = ["I001"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "src", "tests"]

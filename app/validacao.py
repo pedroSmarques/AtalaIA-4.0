@@ -1,4 +1,5 @@
 """Validacoes de campos de formulario compartilhadas entre as rotas."""
+
 import re
 
 _REGEX_EMAIL = re.compile(
@@ -8,7 +9,7 @@ _REGEX_EMAIL = re.compile(
 _REGEX_CPF = re.compile(r"^\d{3}\.\d{3}\.\d{3}-\d{2}$")
 
 SENHA_MINIMA = 8
-SENHA_MAXIMA = 72   # limite do bcrypt, em bytes
+SENHA_MAXIMA = 72  # limite do bcrypt, em bytes
 
 
 def email_valido(texto: str) -> bool:

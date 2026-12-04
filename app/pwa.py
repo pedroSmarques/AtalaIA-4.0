@@ -4,7 +4,8 @@ PWA: manifesto e service worker.
 Os dois ficam na raiz do site (/manifest.webmanifest e /sw.js) para que o
 service worker controle o site inteiro. Pasta static/ so serviria /static/sw.js.
 """
-from flask import Blueprint, jsonify, make_response, send_from_directory, current_app
+
+from flask import Blueprint, current_app, jsonify, make_response, send_from_directory
 
 pwa_bp = Blueprint("pwa", __name__)
 
@@ -30,7 +31,12 @@ def manifesto():
         "icons": [
             {"src": "/static/img/pwa/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
             {"src": "/static/img/pwa/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-            {"src": "/static/img/pwa/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+            {
+                "src": "/static/img/pwa/icone-maskable-512.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "maskable",
+            },
         ],
     }
     resposta = make_response(jsonify(dados))

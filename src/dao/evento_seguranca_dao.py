@@ -10,13 +10,25 @@ class EventoSegurancaDAO:
     def __init__(self, db: Session):
         self.db = db
 
-    def registrar(self, tipo: str, gravidade: GravidadeEventoEnum, ip_origem: str, metodo: str | None = None,
-                  rota: str | None = None, trecho: str | None = None, id_usuario: int | None = None,
-                  data_hora: datetime | None = None) -> EventoSeguranca:
+    def registrar(
+        self,
+        tipo: str,
+        gravidade: GravidadeEventoEnum,
+        ip_origem: str,
+        metodo: str | None = None,
+        rota: str | None = None,
+        trecho: str | None = None,
+        id_usuario: int | None = None,
+        data_hora: datetime | None = None,
+    ) -> EventoSeguranca:
         evento = EventoSeguranca(
-            tipo=tipo[:30], gravidade=gravidade, ip_origem=(ip_origem or "desconhecido")[:100],
-            metodo=(metodo or None) and metodo[:10], rota=(rota or None) and rota[:255],
-            trecho_entrada=(trecho or None) and trecho[:200], fk_Usuarios_id_usuario=id_usuario,
+            tipo=tipo[:30],
+            gravidade=gravidade,
+            ip_origem=(ip_origem or "desconhecido")[:100],
+            metodo=(metodo or None) and metodo[:10],
+            rota=(rota or None) and rota[:255],
+            trecho_entrada=(trecho or None) and trecho[:200],
+            fk_Usuarios_id_usuario=id_usuario,
             data_hora=data_hora or datetime.now(),
         )
         self.db.add(evento)
@@ -28,8 +40,12 @@ class EventoSegurancaDAO:
         return self.db.query(EventoSeguranca).filter(EventoSeguranca.id_evento == id_evento).first()
 
     def contar_do_ip(self, ip: str, desde: datetime) -> int:
-        return (self.db.query(func.count(EventoSeguranca.id_evento))
-                .filter(EventoSeguranca.ip_origem == ip, EventoSeguranca.data_hora >= desde).scalar() or 0)
+        return (
+            self.db.query(func.count(EventoSeguranca.id_evento))
+            .filter(EventoSeguranca.ip_origem == ip, EventoSeguranca.data_hora >= desde)
+            .scalar()
+            or 0
+        )
 
     # ---------- tela do tecnico ----------
     def _filtrar(self, consulta, tipo=None, gravidade=None, ip=None, de=None, ate=None):

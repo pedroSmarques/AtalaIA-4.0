@@ -1,10 +1,14 @@
 from functools import wraps
-from flask import redirect, url_for, abort, flash, g, request, make_response
+
+from flask import abort, flash, g, make_response, redirect, request, url_for
 from flask_jwt_extended import (
-    verify_jwt_in_request, get_jwt, get_jwt_identity,
-    create_access_token, unset_jwt_cookies,
+    create_access_token,
+    get_jwt,
+    get_jwt_identity,
+    unset_jwt_cookies,
+    verify_jwt_in_request,
 )
-from flask_jwt_extended.exceptions import NoAuthorizationError, CSRFError
+from flask_jwt_extended.exceptions import CSRFError, NoAuthorizationError
 from jwt.exceptions import ExpiredSignatureError
 
 # Os tres cargos do sistema, para rotas que valem para todos (perfil, push, relatorios)
@@ -36,8 +40,8 @@ def conferir_conta(claims) -> str:
     'revogada' (conta inativa/bloqueada/apagada, cargo mudou ou sessao derrubada),
     'trocar_senha' (senha provisoria) ou 'ok'.
     """
-    from src.database import abrir_sessao
     from src.dao.usuario_dao import UsuarioDAO
+    from src.database import abrir_sessao
     from src.models import StatusContaEnum
 
     try:
@@ -47,9 +51,12 @@ def conferir_conta(claims) -> str:
     sessao = abrir_sessao()
     try:
         usuario = UsuarioDAO(sessao).buscar_por_id(id_usuario)
-        if (usuario is None or usuario.status_conta != StatusContaEnum.ativo
-                or usuario.cargo.value != claims.get("cargo")
-                or (usuario.versao_sessao or 0) != int(claims.get("sv", 0) or 0)):
+        if (
+            usuario is None
+            or usuario.status_conta != StatusContaEnum.ativo
+            or usuario.cargo.value != claims.get("cargo")
+            or (usuario.versao_sessao or 0) != int(claims.get("sv", 0) or 0)
+        ):
             return "revogada"
         return "trocar_senha" if usuario.troca_senha_obrigatoria else "ok"
     finally:
@@ -75,10 +82,12 @@ def perfil_requerido(*perfis):
     Cargo errado -> HTTP 403.
     Token de acesso expirado -> tenta renovar com o refresh token.
     """
+
     def decorador(f):
         @wraps(f)
         def wrapper(*args, **kwargs):
             from app.seguranca.eventos import jwt_rejeitado, registrar_evento
+
             claims = None
 
             try:
@@ -107,12 +116,12 @@ def perfil_requerido(*perfis):
             except CSRFError:
                 # Token CSRF ausente ou invalido: recusa o POST (nao e falta de login)
                 registrar_evento("CSRF_INVALIDO", trecho=f"{request.method} {request.path}")
-                request.environ["atalaia.evento_403_registrado"] = True   # o handler de 403 nao conta de novo
+                request.environ["atalaia.evento_403_registrado"] = True  # o handler de 403 nao conta de novo
                 abort(403)
             except NoAuthorizationError:
-                return _ir_para_login()   # sem cookie: so nao entrou ainda
+                return _ir_para_login()  # sem cookie: so nao entrou ainda
             except Exception as erro:
-                jwt_rejeitado(suspeito=True, motivo=type(erro).__name__)   # token adulterado ou malformado
+                jwt_rejeitado(suspeito=True, motivo=type(erro).__name__)  # token adulterado ou malformado
                 return _ir_para_login()
 
             situacao = conferir_conta(claims) if claims is not None else "revogada"
@@ -126,5 +135,7 @@ def perfil_requerido(*perfis):
                 abort(403)
 
             return f(*args, **kwargs)
+
         return wrapper
+
     return decorador

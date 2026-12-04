@@ -2,15 +2,17 @@
 Foto de perfil: valida pelo CONTEUDO (Pillow), recorta em quadrado e regrava em WebP.
 Nunca confia na extensao nem no Content-Type enviados pelo navegador.
 """
+
 import io
 import os
 import secrets
+
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-TAMANHO_MAXIMO = 2 * 1024 * 1024        # 2 MB
-LADO = 256                              # px (quadrado)
+TAMANHO_MAXIMO = 2 * 1024 * 1024  # 2 MB
+LADO = 256  # px (quadrado)
 FORMATOS_ACEITOS = {"JPEG", "PNG", "WEBP"}
-PIXELS_MAXIMOS = 40_000_000             # protege contra "bomba de descompressao"
+PIXELS_MAXIMOS = 40_000_000  # protege contra "bomba de descompressao"
 
 
 class ErroFoto(ValueError):
@@ -32,21 +34,21 @@ def processar_foto(arquivo) -> bytes:
             raise ErroFoto(mensagem)
         if imagem.width * imagem.height > PIXELS_MAXIMOS:
             raise ErroFoto("A imagem tem dimensões grandes demais.")
-        imagem.verify()                         # checa a estrutura do arquivo
+        imagem.verify()  # checa a estrutura do arquivo
         imagem = Image.open(io.BytesIO(dados))  # verify() invalida o objeto: reabre
-        imagem.load()                           # decodifica de verdade (acusa arquivo corrompido)
+        imagem.load()  # decodifica de verdade (acusa arquivo corrompido)
     except ErroFoto:
         raise
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError):
         raise ErroFoto(mensagem)
 
-    imagem = ImageOps.exif_transpose(imagem)    # respeita a rotacao de fotos de celular
+    imagem = ImageOps.exif_transpose(imagem)  # respeita a rotacao de fotos de celular
     tem_transparencia = imagem.mode in ("RGBA", "LA") or "transparency" in imagem.info
     imagem = imagem.convert("RGBA" if tem_transparencia else "RGB")
     imagem = ImageOps.fit(imagem, (LADO, LADO), method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
 
     saida = io.BytesIO()
-    imagem.save(saida, format="WEBP", quality=85, method=4)   # sem EXIF/metadados
+    imagem.save(saida, format="WEBP", quality=85, method=4)  # sem EXIF/metadados
     return saida.getvalue()
 
 

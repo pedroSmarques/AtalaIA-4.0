@@ -1,9 +1,11 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
+
 # Base compartilhada por todos os models — todos precisam importar daqui
 class Base(DeclarativeBase):
     pass
+
 
 _engine = None
 _SessaoLocal = None
@@ -59,7 +61,9 @@ def garantir_colunas_novas():
     O create_all() do SQLAlchemy cria tabelas novas, mas nao altera tabelas existentes.
     """
     from sqlalchemy import inspect, text
+
     from src.models import ConfiguracaoSistema, EventoSeguranca, HistoricoConta, InscricaoPush, VerificacaoEpi
+
     engine = obter_engine()
     # tabelas criadas depois da primeira versao
     for modelo in (VerificacaoEpi, InscricaoPush, EventoSeguranca, HistoricoConta, ConfiguracaoSistema):
@@ -83,6 +87,7 @@ def _garantir_colunas_alargadas(engine):
     if engine.dialect.name != "mysql":
         return
     from sqlalchemy import inspect, text
+
     inspetor = inspect(engine)
     for tabela, coluna, tamanho, definicao in _COLUNAS_ALARGADAS:
         nome_real = next((t for t in inspetor.get_table_names() if t.lower() == tabela.lower()), None)
@@ -100,6 +105,7 @@ def _garantir_enums_novos(engine):
     if engine.dialect.name != "mysql":
         return
     from sqlalchemy import inspect, text
+
     inspetor = inspect(engine)
     for tabela, coluna, valores in _ENUMS_NOVOS:
         nome_real = next((t for t in inspetor.get_table_names() if t.lower() == tabela.lower()), None)

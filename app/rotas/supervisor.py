@@ -1,13 +1,14 @@
-from flask import Blueprint, render_template, abort, request, redirect, url_for, flash
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_jwt_extended import get_jwt_identity
-from app.autenticacao.decoradores import perfil_requerido
+
 from app.auditoria import registrar_acao
+from app.autenticacao.decoradores import perfil_requerido
 from app.contexto import contexto_usuario as _contexto_usuario
 from app.rotas.comum import buscar_incidente_ou_404
-from src.database import abrir_sessao
 from src.dao.camera_dao import CameraDAO
 from src.dao.incidente_dao import IncidenteDAO
-from src.models import StatusCameraEnum, StatusAtendimentoEnum
+from src.database import abrir_sessao
+from src.models import StatusAtendimentoEnum, StatusCameraEnum
 
 supervisor_bp = Blueprint("supervisor", __name__, url_prefix="/supervisor")
 
@@ -29,14 +30,16 @@ def dashboard():
         em_atendimento = inc_dao.listar_por_status(StatusAtendimentoEnum.em_atendimento)
         resolvidos_hoje = inc_dao.contar_resolvidos_hoje()
 
-        ctx.update({
-            "cameras_ativas": cameras_ativas,
-            "cameras_total": len(todas_cameras),
-            "incidentes_pendentes": pendentes,
-            "incidentes_pendentes_count": len(pendentes),
-            "incidentes_em_atendimento": len(em_atendimento),
-            "incidentes_resolvidos_hoje": resolvidos_hoje,
-        })
+        ctx.update(
+            {
+                "cameras_ativas": cameras_ativas,
+                "cameras_total": len(todas_cameras),
+                "incidentes_pendentes": pendentes,
+                "incidentes_pendentes_count": len(pendentes),
+                "incidentes_em_atendimento": len(em_atendimento),
+                "incidentes_resolvidos_hoje": resolvidos_hoje,
+            }
+        )
     finally:
         sessao.close()
     return render_template("supervisor/dashboard.html", **ctx)
@@ -51,10 +54,12 @@ def alertas():
         inc_dao = IncidenteDAO(sessao)
         lista = inc_dao.listar_todos()
         pendentes_count = sum(1 for i in lista if i.status_atendimento == StatusAtendimentoEnum.pendente)
-        ctx.update({
-            "incidentes": lista,
-            "incidentes_pendentes_count": pendentes_count,
-        })
+        ctx.update(
+            {
+                "incidentes": lista,
+                "incidentes_pendentes_count": pendentes_count,
+            }
+        )
     finally:
         sessao.close()
     return render_template("supervisor/alertas.html", **ctx)
@@ -76,11 +81,13 @@ def cameras():
     try:
         cam_dao = CameraDAO(sessao)
         lista = cam_dao.listar_todas()
-        ctx.update({
-            "cameras": lista,
-            "cameras_ativas": sum(1 for c in lista if c.status == StatusCameraEnum.ativa),
-            "cameras_total": len(lista),
-        })
+        ctx.update(
+            {
+                "cameras": lista,
+                "cameras_ativas": sum(1 for c in lista if c.status == StatusCameraEnum.ativa),
+                "cameras_total": len(lista),
+            }
+        )
     finally:
         sessao.close()
     return render_template("supervisor/cameras.html", **ctx)
@@ -93,7 +100,7 @@ def relatorio_ia():
     sessao = abrir_sessao()
     try:
         inc_dao = IncidenteDAO(sessao)
-        ctx["incidentes"] = [i for i in inc_dao.listar_todos() if not i.simulado]   # resumo oficial
+        ctx["incidentes"] = [i for i in inc_dao.listar_todos() if not i.simulado]  # resumo oficial
     finally:
         sessao.close()
     return render_template("supervisor/relatorio_ia.html", **ctx)
@@ -102,10 +109,13 @@ def relatorio_ia():
 # Do que cada status pode ir (nao reabre incidente ja encerrado)
 _TRANSICOES = {
     StatusAtendimentoEnum.pendente: {
-        StatusAtendimentoEnum.em_atendimento, StatusAtendimentoEnum.resolvido, StatusAtendimentoEnum.falso_positivo,
+        StatusAtendimentoEnum.em_atendimento,
+        StatusAtendimentoEnum.resolvido,
+        StatusAtendimentoEnum.falso_positivo,
     },
     StatusAtendimentoEnum.em_atendimento: {
-        StatusAtendimentoEnum.resolvido, StatusAtendimentoEnum.falso_positivo,
+        StatusAtendimentoEnum.resolvido,
+        StatusAtendimentoEnum.falso_positivo,
     },
 }
 
@@ -134,8 +144,10 @@ def atender(id_incidente: int):
         dao.atualizar_atendimento(id_incidente, novo, int(get_jwt_identity()), observacao)
     finally:
         sessao.close()
-    registrar_acao("INCIDENTE_ATENDIDO", f"#A-{id_incidente} -> {novo.value}", tabela="Incidente", id_registro=id_incidente)
+    registrar_acao(
+        "INCIDENTE_ATENDIDO", f"#A-{id_incidente} -> {novo.value}", tabela="Incidente", id_registro=id_incidente
+    )
     flash(f"Incidente #A-{id_incidente}: {novo.value}.", "sucesso")
     if novo == StatusAtendimentoEnum.em_atendimento:
-        return redirect(url_for("supervisor.detalhe", id_incidente=id_incidente))   # ainda falta encerrar
+        return redirect(url_for("supervisor.detalhe", id_incidente=id_incidente))  # ainda falta encerrar
     return redirect(url_for("supervisor.alertas"))

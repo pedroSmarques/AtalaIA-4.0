@@ -1,20 +1,22 @@
 """Meu perfil: editar nome, foto e senha. Cada pessoa altera somente o proprio perfil."""
+
 import bcrypt
-from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, current_app
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_jwt_extended import get_jwt_identity
+
 from app.auditoria import registrar_acao
 from app.autenticacao.decoradores import TODOS_OS_PERFIS, perfil_requerido
-from app.autenticacao.servico import verificar_bloqueio, registrar_falha, limpar_tentativas
+from app.autenticacao.servico import limpar_tentativas, registrar_falha, verificar_bloqueio
 from app.contexto import contexto_usuario
-from app.perfil.fotos import ErroFoto, salvar_foto, apagar_foto, processar_foto
+from app.perfil.fotos import ErroFoto, apagar_foto, processar_foto, salvar_foto
 from app.seguranca.eventos import registrar_evento
-from src.database import abrir_sessao
 from src.dao.usuario_dao import UsuarioDAO
+from src.database import abrir_sessao
 
 perfil_bp = Blueprint("perfil", __name__, url_prefix="/perfil")
 
 SENHA_MINIMA = 8
-SENHA_MAXIMA = 72   # limite do bcrypt (em bytes)
+SENHA_MAXIMA = 72  # limite do bcrypt (em bytes)
 
 
 def _pagina(erros=None, valores=None, status=200):
@@ -25,12 +27,14 @@ def _pagina(erros=None, valores=None, status=200):
         usuario = UsuarioDAO(sessao).buscar_por_id(int(get_jwt_identity()))
         if not usuario:
             abort(404)
-        ctx.update({
-            "perfil_email": usuario.email,
-            "perfil_nome": usuario.nome,
-            "perfil_tem_foto": bool(usuario.foto_perfil),
-            "perfil_desde": usuario.data_criacao,
-        })
+        ctx.update(
+            {
+                "perfil_email": usuario.email,
+                "perfil_nome": usuario.nome,
+                "perfil_tem_foto": bool(usuario.foto_perfil),
+                "perfil_desde": usuario.data_criacao,
+            }
+        )
     finally:
         sessao.close()
     ctx["erros"] = erros or {}

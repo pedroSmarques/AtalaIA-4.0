@@ -2,6 +2,7 @@
 Testes dos relatorios em PDF: tipo do conteudo, permissao por perfil, validacao,
 envio simulado por e-mail e registro nos logs.
 """
+
 import re
 from datetime import datetime, timedelta
 
@@ -33,10 +34,16 @@ def _logs(acao):
 # PDF
 # ------------------------------------------------------------------
 
-@pytest.mark.parametrize("perfil,tipo", [
-    ("gestor_email", "incidentes"), ("gestor_email", "cameras"),
-    ("supervisor_email", "incidentes"), ("tecnico_email", "cameras"),
-])
+
+@pytest.mark.parametrize(
+    "perfil,tipo",
+    [
+        ("gestor_email", "incidentes"),
+        ("gestor_email", "cameras"),
+        ("supervisor_email", "incidentes"),
+        ("tecnico_email", "cameras"),
+    ],
+)
 def test_rota_devolve_pdf(app, usuarios_teste, dados_de_exemplo, perfil, tipo):
     with app.test_client() as c:
         entrar(c, usuarios_teste[perfil], usuarios_teste["senha"])
@@ -52,10 +59,15 @@ def test_rota_devolve_pdf(app, usuarios_teste, dados_de_exemplo, perfil, tipo):
 def test_pdf_com_periodo_sem_incidentes_e_observacao_com_emoji(app, usuarios_teste, dados_de_exemplo):
     with app.test_client() as c:
         entrar(c, usuarios_teste["gestor_email"], usuarios_teste["senha"])
-        r = c.post("/relatorios/pdf", data={
-            "tipo": "incidentes", "inicio": "2000-01-01", "fim": "2000-01-31",
-            "observacoes": "Sem registros \U0001F600 neste mês — ok",
-        })
+        r = c.post(
+            "/relatorios/pdf",
+            data={
+                "tipo": "incidentes",
+                "inicio": "2000-01-01",
+                "fim": "2000-01-31",
+                "observacoes": "Sem registros \U0001f600 neste mês — ok",
+            },
+        )
         assert r.status_code == 200 and r.mimetype == "application/pdf"
 
 
@@ -65,10 +77,15 @@ def test_pdf_tem_mais_de_uma_pagina_quando_ha_muitos_incidentes(app, usuarios_te
         cam = sessao.query(Camera).first()
         tipo = sessao.query(TipoInfracao).first()
         for n in range(120):
-            sessao.add(Incidente(
-                data_hora_deteccao=datetime.now() - timedelta(hours=n), caminho_snapshot="x.jpg", confianca_ia=0.8,
-                fk_Camera_id_camera=cam.id_camera, fk_TipoInfracao_id_tipo_infracao=tipo.id_tipo_infracao,
-            ))
+            sessao.add(
+                Incidente(
+                    data_hora_deteccao=datetime.now() - timedelta(hours=n),
+                    caminho_snapshot="x.jpg",
+                    confianca_ia=0.8,
+                    fk_Camera_id_camera=cam.id_camera,
+                    fk_TipoInfracao_id_tipo_infracao=tipo.id_tipo_infracao,
+                )
+            )
         sessao.commit()
     finally:
         sessao.close()
@@ -83,10 +100,14 @@ def test_pdf_tem_mais_de_uma_pagina_quando_ha_muitos_incidentes(app, usuarios_te
 # Permissao por perfil
 # ------------------------------------------------------------------
 
-@pytest.mark.parametrize("perfil,tipo", [
-    ("supervisor_email", "cameras"),
-    ("tecnico_email", "incidentes"),
-])
+
+@pytest.mark.parametrize(
+    "perfil,tipo",
+    [
+        ("supervisor_email", "cameras"),
+        ("tecnico_email", "incidentes"),
+    ],
+)
 def test_perfil_sem_permissao_e_recusado(app, usuarios_teste, dados_de_exemplo, perfil, tipo):
     with app.test_client() as c:
         entrar(c, usuarios_teste[perfil], usuarios_teste["senha"])
@@ -135,14 +156,18 @@ def test_modal_so_oferece_os_tipos_do_perfil(app, usuarios_teste):
 # Validacao
 # ------------------------------------------------------------------
 
-@pytest.mark.parametrize("campos,campo_erro", [
-    ({"tipo": "inexistente"}, "tipo"),
-    ({"inicio": ""}, "inicio"),
-    ({"fim": "31/12/2026"}, "fim"),
-    ({"inicio": "2026-12-31", "fim": "2026-01-01"}, "fim"),
-    ({"inicio": "2020-01-01", "fim": "2026-01-01"}, "fim"),
-    ({"observacoes": "x" * 1001}, "observacoes"),
-])
+
+@pytest.mark.parametrize(
+    "campos,campo_erro",
+    [
+        ({"tipo": "inexistente"}, "tipo"),
+        ({"inicio": ""}, "inicio"),
+        ({"fim": "31/12/2026"}, "fim"),
+        ({"inicio": "2026-12-31", "fim": "2026-01-01"}, "fim"),
+        ({"inicio": "2020-01-01", "fim": "2026-01-01"}, "fim"),
+        ({"observacoes": "x" * 1001}, "observacoes"),
+    ],
+)
 def test_validacao_do_pedido(app, usuarios_teste, campos, campo_erro):
     with app.test_client() as c:
         entrar(c, usuarios_teste["gestor_email"], usuarios_teste["senha"])
@@ -154,6 +179,7 @@ def test_validacao_do_pedido(app, usuarios_teste, campos, campo_erro):
 # ------------------------------------------------------------------
 # E-mail (simulado) e logs
 # ------------------------------------------------------------------
+
 
 def test_envio_por_email_simulado_confirma_e_registra_no_log(app, usuarios_teste, dados_de_exemplo):
     antes = len(_logs("RELATORIO_EMAIL_SIMULADO"))
@@ -177,9 +203,18 @@ def test_download_registra_no_log(app, usuarios_teste, dados_de_exemplo):
     assert len(_logs("RELATORIO_GERADO")) == antes + 1
 
 
-@pytest.mark.parametrize("destinatario", [
-    "", "   ", "sem-arroba", "a@b", "a b@empresa.com", "fulano@empresa.com\r\nBcc: x@y.com", "@empresa.com",
-])
+@pytest.mark.parametrize(
+    "destinatario",
+    [
+        "",
+        "   ",
+        "sem-arroba",
+        "a@b",
+        "a b@empresa.com",
+        "fulano@empresa.com\r\nBcc: x@y.com",
+        "@empresa.com",
+    ],
+)
 def test_destinatario_invalido_e_recusado_e_nada_e_registrado(app, usuarios_teste, dados_de_exemplo, destinatario):
     antes = len(_logs("RELATORIO_EMAIL_SIMULADO"))
     with app.test_client() as c:

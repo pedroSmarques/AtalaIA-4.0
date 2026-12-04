@@ -1,5 +1,7 @@
 from sqlalchemy.orm import Session
-from src.models import TipoInfracao, GravidadeEnum
+
+from src.models import GravidadeEnum, TipoInfracao
+
 
 class TipoInfracaoDAO:
     def __init__(self, db: Session):

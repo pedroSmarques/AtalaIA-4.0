@@ -1,4 +1,5 @@
 """Logs de seguranca: deteccao de SQLi/XSS em toda requisicao e registro dos eventos."""
+
 from flask import request
 from werkzeug.datastructures import MultiDict
 
@@ -17,7 +18,7 @@ def registrar_seguranca(app) -> None:
             form = request.form if request.mimetype in _TIPOS_DE_FORMULARIO else MultiDict()
             achados = inspecionar(request.args, form)
         except Exception:
-            return None   # corpo invalido: o Flask trata depois
+            return None  # corpo invalido: o Flask trata depois
         for tipo, trecho in achados.items():
             registrar_evento(tipo, trecho=trecho)
-        return None   # so registra: a requisicao segue e a protecao normal faz o resto
+        return None  # so registra: a requisicao segue e a protecao normal faz o resto

@@ -1,4 +1,5 @@
 """Registro de acoes dos usuarios na tabela de logs do sistema."""
+
 from flask import request
 from flask_jwt_extended import get_jwt_identity
 
@@ -11,8 +12,11 @@ def registrar_acao(acao: str, detalhes: str = None, tabela: str = None, id_regis
     sessao = abrir_sessao()
     try:
         LogDAO(sessao).registrar_log(
-            acao, request.remote_addr or "desconhecido",
-            tabela=tabela, id_registro=id_registro, detalhes=detalhes,
+            acao,
+            request.remote_addr or "desconhecido",
+            tabela=tabela,
+            id_registro=id_registro,
+            detalhes=detalhes,
             id_usuario=int(get_jwt_identity()),
         )
     finally:

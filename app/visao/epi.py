@@ -5,6 +5,7 @@ O modelo treinado (best.pt) so enxerga o EPI PRESENTE. Para saber quem NAO esta 
 tambem acha as pessoas (yolov8n.pt, classe "person") e aqui cada EPI e ligado a pessoa em cujo
 rosto/cabeca ele aparece. Pessoa sem o EPI = falta.
 """
+
 from dataclasses import dataclass, field
 
 from app.visao.detector import CLASSE_PESSOA, Deteccao
@@ -29,13 +30,13 @@ ALIAS_GRAVIDADE = {"alta": "grave", "média": "media", "crítica": "critica"}
 PADRAO_EPI = {
     "ligado": True,
     "modelo_pessoas": "visao_computacional/yolov8n.pt",
-    "confianca_pessoa": 0.5,      # pessoa detectada com menos que isso nao conta
-    "confianca_epi": 0.25,        # EPI com menos que isso nao conta como "usando" (baixo = menos falso alarme)
-    "confianca_por_classe": {"CAPACETE": 0.5, "OCULOS": 0.25},   # vale no lugar de confianca_epi
-    "altura_minima": 0.12,        # pessoa menor que isso (fracao da altura do quadro) esta longe demais para julgar
-    "exigidos": list(EPIS),       # quais EPIs sao obrigatorios
+    "confianca_pessoa": 0.5,  # pessoa detectada com menos que isso nao conta
+    "confianca_epi": 0.25,  # EPI com menos que isso nao conta como "usando" (baixo = menos falso alarme)
+    "confianca_por_classe": {"CAPACETE": 0.5, "OCULOS": 0.25},  # vale no lugar de confianca_epi
+    "altura_minima": 0.12,  # pessoa menor que isso (fracao da altura do quadro) esta longe demais para julgar
+    "exigidos": list(EPIS),  # quais EPIs sao obrigatorios
     "gravidade_um_epi": "media",  # falta de um so
-    "gravidade_ambos": "grave",   # falta dos dois ("alta")
+    "gravidade_ambos": "grave",  # falta dos dois ("alta")
 }
 
 

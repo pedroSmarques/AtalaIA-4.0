@@ -9,6 +9,7 @@ Uso:
 
   Opcional, para nao digitar:  --nome "Fulano" --email fulano@x.com --cpf 123.456.789-09 [--gerar-senha]
 """
+
 import argparse
 import getpass
 import secrets
@@ -25,7 +26,12 @@ from app.validacao import cpf_valido_formato, email_valido, erro_de_senha, limpa
 from src.database import Base, abrir_sessao, garantir_colunas_novas, inicializar_banco, obter_engine
 from src.models import CargoEnum, StatusContaEnum, Usuario
 from src.models import (  # noqa: F401  (registra as tabelas)
-    Camera, Incidente, Log, NotificacaoPush, Setor, TipoInfracao,
+    Camera,
+    Incidente,
+    Log,
+    NotificacaoPush,
+    Setor,
+    TipoInfracao,
 )
 
 
@@ -99,14 +105,16 @@ def main():
             sys.exit(1)
 
         senha, gerada = pedir_senha(args.gerar_senha)
-        sessao.add(Usuario(
-            cpf=cpf,
-            nome=nome,
-            email=email,
-            senha_hash=bcrypt.hashpw(senha.encode("utf-8"), bcrypt.gensalt()).decode("utf-8"),
-            cargo=CargoEnum.Tecnico,
-            status_conta=StatusContaEnum.ativo,
-        ))
+        sessao.add(
+            Usuario(
+                cpf=cpf,
+                nome=nome,
+                email=email,
+                senha_hash=bcrypt.hashpw(senha.encode("utf-8"), bcrypt.gensalt()).decode("utf-8"),
+                cargo=CargoEnum.Tecnico,
+                status_conta=StatusContaEnum.ativo,
+            )
+        )
         sessao.commit()
     finally:
         sessao.close()

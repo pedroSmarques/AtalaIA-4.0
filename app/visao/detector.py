@@ -1,4 +1,5 @@
 """Modelo YOLO carregado uma unica vez e compartilhado pelas cameras."""
+
 import threading
 import time
 from collections import deque
@@ -6,27 +7,36 @@ from dataclasses import dataclass
 
 import cv2
 
-COR_ALERTA = (60, 60, 235)     # BGR: vermelho para classes que geram incidente
-COR_NORMAL = (214, 180, 59)    # BGR: ciano do painel
+COR_ALERTA = (60, 60, 235)  # BGR: vermelho para classes que geram incidente
+COR_NORMAL = (214, 180, 59)  # BGR: ciano do painel
 
 
-CLASSE_PESSOA = "PESSOA"       # nome dado a classe "person" do modelo de pessoas (COCO)
+CLASSE_PESSOA = "PESSOA"  # nome dado a classe "person" do modelo de pessoas (COCO)
 
 
 @dataclass
 class Deteccao:
     classe: str
     confianca: float
-    caixa: tuple   # (x1, y1, x2, y2) em pixels
-    id_classe: int = -1   # indice da classe no modelo
+    caixa: tuple  # (x1, y1, x2, y2) em pixels
+    id_classe: int = -1  # indice da classe no modelo
 
 
 class Detector:
     """O modelo de EPI (best.pt) e, se informado, o de pessoas (yolov8n.pt): juntos dizem quem esta sem EPI."""
 
-    def __init__(self, caminho_modelo: str, dispositivo: str = "cpu", imgsz: int = 640, confianca: float = 0.5,
-                 modelo_pessoas: str | None = None, confianca_pessoa: float = 0.5, predicao: dict | None = None):
-        from ultralytics import YOLO   # importado aqui: carregar o torch e lento
+    def __init__(
+        self,
+        caminho_modelo: str,
+        dispositivo: str = "cpu",
+        imgsz: int = 640,
+        confianca: float = 0.5,
+        modelo_pessoas: str | None = None,
+        confianca_pessoa: float = 0.5,
+        predicao: dict | None = None,
+    ):
+        from ultralytics import YOLO  # importado aqui: carregar o torch e lento
+
         self.modelo = YOLO(caminho_modelo)
         self.nomes = dict(self.modelo.names)
         self.modelo_pessoas = YOLO(modelo_pessoas) if modelo_pessoas else None
@@ -36,19 +46,27 @@ class Detector:
         self.confianca = confianca
         # agnostic_nms=False: classes diferentes (capacete e oculos) podem ocupar a mesma regiao
         self.predicao = {"agnostic_nms": False, "iou": 0.7, "classes": None, **(predicao or {})}
-        self._trava = threading.Lock()   # o mesmo modelo atende varias cameras: uma inferencia por vez
+        self._trava = threading.Lock()  # o mesmo modelo atende varias cameras: uma inferencia por vez
 
     def detectar(self, quadro) -> list[Deteccao]:
         with self._trava:
             resultado = self.modelo.predict(
-                quadro, imgsz=self.imgsz, conf=self.confianca, device=self.dispositivo, verbose=False,
+                quadro,
+                imgsz=self.imgsz,
+                conf=self.confianca,
+                device=self.dispositivo,
+                verbose=False,
                 **self.predicao,
             )[0]
             pessoas = None
             if self.modelo_pessoas is not None:
                 pessoas = self.modelo_pessoas.predict(
-                    quadro, imgsz=self.imgsz, conf=self.confianca_pessoa, classes=[0],   # 0 = person
-                    device=self.dispositivo, verbose=False,
+                    quadro,
+                    imgsz=self.imgsz,
+                    conf=self.confianca_pessoa,
+                    classes=[0],  # 0 = person
+                    device=self.dispositivo,
+                    verbose=False,
                 )[0]
         deteccoes = self._converter(resultado, self.nomes)
         if pessoas is not None:
@@ -99,14 +117,28 @@ def obter_detector(config: dict) -> Detector:
     limiares = [config["confianca_minima"], *(epi.get("confianca_por_classe") or {}).values()]
     if epi.get("ligado"):
         limiares.append(epi["confianca_epi"])
-    confianca = min(limiares)   # o YOLO devolve a partir do menor; o corte por classe e feito em filtros.py
+    confianca = min(limiares)  # o YOLO devolve a partir do menor; o corte por classe e feito em filtros.py
     predicao = config.get("predicao") or {}
-    chave = (config["modelo"], str(config["dispositivo"]), config["imgsz"], confianca, modelo_pessoas,
-             epi.get("confianca_pessoa"), repr(sorted(predicao.items())))
+    chave = (
+        config["modelo"],
+        str(config["dispositivo"]),
+        config["imgsz"],
+        confianca,
+        modelo_pessoas,
+        epi.get("confianca_pessoa"),
+        repr(sorted(predicao.items())),
+    )
     with _trava_carga:
         if chave not in _detectores:
-            _detectores[chave] = Detector(config["modelo"], str(config["dispositivo"]), config["imgsz"], confianca,
-                                          modelo_pessoas, epi.get("confianca_pessoa", 0.5), predicao)
+            _detectores[chave] = Detector(
+                config["modelo"],
+                str(config["dispositivo"]),
+                config["imgsz"],
+                confianca,
+                modelo_pessoas,
+                epi.get("confianca_pessoa", 0.5),
+                predicao,
+            )
         return _detectores[chave]
 
 
@@ -152,8 +184,17 @@ def desenhar_diagnostico(quadro, aceitas: list[Deteccao], recusadas: list):
 
 def quadro_sem_sinal(texto: str = "SEM SINAL", largura: int = 640, altura: int = 360):
     import numpy as np
+
     img = np.full((altura, largura, 3), (32, 16, 10), dtype="uint8")
     (larg, alt), _ = cv2.getTextSize(texto, cv2.FONT_HERSHEY_SIMPLEX, 1, 2)
-    cv2.putText(img, texto, ((largura - larg) // 2, (altura + alt) // 2),
-                cv2.FONT_HERSHEY_SIMPLEX, 1, (189, 166, 154), 2, cv2.LINE_AA)
+    cv2.putText(
+        img,
+        texto,
+        ((largura - larg) // 2, (altura + alt) // 2),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        1,
+        (189, 166, 154),
+        2,
+        cv2.LINE_AA,
+    )
     return img

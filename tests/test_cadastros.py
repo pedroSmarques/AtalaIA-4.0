@@ -2,11 +2,18 @@
 Botoes que antes nao faziam nada: cadastro/edicao de setores e cameras (gestor),
 ajuste de camera (tecnico) e atendimento de incidente (supervisor).
 """
+
 import pytest
 
 from src.database import abrir_sessao
 from src.models import (
-    Camera, Incidente, Log, Setor, StatusAtendimentoEnum, StatusCameraEnum, Usuario,
+    Camera,
+    Incidente,
+    Log,
+    Setor,
+    StatusAtendimentoEnum,
+    StatusCameraEnum,
+    Usuario,
 )
 from tests.conftest import entrar
 
@@ -40,6 +47,7 @@ def _acoes_de_log():
 # Usuarios: so o Tecnico de TI gerencia contas (tests/test_tecnico.py)
 # ------------------------------------------------------------------
 
+
 def test_gestor_nao_tem_mais_gestao_de_usuarios(app, usuarios_teste):
     c = _logado(app, usuarios_teste, "gestor_email")
     assert c.get("/gestor/usuarios").status_code == 404
@@ -65,22 +73,34 @@ def test_cadastros_exigem_csrf(app, usuarios_teste, csrf_ligado):
 # Setores e cameras (gestor)
 # ------------------------------------------------------------------
 
+
 def test_gestor_cria_e_edita_setor(app, usuarios_teste):
     c = _logado(app, usuarios_teste, "gestor_email")
-    assert c.post("/gestor/setores", data={"nome_setor": "Pintura", "descricao": "Cabine", "nivel_risco": "alto"}).status_code == 302
+    assert (
+        c.post(
+            "/gestor/setores", data={"nome_setor": "Pintura", "descricao": "Cabine", "nivel_risco": "alto"}
+        ).status_code
+        == 302
+    )
     s = _um(Setor, nome_setor="Pintura")
     assert s.nivel_risco.value == "alto" and s.descricao == "Cabine"
-    c.post(f"/gestor/setores/{s.id_setor}/editar", data={"nome_setor": "Pintura 2", "descricao": "", "nivel_risco": "critico"})
+    c.post(
+        f"/gestor/setores/{s.id_setor}/editar",
+        data={"nome_setor": "Pintura 2", "descricao": "", "nivel_risco": "critico"},
+    )
     s2 = _um(Setor, id_setor=s.id_setor)
     assert s2.nome_setor == "Pintura 2" and s2.nivel_risco.value == "critico" and s2.descricao is None
     assert {"SETOR_CRIADO", "SETOR_EDITADO"} <= set(_acoes_de_log())
 
 
-@pytest.mark.parametrize("dados", [
-    {"nome_setor": "", "nivel_risco": "baixo"},
-    {"nome_setor": "x" * 61, "nivel_risco": "baixo"},
-    {"nome_setor": "Ok", "nivel_risco": "extremo"},
-])
+@pytest.mark.parametrize(
+    "dados",
+    [
+        {"nome_setor": "", "nivel_risco": "baixo"},
+        {"nome_setor": "x" * 61, "nivel_risco": "baixo"},
+        {"nome_setor": "Ok", "nivel_risco": "extremo"},
+    ],
+)
 def test_setor_invalido_e_recusado(app, usuarios_teste, dados):
     c = _logado(app, usuarios_teste, "gestor_email")
     antes = abrir_sessao().query(Setor).count()
@@ -91,8 +111,13 @@ def test_setor_invalido_e_recusado(app, usuarios_teste, dados):
 def test_gestor_cria_e_edita_camera(app, usuarios_teste, dados_de_exemplo):
     c = _logado(app, usuarios_teste, "gestor_email")
     setor = _um(Setor, nome_setor="Linha de Montagem")
-    dados = {"codigo_identificador": "CAM-99", "setor": str(setor.id_setor),
-             "url_rtsp_stream": "rtsp://10.0.0.9:554/s", "fps_operacao": "25", "status": "ativa"}
+    dados = {
+        "codigo_identificador": "CAM-99",
+        "setor": str(setor.id_setor),
+        "url_rtsp_stream": "rtsp://10.0.0.9:554/s",
+        "fps_operacao": "25",
+        "status": "ativa",
+    }
     assert c.post("/gestor/cameras", data=dados).status_code == 302
     cam = _um(Camera, codigo_identificador="CAM-99")
     assert cam.fps_operacao == 25 and cam.status == StatusCameraEnum.ativa
@@ -106,16 +131,30 @@ def test_gestor_cria_e_edita_camera(app, usuarios_teste, dados_de_exemplo):
     assert "Já existe uma câmera com este código" in r.get_data(as_text=True)
 
 
-@pytest.mark.parametrize("mudanca", [
-    {"fps_operacao": "0"}, {"fps_operacao": "61"}, {"fps_operacao": "abc"},
-    {"url_rtsp_stream": "ftp://x"}, {"url_rtsp_stream": ""}, {"status": "quebrada"},
-    {"setor": "99999"}, {"codigo_identificador": ""},
-])
+@pytest.mark.parametrize(
+    "mudanca",
+    [
+        {"fps_operacao": "0"},
+        {"fps_operacao": "61"},
+        {"fps_operacao": "abc"},
+        {"url_rtsp_stream": "ftp://x"},
+        {"url_rtsp_stream": ""},
+        {"status": "quebrada"},
+        {"setor": "99999"},
+        {"codigo_identificador": ""},
+    ],
+)
 def test_camera_invalida_e_recusada(app, usuarios_teste, dados_de_exemplo, mudanca):
     c = _logado(app, usuarios_teste, "gestor_email")
     setor = _um(Setor, nome_setor="Linha de Montagem")
-    dados = {"codigo_identificador": "CAM-INV", "setor": str(setor.id_setor),
-             "url_rtsp_stream": "rtsp://10.0.0.9:554/s", "fps_operacao": "25", "status": "ativa", **mudanca}
+    dados = {
+        "codigo_identificador": "CAM-INV",
+        "setor": str(setor.id_setor),
+        "url_rtsp_stream": "rtsp://10.0.0.9:554/s",
+        "fps_operacao": "25",
+        "status": "ativa",
+        **mudanca,
+    }
     c.post("/gestor/cameras", data=dados)
     assert _um(Camera, codigo_identificador="CAM-INV") is None or dados["codigo_identificador"] != "CAM-INV"
 
@@ -124,12 +163,20 @@ def test_camera_invalida_e_recusada(app, usuarios_teste, dados_de_exemplo, mudan
 # Tecnico: ajusta a conexao da camera
 # ------------------------------------------------------------------
 
+
 def test_tecnico_edita_conexao_da_camera_mas_nao_codigo_nem_setor(app, usuarios_teste, dados_de_exemplo):
     c = _logado(app, usuarios_teste, "tecnico_email")
     cam = _um(Camera, codigo_identificador="CAM-01")
-    r = c.post(f"/tecnico/cameras/{cam.id_camera}/editar", data={
-        "url_rtsp_stream": "rtsp://novo:554/s", "fps_operacao": "30", "status": "inativa",
-        "codigo_identificador": "HACK", "setor": "999"})
+    r = c.post(
+        f"/tecnico/cameras/{cam.id_camera}/editar",
+        data={
+            "url_rtsp_stream": "rtsp://novo:554/s",
+            "fps_operacao": "30",
+            "status": "inativa",
+            "codigo_identificador": "HACK",
+            "setor": "999",
+        },
+    )
     assert r.status_code == 302
     depois = _um(Camera, id_camera=cam.id_camera)
     assert depois.url_rtsp_stream == "rtsp://novo:554/s" and depois.fps_operacao == 30
@@ -140,7 +187,10 @@ def test_tecnico_edita_conexao_da_camera_mas_nao_codigo_nem_setor(app, usuarios_
 def test_tecnico_com_dado_invalido_nao_altera(app, usuarios_teste, dados_de_exemplo):
     c = _logado(app, usuarios_teste, "tecnico_email")
     cam = _um(Camera, codigo_identificador="CAM-02")
-    c.post(f"/tecnico/cameras/{cam.id_camera}/editar", data={"url_rtsp_stream": "rtsp://x", "fps_operacao": "500", "status": "ativa"})
+    c.post(
+        f"/tecnico/cameras/{cam.id_camera}/editar",
+        data={"url_rtsp_stream": "rtsp://x", "fps_operacao": "500", "status": "ativa"},
+    )
     assert _um(Camera, id_camera=cam.id_camera).fps_operacao == cam.fps_operacao
 
 
@@ -154,16 +204,23 @@ def test_outros_perfis_nao_usam_a_rota_do_tecnico(app, usuarios_teste, dados_de_
 # Supervisor: atende incidente
 # ------------------------------------------------------------------
 
+
 def _incidente_pendente():
     """Cria um incidente pendente novo (cada teste usa o seu)."""
     from datetime import datetime
+
     sessao = abrir_sessao()
     try:
         cam = sessao.query(Camera).first()
         tipo = sessao.query(Incidente).first().fk_TipoInfracao_id_tipo_infracao
-        inc = Incidente(data_hora_deteccao=datetime.now(), caminho_snapshot="x.jpg", confianca_ia=0.9,
-                        status_atendimento=StatusAtendimentoEnum.pendente,
-                        fk_Camera_id_camera=cam.id_camera, fk_TipoInfracao_id_tipo_infracao=tipo)
+        inc = Incidente(
+            data_hora_deteccao=datetime.now(),
+            caminho_snapshot="x.jpg",
+            confianca_ia=0.9,
+            status_atendimento=StatusAtendimentoEnum.pendente,
+            fk_Camera_id_camera=cam.id_camera,
+            fk_TipoInfracao_id_tipo_infracao=tipo,
+        )
         sessao.add(inc)
         sessao.commit()
         return inc.id_incidente
@@ -174,7 +231,9 @@ def _incidente_pendente():
 def test_supervisor_atende_e_resolve_incidente(app, usuarios_teste, dados_de_exemplo):
     c = _logado(app, usuarios_teste, "supervisor_email")
     id_inc = _incidente_pendente()
-    r = c.post(f"/supervisor/alertas/{id_inc}/atendimento", data={"status": "em atendimento", "observacao": "A caminho"})
+    r = c.post(
+        f"/supervisor/alertas/{id_inc}/atendimento", data={"status": "em atendimento", "observacao": "A caminho"}
+    )
     assert r.status_code == 302 and f"/supervisor/alertas/{id_inc}" in r.headers["Location"]
     assert _um(Incidente, id_incidente=id_inc).status_atendimento == StatusAtendimentoEnum.em_atendimento
 

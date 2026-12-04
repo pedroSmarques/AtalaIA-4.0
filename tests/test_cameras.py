@@ -2,6 +2,7 @@
 Camera + YOLO sem camera real: um video curto gerado no teste e um detector falso
 (o teste com o modelo de verdade so roda se os pesos estiverem na maquina).
 """
+
 import os
 import time
 
@@ -19,8 +20,8 @@ from src.database import abrir_sessao
 from src.models import Camera, Incidente, Log, StatusCameraEnum, TipoInfracao
 from tests.conftest import entrar
 
-
 # ---------- apoio ----------
+
 
 @pytest.fixture
 def video_curto(tmp_path):
@@ -37,6 +38,7 @@ def video_curto(tmp_path):
 
 class DetectorFalso:
     """Sempre 've' a classe pedida, como se fosse o YOLO."""
+
     nomes = {0: "SEM_CAPACETE", 1: "OCULOS"}
 
     def __init__(self, classe="SEM_CAPACETE", confianca=0.9):
@@ -61,8 +63,13 @@ def _ids(app, dados_de_exemplo):
             cam = s.query(Camera).filter_by(codigo_identificador="CAM-IA").first()
             if cam is None:
                 setor = s.query(Camera).first().fk_Setor_id_setor
-                cam = Camera(codigo_identificador="CAM-IA", url_rtsp_stream="videos/nao_existe.mp4",
-                             status=StatusCameraEnum.ativa, fps_operacao=15, fk_Setor_id_setor=setor)
+                cam = Camera(
+                    codigo_identificador="CAM-IA",
+                    url_rtsp_stream="videos/nao_existe.mp4",
+                    status=StatusCameraEnum.ativa,
+                    fps_operacao=15,
+                    fk_Setor_id_setor=setor,
+                )
                 s.add(cam)
                 s.commit()
             tipo = s.query(TipoInfracao).filter_by(nome="Capacete ausente").one()
@@ -78,8 +85,17 @@ def _servico(app, dados_de_exemplo, tmp_path, detector, **config):
     def gravar(servico, tipo, deteccao, quadro):
         return salvar_incidente(id_cam, "CAM-IA", tipo, deteccao.confianca, quadro, pasta=str(tmp_path / "incidentes"))
 
-    servico = ServicoCamera(id_cam, "CAM-IA", "videos/demo.mp4", 30, _config(**config), ControleEspera(30),
-                            {"SEM_CAPACETE": id_tipo}, fabrica_detector=lambda c: detector, ao_detectar=gravar)
+    servico = ServicoCamera(
+        id_cam,
+        "CAM-IA",
+        "videos/demo.mp4",
+        30,
+        _config(**config),
+        ControleEspera(30),
+        {"SEM_CAPACETE": id_tipo},
+        fabrica_detector=lambda c: detector,
+        ao_detectar=gravar,
+    )
     return servico, id_cam, id_tipo
 
 
@@ -102,11 +118,21 @@ def _quadros(caminho, n):
 
 # ---------- fonte da camera ----------
 
-@pytest.mark.parametrize("texto,tipo", [
-    ("http://192.168.0.15:4747/video", "url"), ("rtsp://10.0.0.2/s", "url"),
-    ("0", "webcam"), ("1", "webcam"), ("videos/demo.mp4", "arquivo"),
-    ("ftp://x", None), ("", None), ("camera", None), ("123", None),
-])
+
+@pytest.mark.parametrize(
+    "texto,tipo",
+    [
+        ("http://192.168.0.15:4747/video", "url"),
+        ("rtsp://10.0.0.2/s", "url"),
+        ("0", "webcam"),
+        ("1", "webcam"),
+        ("videos/demo.mp4", "arquivo"),
+        ("ftp://x", None),
+        ("", None),
+        ("camera", None),
+        ("123", None),
+    ],
+)
 def test_tipo_da_fonte(texto, tipo):
     assert tipo_da_fonte(texto) == tipo
 
@@ -122,6 +148,7 @@ def test_cadastro_aceita_webcam_e_video():
 
 def test_interpretar_fonte_e_dicas(monkeypatch):
     import app.visao.fonte as fonte
+
     assert interpretar_fonte("1") == 1
     assert os.path.isabs(interpretar_fonte("videos/demo.mp4"))
     monkeypatch.setattr(fonte, "droidcam_ocupado", lambda url: False)
@@ -132,25 +159,27 @@ def test_interpretar_fonte_e_dicas(monkeypatch):
 
 
 def test_video_e_lido_e_recomeca_no_fim(video_curto):
-    quadros = _quadros(video_curto, 15)   # 10 quadros no arquivo: os 5 ultimos vem do recomeco
+    quadros = _quadros(video_curto, 15)  # 10 quadros no arquivo: os 5 ultimos vem do recomeco
     assert all(q is not None and q.shape == (240, 320, 3) for q in quadros)
 
 
 # ---------- fonte invalida nao derruba o servidor ----------
 
+
 @pytest.mark.parametrize("fonte", ["videos/nao_existe.mp4", "isto nao e fonte"])
 def test_fonte_invalida_nao_derruba_o_servidor(cliente, fonte):
-    servico = ServicoCamera(99, "CAM-X", fonte, 15, _config(), ControleEspera(30),
-                            fabrica_detector=lambda c: DetectorFalso())
+    servico = ServicoCamera(
+        99, "CAM-X", fonte, 15, _config(), ControleEspera(30), fabrica_detector=lambda c: DetectorFalso()
+    )
     servico.start()
     try:
         limite = time.monotonic() + 5
         while servico.status != "offline" and time.monotonic() < limite:
             time.sleep(0.05)
         assert servico.status == "offline"
-        assert servico.mensagem            # explica o que conferir
-        assert servico.is_alive()          # continua tentando reconectar
-        assert cliente.get("/login").status_code == 200   # o Flask segue atendendo
+        assert servico.mensagem  # explica o que conferir
+        assert servico.is_alive()  # continua tentando reconectar
+        assert cliente.get("/login").status_code == 200  # o Flask segue atendendo
     finally:
         servico.parar()
         servico.join(timeout=5)
@@ -164,11 +193,11 @@ def test_gerenciador_sobe_so_cameras_ativas_e_para(app, dados_de_exemplo):
         s = abrir_sessao()
         try:
             ativas = {c.codigo_identificador for c in s.query(Camera).filter_by(status=StatusCameraEnum.ativa)}
-            g.sincronizar(sessao=s)   # nenhuma fonte de teste conecta: os servicos ficam tentando
+            g.sincronizar(sessao=s)  # nenhuma fonte de teste conecta: os servicos ficam tentando
         finally:
             s.close()
         try:
-            assert "CAM-IA" in ativas and "CAM-02" not in ativas   # CAM-02 esta em manutencao
+            assert "CAM-IA" in ativas and "CAM-02" not in ativas  # CAM-02 esta em manutencao
             assert {v["codigo"] for v in g.situacao().values()} == ativas
         finally:
             g.parar(tempo_limite=8)
@@ -176,6 +205,7 @@ def test_gerenciador_sobe_so_cameras_ativas_e_para(app, dados_de_exemplo):
 
 
 # ---------- deteccao gera incidente ----------
+
 
 def test_deteccao_gera_incidente_com_foto_e_log(app, dados_de_exemplo, tmp_path, video_curto):
     with app.app_context():
@@ -193,7 +223,12 @@ def test_deteccao_gera_incidente_com_foto_e_log(app, dados_de_exemplo, tmp_path,
             assert inc.data_hora_deteccao is not None
             foto = tmp_path / "incidentes" / os.path.basename(inc.caminho_snapshot)
             assert foto.exists() and foto.stat().st_size > 0
-            assert s.query(Log).filter_by(acao_realizada="INCIDENTE_DETECTADO", id_registro_afetado=inc.id_incidente).count() == 1
+            assert (
+                s.query(Log)
+                .filter_by(acao_realizada="INCIDENTE_DETECTADO", id_registro_afetado=inc.id_incidente)
+                .count()
+                == 1
+            )
         finally:
             s.close()
 
@@ -219,20 +254,24 @@ def test_mapa_aceita_nome_ou_id(app, dados_de_exemplo):
     _, id_tipo = _ids(app, dados_de_exemplo)
     s = abrir_sessao()
     try:
-        assert resolver_mapa({"A": "capacete AUSENTE", "B": id_tipo, "C": "nao existe"}, s) == {"A": id_tipo, "B": id_tipo}
+        assert resolver_mapa({"A": "capacete AUSENTE", "B": id_tipo, "C": "nao existe"}, s) == {
+            "A": id_tipo,
+            "B": id_tipo,
+        }
     finally:
         s.close()
 
 
 # ---------- tempo de espera evita duplicados ----------
 
+
 def test_tempo_de_espera_por_camera_e_tipo():
     espera = ControleEspera(30)
     assert espera.liberar(1, 1, agora=0)
-    assert not espera.liberar(1, 1, agora=10)    # mesma camera + tipo dentro de 30 s
-    assert espera.liberar(2, 1, agora=10)        # outra camera
-    assert espera.liberar(1, 2, agora=10)        # outro tipo
-    assert espera.liberar(1, 1, agora=31)        # passou o tempo
+    assert not espera.liberar(1, 1, agora=10)  # mesma camera + tipo dentro de 30 s
+    assert espera.liberar(2, 1, agora=10)  # outra camera
+    assert espera.liberar(1, 2, agora=10)  # outro tipo
+    assert espera.liberar(1, 1, agora=31)  # passou o tempo
 
 
 def test_varios_quadros_seguidos_geram_um_so_incidente(app, dados_de_exemplo, tmp_path, video_curto):
@@ -245,6 +284,7 @@ def test_varios_quadros_seguidos_geram_um_so_incidente(app, dados_de_exemplo, tm
 
 
 # ---------- rotas ----------
+
 
 class _ServicoFalso:
     status = "online"
@@ -267,7 +307,9 @@ class _GerenciadorFalso:
         return self.falso if id_camera == self.id_camera else None
 
     def situacao(self):
-        return {str(self.id_camera): {"codigo": "CAM-IA", "status": "online", "fps": 12.5, "mensagem": "", "modelo": True}}
+        return {
+            str(self.id_camera): {"codigo": "CAM-IA", "status": "online", "fps": 12.5, "mensagem": "", "modelo": True}
+        }
 
 
 def test_rota_do_video_exige_login(cliente):
@@ -280,7 +322,7 @@ def test_rota_do_video_exige_login(cliente):
 def test_rota_do_video_entrega_mjpeg(app, cliente, usuarios_teste, dados_de_exemplo):
     id_cam, _ = _ids(app, dados_de_exemplo)
     entrar(cliente, usuarios_teste["supervisor_email"])
-    assert cliente.get(f"/visao/cameras/{id_cam}/video").status_code == 404   # servico de cameras desligado
+    assert cliente.get(f"/visao/cameras/{id_cam}/video").status_code == 404  # servico de cameras desligado
     app.extensions["cameras"] = _GerenciadorFalso(id_cam)
     try:
         r = cliente.get(f"/visao/cameras/{id_cam}/video")
@@ -313,12 +355,14 @@ def test_central_de_cameras_mostra_o_video(app, cliente, usuarios_teste, dados_d
 
 # ---------- modelo de verdade (opcional) ----------
 
+
 def test_modelo_real_roda_no_video(video_curto):
     config = carregar_config()
     if not os.path.exists(config["modelo"]):
         pytest.skip("pesos do modelo nao estao nesta maquina")
     pytest.importorskip("ultralytics")
     from app.visao.detector import Detector
+
     detector = Detector(config["modelo"], "cpu", 320, 0.5)
     assert set(detector.nomes.values()) >= {"CAPACETE", "OCULOS"}
     assert isinstance(detector.detectar(_quadros(video_curto, 1)[0]), list)

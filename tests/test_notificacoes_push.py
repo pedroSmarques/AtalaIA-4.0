@@ -1,4 +1,5 @@
 """Notificacoes Web Push: inscricao, envio ao criar incidente, camera offline, expiradas e volta ao incidente."""
+
 import json
 from types import SimpleNamespace
 
@@ -33,8 +34,10 @@ def _id_usuario(email):
 def _inscricoes(endpoint_prefixo=""):
     sessao = abrir_sessao()
     try:
-        return [(i.endpoint, i.fk_Usuarios_id_usuario)
-                for i in sessao.query(InscricaoPush).filter(InscricaoPush.endpoint.startswith(endpoint_prefixo))]
+        return [
+            (i.endpoint, i.fk_Usuarios_id_usuario)
+            for i in sessao.query(InscricaoPush).filter(InscricaoPush.endpoint.startswith(endpoint_prefixo))
+        ]
     finally:
         sessao.close()
 
@@ -58,7 +61,7 @@ def push_ligado(monkeypatch):
     monkeypatch.setattr(push, "_agendar", lambda funcao, *args: funcao(*args))
     monkeypatch.setattr(push, "_ultimo_offline", {})
     enviados = []
-    respostas = {}   # endpoint -> status HTTP de erro
+    respostas = {}  # endpoint -> status HTTP de erro
 
     def webpush_falso(subscription_info, data, **kwargs):
         status = respostas.get(subscription_info["endpoint"])
@@ -104,13 +107,16 @@ def test_nao_cancela_inscricao_de_outra_pessoa(cliente, usuarios_teste):
     assert len(_inscricoes(FCM + "do-gestor")) == 1
 
 
-@pytest.mark.parametrize("endpoint", [
-    "http://fcm.googleapis.com/x",             # sem https
-    "https://exemplo.com/fcm.googleapis.com",  # outro site
-    "https://fcm.googleapis.com.exemplo.com/x",
-    "https://127.0.0.1/push",
-    None,
-])
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "http://fcm.googleapis.com/x",  # sem https
+        "https://exemplo.com/fcm.googleapis.com",  # outro site
+        "https://fcm.googleapis.com.exemplo.com/x",
+        "https://127.0.0.1/push",
+        None,
+    ],
+)
 def test_recusa_endpoint_que_nao_e_servico_de_push(cliente, usuarios_teste, endpoint):
     entrar(cliente, usuarios_teste["gestor_email"])
     r = cliente.post("/notificacoes/push/inscrever", json={"endpoint": endpoint, "keys": {"p256dh": "x", "auth": "y"}})
@@ -139,14 +145,18 @@ def camera_e_tipo(app, dados_de_exemplo):
 
 
 def test_novo_incidente_envia_para_gestor_e_supervisor(cliente, usuarios_teste, camera_e_tipo, push_ligado, tmp_path):
-    for chave, endpoint in [("gestor_email", FCM + "g"), ("supervisor_email", APPLE + "s"), ("tecnico_email", FCM + "t")]:
+    for chave, endpoint in [
+        ("gestor_email", FCM + "g"),
+        ("supervisor_email", APPLE + "s"),
+        ("tecnico_email", FCM + "t"),
+    ]:
         _inscrever(cliente, usuarios_teste, chave, endpoint)
     id_camera, id_tipo = camera_e_tipo
 
     id_inc = salvar_incidente(id_camera, "CAM-01", id_tipo, 0.91, np.zeros((48, 64, 3), np.uint8), pasta=str(tmp_path))
 
     por_endpoint = {e["endpoint"]: e for e in push_ligado.enviados}
-    assert set(por_endpoint) == {FCM + "g", APPLE + "s"}   # tecnico nao recebe infracao
+    assert set(por_endpoint) == {FCM + "g", APPLE + "s"}  # tecnico nao recebe infracao
     dados = por_endpoint[FCM + "g"]["dados"]
     assert dados["titulo"] == "Infração de EPI — Linha de Montagem"
     assert "Capacete ausente" in dados["corpo"] and "CAM-01" in dados["corpo"] and "gravidade alta" in dados["corpo"]
@@ -195,19 +205,22 @@ def test_inscricao_expirada_e_removida(cliente, usuarios_teste, camera_e_tipo, p
     salvar_incidente(id_camera, "CAM-01", id_tipo, 0.8, np.zeros((48, 64, 3), np.uint8), pasta=str(tmp_path))
 
     restantes = {e for e, _ in _inscricoes()}
-    assert restantes == {FCM + "vale", APPLE + "instavel"}   # erro 500 e temporario: fica
+    assert restantes == {FCM + "vale", APPLE + "instavel"}  # erro 500 e temporario: fica
 
 
 # ---------- camera offline ----------
-def test_camera_offline_avisa_tecnico_e_gestor_uma_vez(cliente, usuarios_teste, camera_e_tipo, push_ligado, monkeypatch):
+def test_camera_offline_avisa_tecnico_e_gestor_uma_vez(
+    cliente, usuarios_teste, camera_e_tipo, push_ligado, monkeypatch
+):
     from app.manutencao import servico as manutencao
+
     monkeypatch.setattr(manutencao, "_ultima_queda", {})
     _inscrever(cliente, usuarios_teste, "tecnico_email", FCM + "tec")
     _inscrever(cliente, usuarios_teste, "gestor_email", FCM + "ges")
     id_camera, _ = camera_e_tipo
 
     emitir_camera_offline(id_camera, "CAM-01")
-    emitir_camera_offline(id_camera, "CAM-01")   # repetido logo em seguida: nao manda de novo
+    emitir_camera_offline(id_camera, "CAM-01")  # repetido logo em seguida: nao manda de novo
 
     por_aparelho = {e["endpoint"]: e["dados"] for e in push_ligado.enviados}
     assert len(push_ligado.enviados) == 2 and set(por_aparelho) == {FCM + "tec", FCM + "ges"}
@@ -221,8 +234,11 @@ def test_camera_offline_avisa_tecnico_e_gestor_uma_vez(cliente, usuarios_teste, 
 
 # ---------- aviso de ativar ----------
 def test_aviso_de_ativar_so_para_gestor_e_supervisor(cliente, usuarios_teste):
-    for chave, painel, tem in [("gestor_email", "/gestor/", True), ("supervisor_email", "/supervisor/", True),
-                               ("tecnico_email", "/tecnico/", False)]:
+    for chave, painel, tem in [
+        ("gestor_email", "/gestor/", True),
+        ("supervisor_email", "/supervisor/", True),
+        ("tecnico_email", "/tecnico/", False),
+    ]:
         entrar(cliente, usuarios_teste[chave])
         pagina = cliente.get(painel).get_data(as_text=True)
         assert ("data-push-banner" in pagina) is tem
@@ -238,18 +254,27 @@ def test_sem_sessao_volta_ao_incidente_depois_do_login(cliente, usuarios_teste):
     tela = cliente.get(r.headers["Location"]).get_data(as_text=True)
     assert 'name="proxima" value="/gestor/alertas/1"' in tela
 
-    r = cliente.post("/login", data={"email": usuarios_teste["gestor_email"], "senha_hash": usuarios_teste["senha"],
-                                     "proxima": "/gestor/alertas/1"})
+    r = cliente.post(
+        "/login",
+        data={
+            "email": usuarios_teste["gestor_email"],
+            "senha_hash": usuarios_teste["senha"],
+            "proxima": "/gestor/alertas/1",
+        },
+    )
     assert r.status_code == 302 and r.headers["Location"].endswith("/gestor/alertas/1")
 
 
-@pytest.mark.parametrize("valor,esperado", [
-    ("/gestor/alertas/5", "/gestor/alertas/5"),
-    ("//malicioso.com", None),
-    ("https://malicioso.com", None),
-    ("/\\malicioso.com", None),
-    ("", None),
-])
+@pytest.mark.parametrize(
+    "valor,esperado",
+    [
+        ("/gestor/alertas/5", "/gestor/alertas/5"),
+        ("//malicioso.com", None),
+        ("https://malicioso.com", None),
+        ("/\\malicioso.com", None),
+        ("", None),
+    ],
+)
 def test_proxima_so_aceita_caminho_interno(valor, esperado):
     assert proxima_segura(valor) == esperado
 
@@ -261,16 +286,21 @@ def test_service_worker_trata_push_e_clique(cliente):
 
 
 # ---------- log de cada envio ----------
-@pytest.mark.parametrize("status,erro,resultado,trecho", [
-    (201, None, "enviado", "enviado com sucesso"),
-    (410, "recusa", "expirada", "inscricao expirada"),
-    (None, "rede", "falha", "erro de rede"),
-])
+@pytest.mark.parametrize(
+    "status,erro,resultado,trecho",
+    [
+        (201, None, "enviado", "enviado com sucesso"),
+        (410, "recusa", "expirada", "inscricao expirada"),
+        (None, "rede", "falha", "erro de rede"),
+    ],
+)
 def test_log_mostra_o_resultado_de_cada_envio(monkeypatch, caplog, status, erro, resultado, trecho):
     import logging
     from types import SimpleNamespace
-    from requests.exceptions import ConnectionError as SemRede
+
     from pywebpush import WebPushException
+    from requests.exceptions import ConnectionError as SemRede
+
     from app.notificacoes import push
 
     def falso(**_):

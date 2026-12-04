@@ -1,8 +1,10 @@
-import bcrypt
-from datetime import datetime, timedelta
 from collections import defaultdict
-from src.database import abrir_sessao
+from datetime import datetime, timedelta
+
+import bcrypt
+
 from src.dao.usuario_dao import UsuarioDAO
+from src.database import abrir_sessao
 
 # Bloqueia apos 5 tentativas erradas em 5 minutos
 LIMITE_TENTATIVAS = 5
@@ -16,9 +18,7 @@ def verificar_bloqueio(identificador: str) -> bool:
     """Retorna True se o IP esta bloqueado por excesso de tentativas."""
     agora = datetime.now()
     # Remove tentativas antigas
-    _tentativas[identificador] = [
-        t for t in _tentativas[identificador] if agora - t < JANELA_BLOQUEIO
-    ]
+    _tentativas[identificador] = [t for t in _tentativas[identificador] if agora - t < JANELA_BLOQUEIO]
     return len(_tentativas[identificador]) >= LIMITE_TENTATIVAS
 
 
@@ -54,11 +54,7 @@ def autenticar_usuario(email: str, senha: str):
             return None
         # Compara a senha com o hash armazenado
         senha_bytes = senha.encode("utf-8")
-        hash_bytes = (
-            usuario.senha_hash.encode("utf-8")
-            if isinstance(usuario.senha_hash, str)
-            else usuario.senha_hash
-        )
+        hash_bytes = usuario.senha_hash.encode("utf-8") if isinstance(usuario.senha_hash, str) else usuario.senha_hash
         if not bcrypt.checkpw(senha_bytes, hash_bytes):
             return None
         return usuario

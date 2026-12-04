@@ -24,11 +24,12 @@ def criar_app(config_class=Config):
     # Inicializa o banco de dados
     inicializar_banco(app.config["DATABASE_URL"])
     try:
-        garantir_colunas_novas()   # bancos antigos ganham as colunas novas sozinhos
+        garantir_colunas_novas()  # bancos antigos ganham as colunas novas sozinhos
         from app.setores import semear_setores_padrao
-        semear_setores_padrao()    # setores industriais comuns (nao duplica ao rodar de novo)
+
+        semear_setores_padrao()  # setores industriais comuns (nao duplica ao rodar de novo)
     except Exception:
-        pass                       # banco fora do ar: o erro aparece na primeira consulta
+        pass  # banco fora do ar: o erro aparece na primeira consulta
 
     # Inicializa extensoes
     jwt.init_app(app)
@@ -61,28 +62,33 @@ def criar_app(config_class=Config):
     # Logs de seguranca (SQLi/XSS em parametros e formularios) e avisos de camera com problema
     from app.seguranca import registrar_seguranca
     from app.manutencao import registrar_manutencao
+
     registrar_seguranca(app)
     registrar_manutencao(app)
 
     # Notificacoes push: chaves VAPID e envio ao surgir incidente / camera offline
     from app.notificacoes import registrar_notificacoes
     from app.notificacoes import push
+
     registrar_notificacoes(app)
     app.jinja_env.globals["push_configurado"] = push.configurado
     app.jinja_env.globals["push_chave_publica"] = push.chave_publica
 
     # Filtros de template para avatares
     from app.contexto import iniciais_do_nome, url_da_foto, rotulo_do_cargo
+
     app.jinja_env.filters["iniciais"] = iniciais_do_nome
     app.jinja_env.filters["url_foto"] = url_da_foto
     app.jinja_env.filters["rotulo_cargo"] = rotulo_do_cargo
 
     # Modal "Simular incidente" (perfil do gestor e do tecnico)
     from app.simulacao.servico import opcoes_do_formulario
+
     app.jinja_env.globals["opcoes_simulacao"] = opcoes_do_formulario
 
     # Modal de relatorio: quais tipos o cargo pode gerar e o periodo inicial dos campos
     from app.relatorios.servico import tipos_do_perfil, periodo_padrao
+
     app.jinja_env.globals["tipos_relatorio"] = tipos_do_perfil
     app.jinja_env.globals["periodo_padrao_relatorio"] = periodo_padrao
 
@@ -90,10 +96,12 @@ def criar_app(config_class=Config):
     @app.route("/")
     def raiz():
         from flask import redirect, url_for
+
         return redirect(url_for("autenticacao.login"))
 
     # Registra handlers de erro
     from app.erros import registrar_handlers_erro
+
     registrar_handlers_erro(app)
 
     # Injeta o token CSRF do cookie nos templates para uso em formularios POST
@@ -113,7 +121,18 @@ def criar_app(config_class=Config):
             set_access_cookies(resposta, novo)
         # Telas autenticadas nunca ficam em cache: o botao "voltar" depois do logout
         # nao pode reabrir o painel a partir do cache do navegador.
-        if request.blueprint in ("gestor", "supervisor", "tecnico", "autenticacao", "perfil", "relatorios", "visao", "notificacoes", "avisos", "simulacao"):
+        if request.blueprint in (
+            "gestor",
+            "supervisor",
+            "tecnico",
+            "autenticacao",
+            "perfil",
+            "relatorios",
+            "visao",
+            "notificacoes",
+            "avisos",
+            "simulacao",
+        ):
             resposta.headers["Cache-Control"] = "no-store, max-age=0"
             resposta.headers["Pragma"] = "no-cache"
         return resposta

@@ -1,7 +1,10 @@
 import enum
-from sqlalchemy import Column, DateTime, Integer, String, Enum, ForeignKey
+
+from sqlalchemy import Column, DateTime, Enum, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
+
 from src.database import Base
+
 
 class StatusCameraEnum(str, enum.Enum):
     ativa = "ativa"
@@ -9,16 +12,14 @@ class StatusCameraEnum(str, enum.Enum):
     manutencao = "manutenção"
     defeito = "defeito"
 
+
 class Camera(Base):
     __tablename__ = "Camera"
 
     id_camera = Column(Integer, primary_key=True, autoincrement=True)
     codigo_identificador = Column(String(50), nullable=False)
     url_rtsp_stream = Column(String(512), nullable=False)
-    status = Column(
-        Enum(StatusCameraEnum, values_callable=lambda obj: [e.value for e in obj]),
-        nullable=False
-    )
+    status = Column(Enum(StatusCameraEnum, values_callable=lambda obj: [e.value for e in obj]), nullable=False)
     fps_operacao = Column(Integer, nullable=False)
     fk_Setor_id_setor = Column(Integer, ForeignKey("Setor.id_setor"), nullable=False)
     # Manutencao/defeito: o que o tecnico descreveu e desde quando a camera esta assim

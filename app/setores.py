@@ -2,6 +2,7 @@
 Regras do campo "setor" compartilhadas pelos formularios dos tres perfis:
 carga inicial de setores, validacao do nome e leitura do campo (existente ou "Outro").
 """
+
 import unicodedata
 
 from app.validacao import limpar_texto
@@ -9,8 +10,8 @@ from src.models import CargoEnum, NivelRiscoEnum, Setor
 
 NOME_MINIMO = 2
 NOME_MAXIMO = 60
-VALOR_OUTRO = "__outro__"   # valor do <option> "Outro (digitar)"; o texto vem em <campo>_novo
-NIVEL_PADRAO_NOVO = NivelRiscoEnum.medio   # setor criado pelo "Outro" ate alguem ajustar em Setores
+VALOR_OUTRO = "__outro__"  # valor do <option> "Outro (digitar)"; o texto vem em <campo>_novo
+NIVEL_PADRAO_NOVO = NivelRiscoEnum.medio  # setor criado pelo "Outro" ate alguem ajustar em Setores
 
 # Quem pode criar setor novo pelo "Outro (digitar)"
 CARGOS_QUE_CRIAM = (CargoEnum.Gestor, CargoEnum.Tecnico)
@@ -77,7 +78,7 @@ def criar_setor_novo(sessao, nome: str, cargo) -> tuple[Setor | None, str | None
         return None, erro
     novo = Setor(nome_setor=nome, descricao=None, nivel_risco=NIVEL_PADRAO_NOVO)
     sessao.add(novo)
-    sessao.flush()   # ja tem id, mas o commit fica com quem chamou (tudo grava junto ou nada)
+    sessao.flush()  # ja tem id, mas o commit fica com quem chamou (tudo grava junto ou nada)
     return novo, None
 
 
@@ -141,7 +142,9 @@ def garantir_setores_padrao(sessao) -> int:
 def semear_setores_padrao() -> int:
     """Roda a carga inicial pelo banco do app. Sem tabela/banco ainda: nao faz nada."""
     from sqlalchemy import inspect
+
     from src.database import abrir_sessao, obter_engine
+
     if not any(t.lower() == "setor" for t in inspect(obter_engine()).get_table_names()):
         return 0
     sessao = abrir_sessao()

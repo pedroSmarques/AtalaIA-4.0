@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+
 from src.models import CargoEnum, InscricaoPush, StatusContaEnum, Usuario
 
 
@@ -6,7 +7,9 @@ class InscricaoPushDAO:
     def __init__(self, db: Session):
         self.db = db
 
-    def salvar(self, id_usuario: int, endpoint: str, p256dh: str, auth: str, navegador: str | None = None) -> InscricaoPush:
+    def salvar(
+        self, id_usuario: int, endpoint: str, p256dh: str, auth: str, navegador: str | None = None
+    ) -> InscricaoPush:
         """Cria a inscricao ou, se o aparelho ja estava inscrito (mesmo endpoint), passa para este usuario."""
         inscricao = self.db.query(InscricaoPush).filter(InscricaoPush.endpoint == endpoint).first()
         if inscricao is None:
@@ -22,9 +25,11 @@ class InscricaoPushDAO:
 
     def remover(self, id_usuario: int, endpoint: str) -> bool:
         """Cancela a inscricao do aparelho, so se ela for deste usuario."""
-        apagadas = self.db.query(InscricaoPush).filter(
-            InscricaoPush.endpoint == endpoint, InscricaoPush.fk_Usuarios_id_usuario == id_usuario
-        ).delete()
+        apagadas = (
+            self.db.query(InscricaoPush)
+            .filter(InscricaoPush.endpoint == endpoint, InscricaoPush.fk_Usuarios_id_usuario == id_usuario)
+            .delete()
+        )
         self.db.commit()
         return apagadas > 0
 

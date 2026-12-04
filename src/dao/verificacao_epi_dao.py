@@ -24,10 +24,14 @@ class VerificacaoEpiDAO:
     def conformidade(self, dia: date | None = None) -> float | None:
         """% de pessoas conformes no dia (todas as cameras). None se nada foi verificado ainda."""
         dia = dia or date.today()
-        verificadas, conformes = self.db.query(
-            func.coalesce(func.sum(VerificacaoEpi.pessoas_verificadas), 0),
-            func.coalesce(func.sum(VerificacaoEpi.pessoas_conformes), 0),
-        ).filter(VerificacaoEpi.dia == dia).one()
+        verificadas, conformes = (
+            self.db.query(
+                func.coalesce(func.sum(VerificacaoEpi.pessoas_verificadas), 0),
+                func.coalesce(func.sum(VerificacaoEpi.pessoas_conformes), 0),
+            )
+            .filter(VerificacaoEpi.dia == dia)
+            .one()
+        )
         if not verificadas:
             return None
         return round(100 * conformes / verificadas, 1)

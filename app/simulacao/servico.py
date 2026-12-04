@@ -2,6 +2,7 @@
 Cria incidentes simulados (marca `simulado`) pelo ponto unico `salvar_incidente`, o mesmo da deteccao:
 banco, aviso aos ouvintes (push) e telas ao vivo funcionam como num incidente real.
 """
+
 import logging
 import os
 import threading
@@ -19,7 +20,7 @@ from src.models import Camera, Incidente
 
 log = logging.getLogger("atalaia.simulacao")
 
-INTERVALO_SEGUNDOS = 10     # no maximo uma simulacao neste intervalo, por usuario
+INTERVALO_SEGUNDOS = 10  # no maximo uma simulacao neste intervalo, por usuario
 CONFIANCA = 0.93
 # valor do formulario -> (rotulo, classe de falta, chave da gravidade na regra de EPI)
 EPIS = {
@@ -63,7 +64,7 @@ def _quadro_da_camera(gerenciador, id_camera: int):
     """Quadro atual da camera, ou a imagem de exemplo se ela nao estiver transmitindo."""
     servico = gerenciador.servico(id_camera) if gerenciador else None
     if servico is not None and servico.status == "online":
-        numero, _ = servico.esperar_quadro(-1, tempo_limite=0)   # avisa que ha alguem olhando
+        numero, _ = servico.esperar_quadro(-1, tempo_limite=0)  # avisa que ha alguem olhando
         novo, jpeg = servico.esperar_quadro(numero, tempo_limite=1.0)
         if jpeg and novo != numero:
             quadro = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
@@ -92,8 +93,16 @@ def simular(id_camera: int, epi: str, gravidade: str, gerenciador=None, pasta: s
         tipos = garantir_tipos_epi({**config["epi"], "ligado": True}, sessao)
         rotulo, classe, _ = EPIS[epi]
         id_incidente = salvar_incidente(
-            id_camera, codigo, tipos[classe], CONFIANCA, _quadro_da_camera(gerenciador, id_camera),
-            config["qualidade_jpeg"], pasta, sessao=sessao, simulado=True, gravidade=gravidade or None,
+            id_camera,
+            codigo,
+            tipos[classe],
+            CONFIANCA,
+            _quadro_da_camera(gerenciador, id_camera),
+            config["qualidade_jpeg"],
+            pasta,
+            sessao=sessao,
+            simulado=True,
+            gravidade=gravidade or None,
         )
     finally:
         sessao.close()
@@ -107,7 +116,7 @@ def limpar_simulacoes(pasta: str = PASTA_INCIDENTES) -> int:
         simulados = sessao.query(Incidente).filter(Incidente.simulado.is_(True)).all()
         fotos = [os.path.join(pasta, os.path.basename(i.caminho_snapshot)) for i in simulados]
         for incidente in simulados:
-            sessao.delete(incidente)   # pelo ORM: leva junto o historico de notificacoes
+            sessao.delete(incidente)  # pelo ORM: leva junto o historico de notificacoes
         sessao.commit()
     finally:
         sessao.close()

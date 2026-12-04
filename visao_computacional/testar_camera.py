@@ -8,6 +8,7 @@ Uso (na pasta do projeto, com o ambiente virtual):
 
 Abre uma janela com as caixas e o FPS. Feche com Q ou ESC.
 """
+
 import argparse
 import os
 import sys
@@ -26,9 +27,15 @@ def principal():
     config = carregar_config()
     p = argparse.ArgumentParser(description="Abre uma camera ou video e roda o YOLO.")
     p.add_argument("fonte", help="URL (http://192.168.10.99:4747/video), numero da webcam (0, 1) ou arquivo de video")
-    p.add_argument("--imgsz", type=int, default=config["imgsz"], help=f"tamanho da imagem do modelo (padrao {config['imgsz']})")
-    p.add_argument("--conf", type=float, default=config["confianca_minima"], help="confianca minima (padrao %(default)s)")
-    p.add_argument("--cada", type=int, default=config["analisar_a_cada"], help="roda o YOLO a cada N quadros (padrao %(default)s)")
+    p.add_argument(
+        "--imgsz", type=int, default=config["imgsz"], help=f"tamanho da imagem do modelo (padrao {config['imgsz']})"
+    )
+    p.add_argument(
+        "--conf", type=float, default=config["confianca_minima"], help="confianca minima (padrao %(default)s)"
+    )
+    p.add_argument(
+        "--cada", type=int, default=config["analisar_a_cada"], help="roda o YOLO a cada N quadros (padrao %(default)s)"
+    )
     p.add_argument("--modelo", default=config["modelo"], help="arquivo do modelo (.pt ou pasta _openvino_model)")
     p.add_argument("--dispositivo", default=str(config["dispositivo"]), help="cpu ou 0 (placa NVIDIA)")
     p.add_argument("--sem-janela", action="store_true", help="nao abre janela; so mostra o FPS no terminal")

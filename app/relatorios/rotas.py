@@ -1,4 +1,5 @@
 """Relatorios em PDF: baixar e enviar por e-mail (envio SIMULADO)."""
+
 from flask import Blueprint, Response, jsonify, request
 from flask_jwt_extended import get_jwt
 
@@ -8,7 +9,12 @@ from app.contexto import contexto_usuario
 from app.relatorios.ia import gerar_analise
 from app.relatorios.pdf import gerar_pdf
 from app.relatorios.servico import (
-    ErroRelatorio, coletar_dados, montar_dados_ia, nome_do_arquivo, validar_destinatario, validar_pedido,
+    ErroRelatorio,
+    coletar_dados,
+    montar_dados_ia,
+    nome_do_arquivo,
+    validar_destinatario,
+    validar_pedido,
 )
 from src.database import abrir_sessao
 
@@ -63,15 +69,18 @@ def analisar():
     motivo = f" ({resultado.aviso})" if resultado.aviso else ""
     registrar_acao(
         "RELATORIO_ANALISE_IA",
-        f"{_descricao(pedido)}; provedor: {resultado.provedor}{motivo}", tabela="Relatorio",
+        f"{_descricao(pedido)}; provedor: {resultado.provedor}{motivo}",
+        tabela="Relatorio",
     )
-    return jsonify({
-        "ok": True,
-        "texto": resultado.texto,
-        "provedor": resultado.provedor,
-        "usou_ia": resultado.usou_ia,
-        "aviso": resultado.aviso,
-    })
+    return jsonify(
+        {
+            "ok": True,
+            "texto": resultado.texto,
+            "provedor": resultado.provedor,
+            "usou_ia": resultado.usou_ia,
+            "aviso": resultado.aviso,
+        }
+    )
 
 
 @relatorios_bp.route("/pdf", methods=["POST"])
@@ -127,12 +136,16 @@ def enviar_por_email():
         _ = conteudo
         # -------------------------------------------------------------
 
-        registrar_acao("RELATORIO_EMAIL_SIMULADO", f"{_descricao(pedido)} para {destinatario} (simulado)", tabela="Relatorio")
+        registrar_acao(
+            "RELATORIO_EMAIL_SIMULADO", f"{_descricao(pedido)} para {destinatario} (simulado)", tabela="Relatorio"
+        )
     finally:
         sessao.close()
 
-    return jsonify({
-        "ok": True,
-        "simulado": True,
-        "mensagem": f"Relatório enviado para {destinatario}",
-    })
+    return jsonify(
+        {
+            "ok": True,
+            "simulado": True,
+            "mensagem": f"Relatório enviado para {destinatario}",
+        }
+    )

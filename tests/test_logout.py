@@ -1,6 +1,7 @@
 """
 Testes do logout nos tres perfis, com a protecao CSRF LIGADA (como em producao).
 """
+
 import pytest
 
 PERFIS = [
@@ -11,10 +12,13 @@ PERFIS = [
 
 
 def _entrar(cliente, usuarios_teste, chave_email):
-    r = cliente.post("/login", data={
-        "email": usuarios_teste[chave_email],
-        "senha_hash": usuarios_teste["senha"],
-    })
+    r = cliente.post(
+        "/login",
+        data={
+            "email": usuarios_teste[chave_email],
+            "senha_hash": usuarios_teste["senha"],
+        },
+    )
     assert r.status_code == 302
     return r
 

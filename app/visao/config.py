@@ -1,4 +1,5 @@
 """Leitura do arquivo visao_computacional/config_deteccao.yaml (com valores padrao)."""
+
 import os
 
 import yaml

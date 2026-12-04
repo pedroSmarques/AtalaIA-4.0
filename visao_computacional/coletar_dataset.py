@@ -8,6 +8,7 @@ Uso (na pasta do projeto, com o ambiente virtual; feche o servidor se a camera f
 Teclas: ESPACO salva o quadro | A liga/desliga a captura automatica (1 por segundo) | Q sai.
 As fotos vao para visao_computacional/dataset_coleta/ (fora do Git: sao imagens de pessoas).
 """
+
 import argparse
 import os
 import sys
@@ -44,7 +45,7 @@ def salvar(quadro, pasta: str = PASTA) -> str:
     ok, dados = cv2.imencode(".jpg", quadro, [cv2.IMWRITE_JPEG_QUALITY, 95])
     if not ok:
         raise ValueError("nao foi possivel gerar o JPEG")
-    with open(caminho, "wb") as arquivo:   # imwrite falha com acentos no caminho
+    with open(caminho, "wb") as arquivo:  # imwrite falha com acentos no caminho
         arquivo.write(dados.tobytes())
     return caminho
 
@@ -52,8 +53,10 @@ def salvar(quadro, pasta: str = PASTA) -> str:
 def com_legenda(quadro, total: int, automatico: bool):
     """Copia do quadro com o contador e as teclas (a foto salva vai limpa)."""
     img = quadro.copy()
-    linhas = [f"Fotos salvas: {total}" + ("   [AUTOMATICO]" if automatico else ""),
-              "ESPACO salva | A automatico | Q sai"]
+    linhas = [
+        f"Fotos salvas: {total}" + ("   [AUTOMATICO]" if automatico else ""),
+        "ESPACO salva | A automatico | Q sai",
+    ]
     for i, texto in enumerate(linhas):
         pos = (10, 28 + 26 * i)
         cv2.putText(img, texto, pos, cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 4, cv2.LINE_AA)

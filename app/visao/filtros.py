@@ -8,6 +8,7 @@ Filtros sobre o que o YOLO devolve, antes da regra de EPI:
 Medidas "na pessoa": area = area do EPI / area da caixa da pessoa; altura = posicao do centro do EPI
 (0 = topo da pessoa, 1 = pes). Os limites ficam em config_deteccao.yaml.
 """
+
 from app.visao.detector import CLASSE_PESSOA, Deteccao
 
 CAPACETE, OCULOS = "CAPACETE", "OCULOS"
@@ -15,11 +16,11 @@ CAPACETE, OCULOS = "CAPACETE", "OCULOS"
 PADRAO_FILTROS = {
     "ligado": True,
     "capacete": {
-        "proporcao_minima": 0.8,        # largura / altura
+        "proporcao_minima": 0.8,  # largura / altura
         "proporcao_maxima": 3.2,
-        "area_minima": 0.02,            # fracao da caixa da pessoa
-        "area_minima_quadro": 0.0008,   # fracao do quadro (usada quando nao ha pessoa)
-        "altura_maxima": 0.35,          # centro ate 35% do topo da pessoa
+        "area_minima": 0.02,  # fracao da caixa da pessoa
+        "area_minima_quadro": 0.0008,  # fracao do quadro (usada quando nao ha pessoa)
+        "altura_maxima": 0.35,  # centro ate 35% do topo da pessoa
     },
     "oculos": {
         "proporcao_minima": 1.0,
@@ -29,9 +30,9 @@ PADRAO_FILTROS = {
         "altura_maxima": 0.5,
     },
     "perfil_oculos": {
-        "proporcao_minima": 1.5,        # larga...
-        "area_maxima": 0.03,            # ...e pequena em relacao a pessoa
-        "sobreposicao": 0.6,            # ou quase a mesma caixa de um oculos aceito
+        "proporcao_minima": 1.5,  # larga...
+        "area_maxima": 0.03,  # ...e pequena em relacao a pessoa
+        "sobreposicao": 0.6,  # ou quase a mesma caixa de um oculos aceito
     },
 }
 
@@ -80,9 +81,12 @@ def _centro(caixa) -> tuple:
 def _pessoas_perto(caixa, pessoas) -> list:
     """Pessoas em cuja metade de cima (com folga) esta o centro da caixa."""
     cx, cy = _centro(caixa)
-    return [p for p in pessoas
-            if p.caixa[0] <= cx <= p.caixa[2]
-            and p.caixa[1] - 0.15 * (p.caixa[3] - p.caixa[1]) <= cy <= p.caixa[1] + 0.6 * (p.caixa[3] - p.caixa[1])]
+    return [
+        p
+        for p in pessoas
+        if p.caixa[0] <= cx <= p.caixa[2]
+        and p.caixa[1] - 0.15 * (p.caixa[3] - p.caixa[1]) <= cy <= p.caixa[1] + 0.6 * (p.caixa[3] - p.caixa[1])
+    ]
 
 
 def tem_perfil_de_oculos(caixa, pessoa_caixa, regra: dict) -> bool:
@@ -114,7 +118,7 @@ def motivo_de_recusa(d: Deteccao, pessoas: list, filtros: dict, tamanho: tuple) 
     proporcao = _proporcao(d.caixa)
     if not regra["proporcao_minima"] <= proporcao <= regra["proporcao_maxima"]:
         return f"proporcao {proporcao:.1f} fora do esperado"
-    if not pessoas:   # sem pessoa nao da para julgar posicao: so o tamanho no quadro
+    if not pessoas:  # sem pessoa nao da para julgar posicao: so o tamanho no quadro
         area = _area(d.caixa) / max(1, tamanho[0] * tamanho[1])
         if d.classe == CAPACETE and area < regra["area_minima_quadro"]:
             return "capacete pequeno demais"

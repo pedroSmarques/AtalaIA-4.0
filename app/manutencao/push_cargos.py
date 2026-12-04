@@ -2,6 +2,7 @@
 Push para um ou mais cargos (opcionalmente so quem acompanha um setor), usando o envio que
 ja existe em app/notificacoes/push.py (mesma thread de envio, mesmo tratamento de inscricao expirada).
 """
+
 from app.notificacoes import push
 from src.dao.inscricao_push_dao import InscricaoPushDAO
 from src.database import abrir_sessao
@@ -28,7 +29,9 @@ def enviar_para_cargos(cargos, dados, topico: str | None = None, id_setor: int |
 def _enviar(cargos, dados, topico, id_setor):
     sessao = abrir_sessao()
     try:
-        destinos = [(i, u) for i, u in InscricaoPushDAO(sessao).listar_por_cargos(cargos) if acompanha_setor(u, id_setor)]
+        destinos = [
+            (i, u) for i, u in InscricaoPushDAO(sessao).listar_por_cargos(cargos) if acompanha_setor(u, id_setor)
+        ]
         if destinos:
             montar = dados if callable(dados) else (lambda _u: dados)
             push._enviar_lote(sessao, destinos, montar, topico)

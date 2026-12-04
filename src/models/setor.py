@@ -1,14 +1,18 @@
 import enum
-from sqlalchemy import Column, Integer, String, Text, Enum
+
+from sqlalchemy import Column, Enum, Integer, String, Text
 from sqlalchemy.orm import relationship
+
 from app.database import Base
 from src.models.associacoes import setor_usuario
+
 
 class NivelRiscoEnum(str, enum.Enum):
     baixo = "baixo"
     medio = "medio"
     alto = "alto"
     critico = "critico"
+
 
 class Setor(Base):
     __tablename__ = "Setor"

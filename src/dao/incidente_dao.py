@@ -1,13 +1,24 @@
+from datetime import date, datetime
+
 from sqlalchemy.orm import Session
-from datetime import datetime, date
+
 from src.models import Incidente, StatusAtendimentoEnum
+
 
 class IncidenteDAO:
     def __init__(self, db: Session):
         self.db = db
 
-    def criar(self, data_hora_deteccao: datetime, caminho_snapshot: str, confianca_ia: float, fk_Camera_id_camera: int, fk_TipoInfracao_id_tipo_infracao: int,
-              simulado: bool = False, gravidade_informada: str | None = None) -> Incidente:
+    def criar(
+        self,
+        data_hora_deteccao: datetime,
+        caminho_snapshot: str,
+        confianca_ia: float,
+        fk_Camera_id_camera: int,
+        fk_TipoInfracao_id_tipo_infracao: int,
+        simulado: bool = False,
+        gravidade_informada: str | None = None,
+    ) -> Incidente:
         novo_incidente = Incidente(
             data_hora_deteccao=data_hora_deteccao,
             caminho_snapshot=caminho_snapshot,
@@ -40,29 +51,42 @@ class IncidenteDAO:
 
     def contar_hoje(self) -> int:
         hoje = date.today()
-        return self.db.query(Incidente).filter(
-            Incidente.data_hora_deteccao >= datetime(hoje.year, hoje.month, hoje.day)
-        ).count()
+        return (
+            self.db.query(Incidente)
+            .filter(Incidente.data_hora_deteccao >= datetime(hoje.year, hoje.month, hoje.day))
+            .count()
+        )
 
     def contar_abertos(self) -> int:
         """Incidentes ainda sem solucao: pendentes + em atendimento."""
-        return self.db.query(Incidente).filter(Incidente.status_atendimento.in_(
-            [StatusAtendimentoEnum.pendente, StatusAtendimentoEnum.em_atendimento])).count()
+        return (
+            self.db.query(Incidente)
+            .filter(
+                Incidente.status_atendimento.in_([StatusAtendimentoEnum.pendente, StatusAtendimentoEnum.em_atendimento])
+            )
+            .count()
+        )
 
     def contar_resolvidos_hoje(self) -> int:
         hoje = date.today()
-        return self.db.query(Incidente).filter(
-            Incidente.status_atendimento == StatusAtendimentoEnum.resolvido,
-            Incidente.data_hora_resolucao >= datetime(hoje.year, hoje.month, hoje.day),
-        ).count()
+        return (
+            self.db.query(Incidente)
+            .filter(
+                Incidente.status_atendimento == StatusAtendimentoEnum.resolvido,
+                Incidente.data_hora_resolucao >= datetime(hoje.year, hoje.month, hoje.day),
+            )
+            .count()
+        )
 
-    def atualizar_atendimento(self, id_incidente: int, status: StatusAtendimentoEnum, id_usuario: int, observacao: str = None) -> Incidente | None:
+    def atualizar_atendimento(
+        self, id_incidente: int, status: StatusAtendimentoEnum, id_usuario: int, observacao: str = None
+    ) -> Incidente | None:
         incidente = self.buscar_por_id(id_incidente)
         if incidente:
             incidente.status_atendimento = status
             incidente.fk_Usuarios_id_usuario = id_usuario
             incidente.observacao_atendimento = observacao
-            
+
             if status in [StatusAtendimentoEnum.resolvido, StatusAtendimentoEnum.falso_positivo]:
                 incidente.data_hora_resolucao = datetime.now()
 

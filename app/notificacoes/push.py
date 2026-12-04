@@ -6,6 +6,7 @@ Envio de notificacoes Web Push (VAPID + pywebpush).
 - Inscricao que o servico de push diz nao existir mais (HTTP 404/410) e apagada do banco.
 - A notificacao nao leva foto nem nome de pessoa: so setor, EPI, camera, gravidade e hora.
 """
+
 import json
 import logging
 import threading
@@ -25,9 +26,9 @@ from src.models import Camera, CargoEnum, StatusEnvioEnum
 
 log = logging.getLogger("atalaia.push")
 
-TEMPO_LIMITE = 10            # segundos esperando o servico de push responder
-VALIDADE_SEGUNDOS = 3600     # se o celular estiver desligado, o aviso espera ate 1 h; depois perde o sentido
-ESPERA_OFFLINE = 600         # no maximo um aviso de "camera offline" por camera a cada 10 min
+TEMPO_LIMITE = 10  # segundos esperando o servico de push responder
+VALIDADE_SEGUNDOS = 3600  # se o celular estiver desligado, o aviso espera ate 1 h; depois perde o sentido
+ESPERA_OFFLINE = 600  # no maximo um aviso de "camera offline" por camera a cada 10 min
 ICONE = "/static/img/pwa/icone-192.png"
 
 # Texto da gravidade na notificacao (no banco: leve | media | grave | critica)
@@ -71,7 +72,7 @@ def enviar_para(inscricao, dados: dict, topico: str | None = None) -> str:
     """Envia uma notificacao para um aparelho. Devolve 'enviado', 'expirada' ou 'falha'."""
     cabecalhos = {"Urgency": "high"}
     if topico:
-        cabecalhos["Topic"] = topico[:32]   # o servico de push troca o aviso pendente do mesmo topico pelo novo
+        cabecalhos["Topic"] = topico[:32]  # o servico de push troca o aviso pendente do mesmo topico pelo novo
     # No log vai so o servico de push: o endereco completo da inscricao e secreto
     aparelho = f"aparelho {getattr(inscricao, 'id_inscricao', '?')} ({urlparse(inscricao.endpoint).hostname})"
     try:
@@ -93,7 +94,7 @@ def enviar_para(inscricao, dados: dict, topico: str | None = None) -> str:
             return "expirada"
         log.warning("push recusado pelo servico: %s, HTTP %s", aparelho, status)
         return "falha"
-    except RequestException as erro:   # rede fora do ar, tempo esgotado...
+    except RequestException as erro:  # rede fora do ar, tempo esgotado...
         log.warning("push: erro de rede: %s, %s", aparelho, type(erro).__name__)
         return "falha"
     except Exception as erro:
@@ -129,7 +130,7 @@ def dados_do_incidente(incidente: NovoIncidente, cargo: str) -> dict:
     return {
         "titulo": f"Infração de EPI — {incidente.nome_setor or 'setor não informado'}",
         "corpo": f"EPI ausente: {epi}\nCâmera {incidente.codigo_camera} · gravidade {gravidade} · "
-                 f"{incidente.data_hora:%H:%M}",
+        f"{incidente.data_hora:%H:%M}",
         "tag": f"camera-{incidente.id_camera}",
         "url": f"/{pasta}/alertas/{incidente.id_incidente}",
     }
@@ -147,12 +148,14 @@ def _enviar_incidente(incidente: NovoIncidente) -> None:
         destinos = InscricaoPushDAO(sessao).listar_por_cargos([CargoEnum.Gestor, CargoEnum.Supervisor])
         if not destinos:
             return
-        entregue = _enviar_lote(sessao, destinos, lambda u: dados_do_incidente(incidente, _cargo(u)),
-                                topico=f"camera-{incidente.id_camera}")
+        entregue = _enviar_lote(
+            sessao, destinos, lambda u: dados_do_incidente(incidente, _cargo(u)), topico=f"camera-{incidente.id_camera}"
+        )
         historico = NotificacaoPushDAO(sessao)
         for id_usuario, ok in entregue.items():
-            historico.criar(id_usuario, incidente.id_incidente,
-                            StatusEnvioEnum.enviado if ok else StatusEnvioEnum.falha)
+            historico.criar(
+                id_usuario, incidente.id_incidente, StatusEnvioEnum.enviado if ok else StatusEnvioEnum.falha
+            )
     finally:
         sessao.close()
 

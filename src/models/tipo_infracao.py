@@ -1,13 +1,17 @@
 import enum
-from sqlalchemy import Column, Integer, String, Enum
+
+from sqlalchemy import Column, Enum, Integer, String
 from sqlalchemy.orm import relationship
+
 from src.database import Base
+
 
 class GravidadeEnum(str, enum.Enum):
     leve = "leve"
     media = "media"
     grave = "grave"
     critica = "critica"
+
 
 class TipoInfracao(Base):
     __tablename__ = "TipoInfracao"

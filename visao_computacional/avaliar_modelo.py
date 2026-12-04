@@ -10,6 +10,7 @@ Uso (na pasta do projeto, com o ambiente virtual; feche o servidor se a camera f
 Sem fonte, usa fonte_teste do config_deteccao.yaml (ou a 1a camera ativa do banco, ou a webcam 0).
 As imagens vao para visao_computacional/diagnostico/<data_hora>/ (fora do Git).
 """
+
 import argparse
 import csv
 import os
@@ -40,9 +41,14 @@ def conferir_classes(nomes: dict, config: dict):
             do_dataset = list(yaml.safe_load(arquivo)["names"])
         print(f"data.yaml:   {do_dataset} -> {'mesma ordem' if do_dataset == modelo else 'ORDEM DIFERENTE!'}")
     faltam = [e for e in EPIS if e not in modelo]
-    print("Regra de EPI (liga pelo NOME): " + (f"o modelo NAO tem {faltam}" if faltam else "CAPACETE e OCULOS presentes"))
+    print(
+        "Regra de EPI (liga pelo NOME): " + (f"o modelo NAO tem {faltam}" if faltam else "CAPACETE e OCULOS presentes")
+    )
     estranhas = [c for c in config["mapa_classes"] if c not in modelo and c not in CLASSES_DE_FALTA]
-    print(f"mapa_classes: {config['mapa_classes'] or 'vazio'}" + (f" (classes inexistentes: {estranhas})" if estranhas else ""))
+    print(
+        f"mapa_classes: {config['mapa_classes'] or 'vazio'}"
+        + (f" (classes inexistentes: {estranhas})" if estranhas else "")
+    )
 
 
 def principal():
@@ -61,8 +67,15 @@ def principal():
         print(dica_de_conexao(fonte))
         return 2
     epi = config["epi"]
-    detector = Detector(config["modelo"], str(config["dispositivo"]), args.imgsz, args.conf,
-                        epi["modelo_pessoas"], epi["confianca_pessoa"], config["predicao"])
+    detector = Detector(
+        config["modelo"],
+        str(config["dispositivo"]),
+        args.imgsz,
+        args.conf,
+        epi["modelo_pessoas"],
+        epi["confianca_pessoa"],
+        config["predicao"],
+    )
     conferir_classes(detector.nomes, config)
     print(f"predict: imgsz={args.imgsz} conf={args.conf} {detector.predicao}")
     print(f"limiares por classe: {epi['confianca_por_classe']}")
@@ -89,12 +102,14 @@ def principal():
             nome = f"amostra_{len(tempos):03d}.jpg"
             ok, dados = cv2.imencode(".jpg", desenhar_diagnostico(quadro, aceitas, recusadas))
             if ok:
-                with open(os.path.join(args.saida, nome), "wb") as arquivo:   # imwrite falha com acentos no caminho
+                with open(os.path.join(args.saida, nome), "wb") as arquivo:  # imwrite falha com acentos no caminho
                     arquivo.write(dados.tobytes())
             for d, motivo in [(d, "") for d in aceitas] + recusadas:
                 x1, y1, x2, y2 = d.caixa
                 linhas.append([nome, d.classe, d.id_classe, f"{d.confianca:.2f}", x2 - x1, y2 - y1, motivo])
-            vistos = ", ".join(f"{d.classe}(id {d.id_classe}) {d.confianca:.0%}" for d in deteccoes if d.classe != CLASSE_PESSOA)
+            vistos = ", ".join(
+                f"{d.classe}(id {d.id_classe}) {d.confianca:.0%}" for d in deteccoes if d.classe != CLASSE_PESSOA
+            )
             print(f"{nome}: {vistos or 'nenhum EPI'} | recusadas: {len(recusadas)}")
     except KeyboardInterrupt:
         pass
@@ -111,7 +126,7 @@ def principal():
         faixa = f", confianca {min(aceitas):.2f} a {max(aceitas):.2f}" if aceitas else ""
         print(f"{classe}: {len(todas)} caixa(s), {len(aceitas)} aceita(s){faixa}")
     if tempos:
-        ms = 1000 * sum(tempos[1:] or tempos) / len(tempos[1:] or tempos)   # a 1a inclui o aquecimento
+        ms = 1000 * sum(tempos[1:] or tempos) / len(tempos[1:] or tempos)  # a 1a inclui o aquecimento
         print(f"YOLO (EPI + pessoas): {ms:.0f} ms = {1000 / ms:.1f} FPS")
     print(f"Imagens e deteccoes.csv em: {args.saida}")
     return 0

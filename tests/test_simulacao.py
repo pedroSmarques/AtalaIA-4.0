@@ -1,4 +1,5 @@
 """Simular incidente: permissao, push no formato real, selo, relatorios, limpeza e limite de 10 s."""
+
 from datetime import date
 from types import SimpleNamespace
 
@@ -98,8 +99,13 @@ def test_push_no_formato_do_real(cliente, usuarios_teste, push_ligado, ambiente)
     try:
         incidente = sessao.get(Incidente, id_inc)
         assert incidente.simulado and incidente.gravidade == "critica"
-        assert (ambiente / incidente.caminho_snapshot.split("/")[-1]).stat().st_size > 0   # imagem de exemplo
-        log = sessao.query(Log).filter(Log.acao_realizada == "SIMULACAO_INCIDENTE", Log.id_registro_afetado == id_inc).order_by(Log.id_log.desc()).first()
+        assert (ambiente / incidente.caminho_snapshot.split("/")[-1]).stat().st_size > 0  # imagem de exemplo
+        log = (
+            sessao.query(Log)
+            .filter(Log.acao_realizada == "SIMULACAO_INCIDENTE", Log.id_registro_afetado == id_inc)
+            .order_by(Log.id_log.desc())
+            .first()
+        )
         assert log.usuario.email == usuarios_teste["tecnico_email"] and log.data_hora is not None
         assert sessao.query(NotificacaoPush).filter(NotificacaoPush.fk_Incidente_id_incidente == id_inc).count() == 1
     finally:
@@ -125,8 +131,10 @@ def test_aparece_ao_vivo_com_selo_e_fica_fora_do_relatorio(cliente, usuarios_tes
     def relatorio(p):
         sessao = abrir_sessao()
         try:
-            return ([linha[0] for linha in coletar_dados(sessao, p)["linhas"]],
-                    montar_dados_ia(sessao, p, "Gestor")["incidentes"]["total"])
+            return (
+                [linha[0] for linha in coletar_dados(sessao, p)["linhas"]],
+                montar_dados_ia(sessao, p, "Gestor")["incidentes"]["total"],
+            )
         finally:
             sessao.close()
 
@@ -136,14 +144,14 @@ def test_aparece_ao_vivo_com_selo_e_fica_fora_do_relatorio(cliente, usuarios_tes
     id_inc = _simular(cliente).get_json()["id"]
 
     novos = cliente.get(f"/visao/novidades?depois={ultimo}").get_json()["novos"]
-    assert [n["id"] for n in novos] == [id_inc]                       # toast e lista ao vivo
+    assert [n["id"] for n in novos] == [id_inc]  # toast e lista ao vivo
     for url in ("/gestor/", "/gestor/alertas", f"/gestor/alertas/{id_inc}"):
         pagina = cliente.get(url).get_data(as_text=True)
         assert "Sem capacete" in pagina and "selo-simulacao" in pagina
 
-    assert relatorio(pedido) == (antes_linhas, antes_ia)              # oficial: sem a simulacao
+    assert relatorio(pedido) == (antes_linhas, antes_ia)  # oficial: sem a simulacao
     linhas, total_ia = relatorio(com)
-    assert f"#A-{id_inc}" in linhas and total_ia == antes_ia + 1      # opcao de incluir
+    assert f"#A-{id_inc}" in linhas and total_ia == antes_ia + 1  # opcao de incluir
 
 
 def test_limpar_nao_apaga_incidentes_reais(cliente, usuarios_teste, ambiente):
@@ -167,7 +175,7 @@ def test_limite_de_10_segundos_por_usuario(cliente, usuarios_teste, monkeypatch)
     assert r.status_code == 429 and "Aguarde" in r.get_json()["mensagem"]
     assert _total(True) == 1
     cliente.post("/logout")
-    entrar(cliente, usuarios_teste["tecnico_email"])                   # o limite e de cada usuario
+    entrar(cliente, usuarios_teste["tecnico_email"])  # o limite e de cada usuario
     assert _simular(cliente).status_code == 201
     cliente.post("/logout")
     entrar(cliente, usuarios_teste["gestor_email"])

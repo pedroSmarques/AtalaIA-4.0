@@ -7,6 +7,7 @@ Problemas de camera: aviso (push + toast) a gestores e supervisores do setor e r
 O toast sai do proprio log: as telas de gestor/supervisor perguntam a /avisos/cameras
 se ha registro novo CAMERA_DEFEITO / CAMERA_CAIU (static/js/avisos_camera.js).
 """
+
 import logging
 import threading
 import time
@@ -21,7 +22,7 @@ log = logging.getLogger("atalaia.cameras")
 
 ACOES_DE_AVISO = ("CAMERA_DEFEITO", "CAMERA_CAIU")
 ORIGEM = "servico-cameras"
-ESPERA_QUEDA = 600        # no maximo um aviso de "camera caiu" por camera a cada 10 min
+ESPERA_QUEDA = 600  # no maximo um aviso de "camera caiu" por camera a cada 10 min
 
 _ultima_queda: dict[int, float] = {}
 _trava = threading.Lock()
@@ -29,17 +30,22 @@ _trava = threading.Lock()
 
 def _dados_push(codigo: str, setor: str, problema: str, quando: datetime):
     titulo = f"Câmera com defeito — {setor}" if problema == "defeito" else f"Câmera fora do ar — {setor}"
-    corpo = (f"Câmera {codigo} marcada com defeito pelo técnico · {quando:%H:%M}" if problema == "defeito"
-             else f"Câmera {codigo} parou de enviar imagens · {quando:%H:%M}")
+    corpo = (
+        f"Câmera {codigo} marcada com defeito pelo técnico · {quando:%H:%M}"
+        if problema == "defeito"
+        else f"Câmera {codigo} parou de enviar imagens · {quando:%H:%M}"
+    )
 
     def montar(usuario):
         pasta = "gestor" if getattr(usuario.cargo, "value", usuario.cargo) == "Gestor" else "supervisor"
         return {"titulo": titulo, "corpo": corpo, "tag": f"camera-problema-{codigo}"[:60], "url": f"/{pasta}/cameras"}
+
     return montar
 
 
-def avisar_problema(id_camera: int, problema: str, descricao: str = "", ip: str = ORIGEM,
-                    id_usuario: int | None = None) -> None:
+def avisar_problema(
+    id_camera: int, problema: str, descricao: str = "", ip: str = ORIGEM, id_usuario: int | None = None
+) -> None:
     """Grava o log (que vira toast) e manda push aos gestores/supervisores do setor da camera."""
     agora = datetime.now()
     sessao = abrir_sessao()
@@ -52,12 +58,17 @@ def avisar_problema(id_camera: int, problema: str, descricao: str = "", ip: str 
         id_setor = camera.fk_Setor_id_setor
         acao = "CAMERA_DEFEITO" if problema == "defeito" else "CAMERA_CAIU"
         texto = f"{codigo} ({setor})" + (f": {descricao}" if descricao else "")
-        LogDAO(sessao).registrar_log(acao, ip, tabela="Camera", id_registro=id_camera,
-                                     detalhes=texto[:500], id_usuario=id_usuario)
+        LogDAO(sessao).registrar_log(
+            acao, ip, tabela="Camera", id_registro=id_camera, detalhes=texto[:500], id_usuario=id_usuario
+        )
     finally:
         sessao.close()
-    enviar_para_cargos([CargoEnum.Gestor, CargoEnum.Supervisor], _dados_push(codigo, setor, problema, agora),
-                       topico=f"camera-problema-{id_camera}", id_setor=id_setor)
+    enviar_para_cargos(
+        [CargoEnum.Gestor, CargoEnum.Supervisor],
+        _dados_push(codigo, setor, problema, agora),
+        topico=f"camera-problema-{id_camera}",
+        id_setor=id_setor,
+    )
 
 
 def ao_camera_cair(id_camera: int, codigo: str, quando: datetime | None = None) -> None:
@@ -80,6 +91,7 @@ def avisos_depois(sessao, depois: int | None, ids_setores: list[int] | None) -> 
     (lista vazia/None = todos os setores). Sem `depois` so devolve o ultimo id.
     """
     from sqlalchemy import func
+
     from src.models import Log
 
     filtro = (Log.acao_realizada.in_(ACOES_DE_AVISO), Log.tabela_afetada == "Camera")
@@ -93,12 +105,17 @@ def avisos_depois(sessao, depois: int | None, ids_setores: list[int] | None) -> 
         if camera is None or (ids_setores and camera.fk_Setor_id_setor not in ids_setores):
             continue
         defeito = item.acao_realizada == "CAMERA_DEFEITO"
-        novos.append({
-            "id": item.id_log,
-            "tipo": "defeito" if defeito else "queda",
-            "texto": (f"Câmera {camera.codigo_identificador} marcada com defeito" if defeito
-                      else f"Câmera {camera.codigo_identificador} caiu (sem imagem)")
-                     + f" · {camera.setor.nome_setor if camera.setor else ''}",
-            "hora": item.data_hora.strftime("%H:%M") if item.data_hora else "",
-        })
+        novos.append(
+            {
+                "id": item.id_log,
+                "tipo": "defeito" if defeito else "queda",
+                "texto": (
+                    f"Câmera {camera.codigo_identificador} marcada com defeito"
+                    if defeito
+                    else f"Câmera {camera.codigo_identificador} caiu (sem imagem)"
+                )
+                + f" · {camera.setor.nome_setor if camera.setor else ''}",
+                "hora": item.data_hora.strftime("%H:%M") if item.data_hora else "",
+            }
+        )
     return ultimo, novos

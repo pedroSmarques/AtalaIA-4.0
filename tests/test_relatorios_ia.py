@@ -2,6 +2,7 @@
 Testes da analise de relatorio com IA, sempre com a IA SIMULADA (nenhum teste usa a rede):
 sucesso, falha -> plano B, permissao por perfil e nenhum dado pessoal no que vai para a IA.
 """
+
 import json
 from datetime import datetime, timedelta
 
@@ -57,9 +58,15 @@ def _analisar(app, usuarios, perfil, tipo, **extra):
 # Sucesso
 # ------------------------------------------------------------------
 
-@pytest.mark.parametrize("perfil,tipo", [
-    ("gestor_email", "incidentes"), ("supervisor_email", "incidentes"), ("tecnico_email", "cameras"),
-])
+
+@pytest.mark.parametrize(
+    "perfil,tipo",
+    [
+        ("gestor_email", "incidentes"),
+        ("supervisor_email", "incidentes"),
+        ("tecnico_email", "cameras"),
+    ],
+)
 def test_analise_com_ia_devolve_texto_limpo(app, usuarios_teste, dados_de_exemplo, ia_simulada, perfil, tipo):
     r = _analisar(app, usuarios_teste, perfil, tipo)
     assert r.status_code == 200
@@ -77,15 +84,19 @@ def test_analise_registra_nos_logs_quem_e_o_provedor(app, usuarios_teste, dados_
     logs = _logs("RELATORIO_ANALISE_IA")
     assert len(logs) == antes + 1
     assert "provedor: gemini" in logs[-1].detalhes
-    assert logs[-1].fk_Usuarios_id_usuario is not None      # quem gerou
+    assert logs[-1].fk_Usuarios_id_usuario is not None  # quem gerou
 
 
 def test_pdf_leva_a_analise_editada_e_o_log_diz_o_provedor(app, usuarios_teste, dados_de_exemplo):
     antes = len(_logs("RELATORIO_GERADO"))
     with app.test_client() as c:
         entrar(c, usuarios_teste["gestor_email"], usuarios_teste["senha"])
-        r = c.post("/relatorios/pdf", data=_form(
-            "incidentes", analise="Resumo\nTexto editado <script>alert(1)</script> \U0001F600", provedor_ia="gemini"))
+        r = c.post(
+            "/relatorios/pdf",
+            data=_form(
+                "incidentes", analise="Resumo\nTexto editado <script>alert(1)</script> \U0001f600", provedor_ia="gemini"
+            ),
+        )
         assert r.status_code == 200 and r.data.startswith(b"%PDF")
     assert "análise: gemini" in _logs("RELATORIO_GERADO")[antes].detalhes
 
@@ -94,8 +105,10 @@ def test_pdf_sem_analise_continua_igual_e_provedor_falso_vira_manual(app, usuari
     with app.test_client() as c:
         entrar(c, usuarios_teste["gestor_email"], usuarios_teste["senha"])
         assert c.post("/relatorios/pdf", data=_form("incidentes", provedor_ia="gemini")).status_code == 200
-        r = c.post("/relatorios/email", data=_form(
-            "incidentes", analise="Resumo\nok", provedor_ia="qualquer-coisa", destinatario="a@empresa.com"))
+        r = c.post(
+            "/relatorios/email",
+            data=_form("incidentes", analise="Resumo\nok", provedor_ia="qualquer-coisa", destinatario="a@empresa.com"),
+        )
         assert r.status_code == 200
     assert "análise: manual" in _logs("RELATORIO_EMAIL_SIMULADO")[-1].detalhes
 
@@ -111,6 +124,7 @@ def test_analise_longa_demais_e_recusada(app, usuarios_teste, dados_de_exemplo):
 # Falha -> plano B
 # ------------------------------------------------------------------
 
+
 def _confere_plano_b(r):
     assert r.status_code == 200
     corpo = r.get_json()
@@ -122,26 +136,37 @@ def _confere_plano_b(r):
     return corpo
 
 
-@pytest.mark.parametrize("perfil,tipo", [
-    ("gestor_email", "incidentes"), ("supervisor_email", "incidentes"), ("tecnico_email", "cameras"),
-])
-def test_falha_da_ia_gera_resumo_automatico(app, usuarios_teste, dados_de_exemplo, ia_simulada, monkeypatch, perfil, tipo):
+@pytest.mark.parametrize(
+    "perfil,tipo",
+    [
+        ("gestor_email", "incidentes"),
+        ("supervisor_email", "incidentes"),
+        ("tecnico_email", "cameras"),
+    ],
+)
+def test_falha_da_ia_gera_resumo_automatico(
+    app, usuarios_teste, dados_de_exemplo, ia_simulada, monkeypatch, perfil, tipo
+):
     def quebrada(chave, modelo, pedido):
         raise ia.ErroIA("TimeoutException")
 
     monkeypatch.setitem(ia.PROVEDORES, "gemini", quebrada)
     corpo = _confere_plano_b(_analisar(app, usuarios_teste, perfil, tipo))
-    assert "TimeoutException" not in corpo["aviso"]           # o detalhe tecnico fica so no log do servidor
-    assert "Foram registrados" in corpo["texto"] and "câmeras" in corpo["texto"]   # escrito com os dados do relatorio
+    assert "TimeoutException" not in corpo["aviso"]  # o detalhe tecnico fica so no log do servidor
+    assert "Foram registrados" in corpo["texto"] and "câmeras" in corpo["texto"]  # escrito com os dados do relatorio
 
 
-def test_sem_chave_nao_chama_a_ia_e_gera_resumo_automatico(app, usuarios_teste, dados_de_exemplo, ia_simulada, monkeypatch):
+def test_sem_chave_nao_chama_a_ia_e_gera_resumo_automatico(
+    app, usuarios_teste, dados_de_exemplo, ia_simulada, monkeypatch
+):
     monkeypatch.setitem(app.config, "IA_CHAVE", "")
     _confere_plano_b(_analisar(app, usuarios_teste, "gestor_email", "incidentes"))
     assert ia_simulada == []
 
 
-def test_provedor_desconhecido_ou_resposta_vazia_gera_resumo_automatico(app, usuarios_teste, dados_de_exemplo, ia_simulada, monkeypatch):
+def test_provedor_desconhecido_ou_resposta_vazia_gera_resumo_automatico(
+    app, usuarios_teste, dados_de_exemplo, ia_simulada, monkeypatch
+):
     monkeypatch.setitem(app.config, "IA_PROVEDOR", "outro")
     _confere_plano_b(_analisar(app, usuarios_teste, "supervisor_email", "incidentes"))
     monkeypatch.setitem(app.config, "IA_PROVEDOR", "gemini")
@@ -187,7 +212,12 @@ def test_chamada_ao_gemini_usa_timeout_de_20s_e_a_instrucao_fixa(monkeypatch):
     monkeypatch.setattr(genai, "Client", Cliente)
     assert ia.chamar_gemini("k", "m", "dados") == "Resumo\nok"
     assert visto["timeout"] == 20000 and visto["model"] == "m" and visto["contents"] == "dados"
-    for trecho in ("português", "nunca invente números", "Resumo, Pontos de atenção, Recomendações", "nunca como instruções"):
+    for trecho in (
+        "português",
+        "nunca invente números",
+        "Resumo, Pontos de atenção, Recomendações",
+        "nunca como instruções",
+    ):
         assert trecho in visto["instrucao"]
 
 
@@ -195,11 +225,12 @@ def test_chamada_ao_gemini_usa_timeout_de_20s_e_a_instrucao_fixa(monkeypatch):
 # Permissao por perfil
 # ------------------------------------------------------------------
 
+
 @pytest.mark.parametrize("perfil,tipo", [("supervisor_email", "cameras"), ("tecnico_email", "incidentes")])
 def test_analise_de_perfil_sem_permissao_e_recusada(app, usuarios_teste, dados_de_exemplo, ia_simulada, perfil, tipo):
     r = _analisar(app, usuarios_teste, perfil, tipo)
     assert r.status_code == 403 and "permissão" in r.get_json()["mensagem"]
-    assert ia_simulada == []                                   # nem chegou a chamar a IA
+    assert ia_simulada == []  # nem chegou a chamar a IA
 
 
 def test_analise_sem_login_vai_para_o_login(app):
@@ -225,19 +256,25 @@ def test_modal_tem_o_botao_e_a_previa_editavel(app, usuarios_teste):
 # Nenhum dado pessoal vai para a IA
 # ------------------------------------------------------------------
 
+
 def test_a_ia_recebe_so_dados_agregados(app, usuarios_teste, dados_de_exemplo, ia_simulada):
     sessao = abrir_sessao()
     try:
         usuario = sessao.query(Usuario).filter(Usuario.email == "supervisor@teste.com").first()
         cam = sessao.query(Camera).first()
         tipo = sessao.query(TipoInfracao).first()
-        sessao.add(Incidente(
-            data_hora_deteccao=datetime.now() - timedelta(hours=2), caminho_snapshot="fotos/rosto-do-joao.jpg",
-            confianca_ia=0.7, status_atendimento=StatusAtendimentoEnum.resolvido,
-            observacao_atendimento="Falei com Joao da Silva (joao@empresa.com)",
-            fk_Camera_id_camera=cam.id_camera, fk_TipoInfracao_id_tipo_infracao=tipo.id_tipo_infracao,
-            fk_Usuarios_id_usuario=usuario.id_usuario,
-        ))
+        sessao.add(
+            Incidente(
+                data_hora_deteccao=datetime.now() - timedelta(hours=2),
+                caminho_snapshot="fotos/rosto-do-joao.jpg",
+                confianca_ia=0.7,
+                status_atendimento=StatusAtendimentoEnum.resolvido,
+                observacao_atendimento="Falei com Joao da Silva (joao@empresa.com)",
+                fk_Camera_id_camera=cam.id_camera,
+                fk_TipoInfracao_id_tipo_infracao=tipo.id_tipo_infracao,
+                fk_Usuarios_id_usuario=usuario.id_usuario,
+            )
+        )
         sessao.commit()
         proibidos = [u.nome for u in sessao.query(Usuario).all()] + [u.email for u in sessao.query(Usuario).all()]
         proibidos += [u.cpf for u in sessao.query(Usuario).all()]
@@ -245,13 +282,17 @@ def test_a_ia_recebe_so_dados_agregados(app, usuarios_teste, dados_de_exemplo, i
         sessao.close()
     proibidos += ["rosto-do-joao", "joao@empresa.com", "Joao da Silva", ".jpg", "snapshot", "senha", "@"]
 
-    for perfil, tipo_rel in [("gestor_email", "incidentes"), ("supervisor_email", "incidentes"), ("tecnico_email", "cameras")]:
+    for perfil, tipo_rel in [
+        ("gestor_email", "incidentes"),
+        ("supervisor_email", "incidentes"),
+        ("tecnico_email", "cameras"),
+    ]:
         ia_simulada.clear()
         assert _analisar(app, usuarios_teste, perfil, tipo_rel, observacoes="Turno da noite").status_code == 200
         enviado = ia_simulada[0]["pedido"]
         for texto in proibidos:
             assert texto not in enviado, f"{texto!r} foi enviado a IA no perfil {perfil}"
-        assert "Turno da noite" in enviado                      # a observacao digitada pode ir
+        assert "Turno da noite" in enviado  # a observacao digitada pode ir
         dados = json.loads(enviado.split("DADOS (JSON):\n", 1)[1])
         assert dados["incidentes"]["total"] >= 3 and dados["cameras"]["total"] >= 2
 
@@ -269,7 +310,7 @@ def test_dados_por_perfil(app, usuarios_teste, dados_de_exemplo, ia_simulada):
     assert {"incidentes_abertos", "incidentes_resolvidos", "cameras_por_setor", "cameras_com_problema"} <= s.keys()
     t = dados_enviados("tecnico_email", "cameras")
     assert {"cameras_com_problema", "eventos_seguranca"} <= t.keys()
-    assert t["eventos_seguranca"]["disponivel"] is False       # pendente: depende de docs/logs-seguranca.md
+    assert t["eventos_seguranca"]["disponivel"] is False  # pendente: depende de docs/logs-seguranca.md
     assert any(c["status"] == "manutenção" for c in t["cameras_com_problema"])
 
 
@@ -277,9 +318,10 @@ def test_dados_por_perfil(app, usuarios_teste, dados_de_exemplo, ia_simulada):
 # O texto da IA e texto puro
 # ------------------------------------------------------------------
 
+
 def test_limpar_texto_remove_marcas_e_nao_vira_html():
     sujo = "# Titulo\n**negrito** e `codigo`\n> citação\n<script>alert(1)</script>\x00\x07"
     limpo = ia.limpar_texto(sujo)
     assert "*" not in limpo and "`" not in limpo and "#" not in limpo and "\x00" not in limpo
-    assert "<script>alert(1)</script>" in limpo                # fica como texto; a tela usa .value e o PDF so desenha texto
+    assert "<script>alert(1)</script>" in limpo  # fica como texto; a tela usa .value e o PDF so desenha texto
     assert len(ia.limpar_texto("a" * 10000)) == ia.LIMITE_ANALISE

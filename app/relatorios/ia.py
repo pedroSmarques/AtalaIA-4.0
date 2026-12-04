@@ -10,6 +10,7 @@ resumo automatico feito dos mesmos dados, avisando "Resumo gerado sem IA".
 
 Configuracao (so no .env, nunca no codigo): IA_PROVEDOR, IA_CHAVE, IA_MODELO.
 """
+
 import json
 import re
 from dataclasses import dataclass
@@ -17,7 +18,7 @@ from dataclasses import dataclass
 from flask import current_app
 
 TIMEOUT_SEGUNDOS = 20
-LIMITE_ANALISE = 6000          # caracteres aceitos no texto final (a pessoa pode editar)
+LIMITE_ANALISE = 6000  # caracteres aceitos no texto final (a pessoa pode editar)
 AVISO_SEM_IA = "Resumo gerado sem IA"
 SECOES = ("Resumo", "Pontos de atenção", "Recomendações")
 
@@ -59,9 +60,9 @@ FOCO_POR_PERFIL = {
 @dataclass
 class ResultadoIA:
     texto: str
-    provedor: str          # "gemini" ou "automatico"
+    provedor: str  # "gemini" ou "automatico"
     usou_ia: bool
-    aviso: str = ""        # explicacao curta quando caiu no plano B
+    aviso: str = ""  # explicacao curta quando caiu no plano B
 
 
 class ErroIA(Exception):
@@ -72,8 +73,8 @@ class ErroIA(Exception):
 # Texto da IA e sempre texto puro
 # ------------------------------------------------------------------
 
-_MARCAS = re.compile(r"[*`]+")                        # negrito/codigo do markdown
-_MARCA_DE_LINHA = re.compile(r"^\s*[#>]+\s*")           # titulo (#) e citacao (>) no comeco da linha
+_MARCAS = re.compile(r"[*`]+")  # negrito/codigo do markdown
+_MARCA_DE_LINHA = re.compile(r"^\s*[#>]+\s*")  # titulo (#) e citacao (>) no comeco da linha
 _CONTROLE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
@@ -90,6 +91,7 @@ def limpar_texto(texto: str, limite: int = LIMITE_ANALISE) -> str:
 # ------------------------------------------------------------------
 # Plano B: resumo automatico com os mesmos dados
 # ------------------------------------------------------------------
+
 
 def _lista_top(itens: list, rotulo: str, limite: int = 3) -> str:
     if not itens:
@@ -119,7 +121,9 @@ def resumo_automatico(dados: dict) -> str:
             if tend["variacao_pct"] is None:
                 resumo.append(f"No período anterior equivalente foram {tend['periodo_anterior_total']} incidentes.")
             else:
-                sinal = "aumento" if tend["variacao_pct"] > 0 else "queda" if tend["variacao_pct"] < 0 else "estabilidade"
+                sinal = (
+                    "aumento" if tend["variacao_pct"] > 0 else "queda" if tend["variacao_pct"] < 0 else "estabilidade"
+                )
                 resumo.append(
                     f"Em relação ao período anterior ({tend['periodo_anterior_total']} incidentes) houve "
                     f"{sinal} de {abs(tend['variacao_pct']):.0f}%."
@@ -128,8 +132,11 @@ def resumo_automatico(dados: dict) -> str:
             resumo.append(f"Conformidade (incidentes reais já resolvidos): {dados['conformidade_pct']:.0f}%.")
         criticos = dados["setores_criticos"]
         if criticos:
-            atencao.append("Setores com mais incidentes: " + ", ".join(
-                f"{s['nome']} ({s['total']}, risco {s['nivel_risco']})" for s in criticos[:3]) + ".")
+            atencao.append(
+                "Setores com mais incidentes: "
+                + ", ".join(f"{s['nome']} ({s['total']}, risco {s['nivel_risco']})" for s in criticos[:3])
+                + "."
+            )
             recomendacoes.append(f"Priorizar a atenção no setor {criticos[0]['nome']}.")
     elif perfil == "Supervisor":
         abertos = inc["por_status"]["pendente"] + inc["por_status"]["em atendimento"]
@@ -139,15 +146,23 @@ def resumo_automatico(dados: dict) -> str:
             recomendacoes.append("Atender primeiro os incidentes pendentes mais antigos.")
         problemas = [c for c in dados["cameras_com_problema"]]
         if problemas:
-            atencao.append("Câmeras fora de operação: " + ", ".join(
-                f"{c['codigo']} ({c['setor']}, {c['status']})" for c in problemas[:5]) + ".")
+            atencao.append(
+                "Câmeras fora de operação: "
+                + ", ".join(f"{c['codigo']} ({c['setor']}, {c['status']})" for c in problemas[:5])
+                + "."
+            )
             recomendacoes.append("Acionar a equipe de TI para as câmeras fora de operação.")
     elif perfil == "Tecnico":
-        resumo.append(f"FPS médio das câmeras ativas: {cam['fps_medio_ativas'] if cam['fps_medio_ativas'] is not None else 'sem dado'}.")
+        resumo.append(
+            f"FPS médio das câmeras ativas: {cam['fps_medio_ativas'] if cam['fps_medio_ativas'] is not None else 'sem dado'}."
+        )
         problemas = dados["cameras_com_problema"]
         if problemas:
-            atencao.append("Câmeras fora de operação: " + ", ".join(
-                f"{c['codigo']} ({c['setor']}, {c['status']})" for c in problemas[:8]) + ".")
+            atencao.append(
+                "Câmeras fora de operação: "
+                + ", ".join(f"{c['codigo']} ({c['setor']}, {c['status']})" for c in problemas[:8])
+                + "."
+            )
             recomendacoes.append("Verificar rede, energia e fluxo das câmeras fora de operação.")
         seg = dados["eventos_seguranca"]
         if seg.get("disponivel"):
@@ -164,7 +179,8 @@ def resumo_automatico(dados: dict) -> str:
         atencao.append(f"Maior concentração de incidentes: {pico['nome']} ({pico['total']}).")
     if cam["por_status"]["inativa"] + cam["por_status"]["manutenção"] and perfil == "Gestor":
         atencao.append(
-            f"{cam['por_status']['inativa'] + cam['por_status']['manutenção']} câmeras não estão em operação plena.")
+            f"{cam['por_status']['inativa'] + cam['por_status']['manutenção']} câmeras não estão em operação plena."
+        )
     if not atencao:
         atencao.append("Nenhum ponto de atenção identificado nos dados do período.")
     if not recomendacoes:
@@ -172,14 +188,25 @@ def resumo_automatico(dados: dict) -> str:
     if dados.get("observacoes_usuario"):
         atencao.append("Há observações registradas pelo solicitante (veja o final do relatório).")
 
-    blocos = [AVISO_SEM_IA, "", SECOES[0], *resumo, "", SECOES[1], *[f"- {a}" for a in atencao],
-              "", SECOES[2], *[f"- {r}" for r in recomendacoes]]
+    blocos = [
+        AVISO_SEM_IA,
+        "",
+        SECOES[0],
+        *resumo,
+        "",
+        SECOES[1],
+        *[f"- {a}" for a in atencao],
+        "",
+        SECOES[2],
+        *[f"- {r}" for r in recomendacoes],
+    ]
     return limpar_texto("\n".join(blocos))
 
 
 # ------------------------------------------------------------------
 # Chamada ao provedor
 # ------------------------------------------------------------------
+
 
 def montar_pedido_ia(dados: dict) -> str:
     """Texto enviado a IA: o foco do perfil e os dados agregados em JSON."""
@@ -198,7 +225,9 @@ def chamar_gemini(chave: str, modelo: str, pedido: str) -> str:
             model=modelo,
             contents=pedido,
             config=types.GenerateContentConfig(
-                system_instruction=INSTRUCAO_FIXA, temperature=0.2, max_output_tokens=1500,
+                system_instruction=INSTRUCAO_FIXA,
+                temperature=0.2,
+                max_output_tokens=1500,
             ),
         )
         return resposta.text or ""

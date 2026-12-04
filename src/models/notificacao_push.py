@@ -1,13 +1,17 @@
 import enum
-from sqlalchemy import Column, Integer, DateTime, Enum, ForeignKey
+
+from sqlalchemy import Column, DateTime, Enum, ForeignKey, Integer
 from sqlalchemy.orm import relationship
+
 from src.database import Base
+
 
 class StatusEnvioEnum(str, enum.Enum):
     enviado = "enviado"
     entregue = "entregue"
     lido = "lido"
     falha = "falha"
+
 
 class NotificacaoPush(Base):
     __tablename__ = "notificacoesPush"
@@ -16,7 +20,9 @@ class NotificacaoPush(Base):
     data_hora_envio = Column(DateTime, nullable=False)
     status_envio = Column(Enum(StatusEnvioEnum), nullable=False)
     fk_Usuarios_id_usuario = Column(Integer, ForeignKey("Usuarios.id_usuario"), nullable=False)
-    fk_Incidente_id_incidente = Column(Integer, ForeignKey("Incidente.id_incidente", ondelete="CASCADE"), nullable=False)
+    fk_Incidente_id_incidente = Column(
+        Integer, ForeignKey("Incidente.id_incidente", ondelete="CASCADE"), nullable=False
+    )
 
     # Relacionamentos
     usuario = relationship("Usuario", back_populates="notificacoes")

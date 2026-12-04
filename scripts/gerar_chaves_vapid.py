@@ -7,6 +7,7 @@ Se o .env ja tiver as chaves, nao faz nada: trocar as chaves invalida todas as
 inscricoes (cada pessoa teria que ativar as notificacoes de novo).
 A chave privada fica so no .env (fora do git). Nunca coloque no codigo.
 """
+
 import base64
 import os
 import sys
@@ -26,9 +27,7 @@ def gerar_chaves() -> tuple[str, str]:
     """Devolve (publica, privada) em base64url: o formato que o navegador e o pywebpush aceitam."""
     chave = ec.generate_private_key(ec.SECP256R1())
     privada = chave.private_numbers().private_value.to_bytes(32, "big")
-    publica = chave.public_key().public_bytes(
-        serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint
-    )
+    publica = chave.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
     return _b64url(publica), _b64url(privada)
 
 
@@ -43,8 +42,12 @@ def main() -> int:
 
     publica, privada = gerar_chaves()
     linhas = [l for l in linhas if not l.startswith(("VAPID_PUBLIC_KEY=", "VAPID_PRIVATE_KEY="))]
-    novas = ["", "# Notificacoes push (gerado por scripts/gerar_chaves_vapid.py)",
-             f"VAPID_PUBLIC_KEY={publica}", f"VAPID_PRIVATE_KEY={privada}"]
+    novas = [
+        "",
+        "# Notificacoes push (gerado por scripts/gerar_chaves_vapid.py)",
+        f"VAPID_PUBLIC_KEY={publica}",
+        f"VAPID_PRIVATE_KEY={privada}",
+    ]
     if not any(l.startswith("VAPID_CONTATO=") for l in linhas):
         novas.append("VAPID_CONTATO=mailto:seguranca@atalaia.com")
     with open(ARQUIVO_ENV, "w", encoding="utf-8") as arquivo:

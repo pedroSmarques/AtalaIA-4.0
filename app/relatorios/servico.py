@@ -2,6 +2,7 @@
 Relatorios: quais tipos existem, quem pode gerar cada um, validacao do periodo
 e coleta dos dados que vao para o PDF.
 """
+
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
@@ -9,7 +10,6 @@ from sqlalchemy.orm import joinedload
 
 from app.relatorios.ia import LIMITE_ANALISE, PROVEDOR_AUTOMATICO, PROVEDOR_GEMINI, limpar_texto
 from app.validacao import email_valido
-
 from src.models import Camera, Incidente, StatusAtendimentoEnum, StatusCameraEnum
 
 # tipo -> rotulo, descricao e perfis que podem gerar (a permissao e checada no servidor)
@@ -42,11 +42,7 @@ class ErroRelatorio(ValueError):
 
 def tipos_do_perfil(cargo: str) -> list[dict]:
     """Tipos de relatorio que o cargo informado pode gerar (para montar o modal)."""
-    return [
-        {"id": id_tipo, **dados}
-        for id_tipo, dados in TIPOS.items()
-        if cargo in dados["perfis"]
-    ]
+    return [{"id": id_tipo, **dados} for id_tipo, dados in TIPOS.items() if cargo in dados["perfis"]]
 
 
 def periodo_padrao() -> tuple[str, str]:
@@ -61,9 +57,9 @@ class Pedido:
     inicio: date
     fim: date
     observacoes: str
-    analise: str = ""          # texto da analise (da IA ou do resumo automatico), ja revisado pela pessoa
-    provedor_ia: str = ""      # "gemini", "automatico" ou "" (sem analise): so para o log
-    incluir_simulacoes: bool = False   # incidentes simulados ficam fora, salvo se a pessoa marcar
+    analise: str = ""  # texto da analise (da IA ou do resumo automatico), ja revisado pela pessoa
+    provedor_ia: str = ""  # "gemini", "automatico" ou "" (sem analise): so para o log
+    incluir_simulacoes: bool = False  # incidentes simulados ficam fora, salvo se a pessoa marcar
 
 
 def validar_pedido(form, cargo: str) -> Pedido:
@@ -163,25 +159,34 @@ def _dados_incidentes(incidentes: list) -> dict:
         ("Confiança média da IA", _pct(confianca) if total else "-"),
     ]
     colunas = [
-        ("Registro", 17, "L"), ("Data e hora", 30, "L"), ("Infração", 46, "L"),
-        ("Câmera / setor", 48, "L"), ("Conf.", 14, "R"), ("Status", 25, "L"),
+        ("Registro", 17, "L"),
+        ("Data e hora", 30, "L"),
+        ("Infração", 46, "L"),
+        ("Câmera / setor", 48, "L"),
+        ("Conf.", 14, "R"),
+        ("Status", 25, "L"),
     ]
     linhas = []
     for i in incidentes[:LIMITE_LINHAS]:
         cam = i.camera
         local = f"{cam.codigo_identificador} / {cam.setor.nome_setor}" if cam and cam.setor else "-"
-        linhas.append([
-            f"#A-{i.id_incidente}",
-            i.data_hora_deteccao.strftime("%d/%m/%Y %H:%M"),
-            i.tipo_infracao.nome if i.tipo_infracao else "-",
-            local,
-            _pct(i.confianca_ia * 100),
-            i.status_atendimento.value.capitalize(),
-        ])
+        linhas.append(
+            [
+                f"#A-{i.id_incidente}",
+                i.data_hora_deteccao.strftime("%d/%m/%Y %H:%M"),
+                i.tipo_infracao.nome if i.tipo_infracao else "-",
+                local,
+                _pct(i.confianca_ia * 100),
+                i.status_atendimento.value.capitalize(),
+            ]
+        )
     aviso = f"Exibindo os {LIMITE_LINHAS} incidentes mais recentes de {total}." if total > LIMITE_LINHAS else ""
     return {
-        "titulo": "Relatório de Incidentes", "indicadores": indicadores,
-        "colunas": colunas, "linhas": linhas, "aviso": aviso,
+        "titulo": "Relatório de Incidentes",
+        "indicadores": indicadores,
+        "colunas": colunas,
+        "linhas": linhas,
+        "aviso": aviso,
         "vazio": "Nenhum incidente registrado no período.",
     }
 
@@ -206,8 +211,11 @@ def _dados_cameras(sessao, incidentes: list) -> dict:
         ("Incidentes no período", str(len(incidentes))),
     ]
     colunas = [
-        ("Código", 32, "L"), ("Setor", 60, "L"), ("Status", 38, "L"),
-        ("FPS", 20, "R"), ("Incidentes", 30, "R"),
+        ("Código", 32, "L"),
+        ("Setor", 60, "L"),
+        ("Status", 38, "L"),
+        ("FPS", 20, "R"),
+        ("Incidentes", 30, "R"),
     ]
     linhas = [
         [
@@ -220,8 +228,11 @@ def _dados_cameras(sessao, incidentes: list) -> dict:
         for c in cameras[:LIMITE_LINHAS]
     ]
     return {
-        "titulo": "Relatório de Câmeras", "indicadores": indicadores,
-        "colunas": colunas, "linhas": linhas, "aviso": "",
+        "titulo": "Relatório de Câmeras",
+        "indicadores": indicadores,
+        "colunas": colunas,
+        "linhas": linhas,
+        "aviso": "",
         "vazio": "Nenhuma câmera cadastrada.",
     }
 
@@ -231,8 +242,10 @@ def _dados_cameras(sessao, incidentes: list) -> dict:
 # ------------------------------------------------------------------
 
 FAIXAS_HORARIO = (
-    ("madrugada (0h-5h)", 0, 6), ("manhã (6h-11h)", 6, 12),
-    ("tarde (12h-17h)", 12, 18), ("noite (18h-23h)", 18, 24),
+    ("madrugada (0h-5h)", 0, 6),
+    ("manhã (6h-11h)", 6, 12),
+    ("tarde (12h-17h)", 12, 18),
+    ("noite (18h-23h)", 18, 24),
 )
 
 
@@ -320,8 +333,11 @@ def montar_dados_ia(sessao, pedido: Pedido, cargo: str) -> dict:
         anterior_de, anterior_ate = de - timedelta(days=dias), de
         anterior = (
             sessao.query(Incidente)
-            .filter(Incidente.data_hora_deteccao >= anterior_de, Incidente.data_hora_deteccao < anterior_ate,
-                    *_oficiais(pedido))
+            .filter(
+                Incidente.data_hora_deteccao >= anterior_de,
+                Incidente.data_hora_deteccao < anterior_ate,
+                *_oficiais(pedido),
+            )
             .count()
         )
         reais = total - por_status[StatusAtendimentoEnum.falso_positivo.value]
