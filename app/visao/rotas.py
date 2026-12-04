@@ -7,7 +7,7 @@ from flask import Blueprint, Response, abort, current_app, jsonify, request, str
 from sqlalchemy import func
 
 from app.autenticacao.decoradores import perfil_requerido
-from app.visao.detector import quadro_sem_sinal
+from app.visao.detector import desenhar_diagnostico, quadro_sem_sinal
 from src.database import abrir_sessao
 from src.models import Incidente, StatusAtendimentoEnum
 
@@ -86,8 +86,14 @@ def _normalizar(classe: str) -> str:
     return sem_acento.strip().upper().replace(" ", "_")
 
 
-def _ler_epis(deteccoes) -> list[dict]:
-    """Estado de cada EPI no quadro: detectado, ausente (so se o modelo tem classe de falta/pessoa) ou sem_pessoa."""
+ESTADOS = {"usando": "detectado", "ausente": "ausente", "analisando": "analisando", "sem_pessoa": "sem_pessoa"}
+
+
+def _ler_epis(deteccoes, suavizado: dict | None = None, vistos: dict | None = None) -> list[dict]:
+    """
+    Estado, classe lida e confianca de cada EPI. Sem `suavizado`, o estado sai do proprio quadro; com ele
+    (a leitura da camera: {"CAPACETE": "usando", ...}) vale o estado suavizado no tempo.
+    """
     melhores: dict[str, float] = {}
     for d in list(deteccoes):
         classe = _normalizar(d.classe)
@@ -103,7 +109,14 @@ def _ler_epis(deteccoes) -> list[dict]:
             estado, confianca = "ausente", ausente
         else:
             estado, confianca = "sem_pessoa", None
-        epis.append({"nome": nome, "estado": estado,
+        lida = next((c for c in (*classes["presente"], *classes["ausente"]) if c in melhores), None)
+        chave = next(iter(classes["presente"]))
+        estavel = ESTADOS.get((suavizado or {}).get(chave))
+        if estavel:
+            estado = estavel
+            if estado == "detectado" and lida is None and chave in (vistos or {}):
+                lida, confianca = chave, vistos[chave]   # o quadro piscou: mostra a ultima leitura
+        epis.append({"nome": nome, "estado": estado, "classe": lida,
                      "confianca": None if confianca is None else round(confianca * 100)})
     return epis
 
@@ -117,8 +130,11 @@ def detalhe(id_camera: int):
     if servico is None:
         abort(404)
     if servico.status == "online":
-        _ultima_leitura[id_camera] = {"horario": datetime.now().isoformat(timespec="seconds"),
-                                      "epis": _ler_epis(servico._deteccoes)}
+        leitura_epi = getattr(servico, "ultima_deteccao", None) or {}
+        _ultima_leitura[id_camera] = {
+            "horario": datetime.now().isoformat(timespec="seconds"),
+            "epis": _ler_epis(servico._deteccoes, leitura_epi.get("epis"), getattr(servico, "vistos", None)),
+        }
     leitura = _ultima_leitura.get(id_camera) or {"horario": None, "epis": _ler_epis([])}
     resposta = jsonify({
         "camera": servico.codigo,
@@ -131,6 +147,42 @@ def detalhe(id_camera: int):
     })
     resposta.headers["Cache-Control"] = "no-store"
     return resposta
+
+
+def _analise(id_camera: int):
+    gerenciador = _gerenciador()
+    servico = gerenciador.servico(id_camera) if gerenciador else None
+    analise = getattr(servico, "analise", None)
+    if analise is None or servico.status != "online":
+        abort(404)
+    return servico, analise
+
+
+@visao_bp.route("/cameras/<int:id_camera>/diagnostico")
+@perfil_requerido("Tecnico")
+def diagnostico(id_camera: int):
+    """Tudo o que o YOLO viu no ultimo quadro analisado, com o motivo do que foi recusado."""
+    servico, (_, aceitas, recusadas) = _analise(id_camera)
+    resposta = jsonify({
+        "imgsz": servico.config.get("imgsz"),
+        "deteccoes": [
+            {"classe": d.classe, "id": d.id_classe, "confianca": round(d.confianca * 100),
+             "caixa": list(d.caixa), "aceita": motivo is None, "motivo": motivo}
+            for d, motivo in [(d, None) for d in aceitas] + list(recusadas)
+        ],
+    })
+    resposta.headers["Cache-Control"] = "no-store"
+    return resposta
+
+
+@visao_bp.route("/cameras/<int:id_camera>/diagnostico.jpg")
+@perfil_requerido("Tecnico")
+def diagnostico_imagem(id_camera: int):
+    """O ultimo quadro analisado com todas as caixas e os nomes das classes."""
+    import cv2
+    _, (quadro, aceitas, recusadas) = _analise(id_camera)
+    _, dados = cv2.imencode(".jpg", desenhar_diagnostico(quadro, aceitas, recusadas), [cv2.IMWRITE_JPEG_QUALITY, 80])
+    return Response(dados.tobytes(), mimetype="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 @visao_bp.route("/novidades")

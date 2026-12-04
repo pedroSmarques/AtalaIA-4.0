@@ -14,6 +14,7 @@
   };
   const TEXTO_ESTADO = {
     detectado: 'Detectado', ausente: 'Ausente', sem_pessoa: 'Sem pessoa no quadro', sem_leitura: 'Sem leitura',
+    analisando: 'Analisando…',
   };
   const TEXTO_STATUS = {
     online: 'Online', offline: 'Offline', conectando: 'Conectando',
@@ -70,19 +71,26 @@
             <div class="cam-det-video">
               <img class="cam-det-img" id="camDetImg" alt="" decoding="async" hidden>
               <img class="cam-det-img" id="camDetUltima" alt="Última imagem conhecida da câmera" hidden>
+              <img class="cam-det-img cam-det-diag-img" id="camDetDiagImg" alt="Último quadro analisado, com as caixas e os nomes das classes" hidden>
               <p class="cam-det-aviso" id="camDetAviso" hidden></p>
             </div>
             <section class="cam-det-epi" aria-labelledby="camDetEpiTitulo">
               <h3 class="cam-det-epi-titulo" id="camDetEpiTitulo">Equipamentos (EPI)</h3>
               <ul class="cam-det-epi-lista" id="camDetEpis"></ul>
               <p class="cam-det-epi-nota" id="camDetNota"></p>
+              <div class="cam-det-diag" id="camDetDiag" hidden>
+                <label class="cam-det-diag-chave"><input type="checkbox" id="camDetDiagLigar"> Modo diagnóstico</label>
+                <ul class="cam-det-diag-lista" id="camDetDiagLista" hidden></ul>
+              </div>
             </section>
           </div>
         </div>
       </div>`;
     document.body.append(overlay);
     ['Id', 'Codigo', 'Setor', 'Status', 'Fps', 'Relogio', 'Img', 'Ultima', 'Aviso', 'Epis', 'Nota', 'Titulo', 'Sub']
+      .concat(['Diag', 'DiagLigar', 'DiagImg', 'DiagLista'])
       .forEach(k => { el[k.toLowerCase()] = overlay.querySelector('#camDet' + k); });
+    el.diagligar.addEventListener('change', () => { mostrarDiagnostico(); if (el.diagligar.checked) atualizar(); });
     el.fechar = overlay.querySelector('.modal-fechar');
 
     el.fechar.addEventListener('click', fechar);
@@ -129,6 +137,7 @@
       const texto = criar('div', 'cam-det-epi-texto');
       texto.append(criar('b', 'cam-det-epi-nome', item.nome));
       texto.append(criar('span', 'cam-det-epi-estado', TEXTO_ESTADO[estado] || estado));
+      texto.append(criar('span', 'cam-det-epi-classe', 'Classe: ' + ((!semDados && item.classe) || '—')));
       li.append(texto);
       const lado = criar('div', 'cam-det-epi-lado');
       lado.append(criar('span', 'cam-det-epi-conf',
@@ -180,6 +189,27 @@
     } catch (e) { /* imagem indisponível: segue sem guardar */ }
   }
 
+  // ---------- modo diagnóstico (só nas telas que marcam data-modo-diagnostico: as do técnico) ----------
+  function mostrarDiagnostico(sim = el.diagligar.checked) {
+    el.diagimg.hidden = el.diaglista.hidden = !sim;
+    if (!sim) { el.diagimg.removeAttribute('src'); el.diaglista.replaceChildren(); }
+  }
+
+  async function atualizarDiagnostico(sessao) {
+    if (el.diag.hidden || !el.diagligar.checked) return;
+    const base = sessao.cartao.dataset.detalhe.replace(/detalhe$/, 'diagnostico');
+    const r = await fetch(base, { credentials: 'same-origin', cache: 'no-store', signal: sessao.controle.signal });
+    if (atual !== sessao) return;
+    if (!r.ok || r.redirected) { mostrarDiagnostico(false); return; }
+    const d = await r.json();
+    if (atual !== sessao || !el.diagligar.checked) return;
+    mostrarDiagnostico(true);
+    el.diagimg.src = base + '.jpg?t=' + Date.now();
+    el.diaglista.replaceChildren(...(d.deteccoes.length ? d.deteccoes.map(x => criar('li', x.aceita ? 'aceita' : 'recusada',
+      `${x.classe} (id ${x.id}) ${x.confianca}% · ${x.aceita ? 'aceita' : 'recusada: ' + x.motivo}`))
+      : [criar('li', '', 'Nenhuma detecção no último quadro.')]));
+  }
+
   // ---------- leitura periódica ----------
   async function atualizar() {
     const sessao = atual;
@@ -196,6 +226,8 @@
       const d = await r.json();
       if (atual !== sessao) return;
       aplicar(d);
+      if (d.status === 'online') await atualizarDiagnostico(sessao);
+      else mostrarDiagnostico(false);
     } catch (e) { /* cancelado ao fechar ou rede fora: tenta de novo no próximo ciclo */ }
   }
 
@@ -239,6 +271,9 @@
     el.ultima.hidden = true;
     el.aviso.hidden = true;
     desenharEpis(null, null, true);
+    el.diag.hidden = !(ativa && document.querySelector('[data-modo-diagnostico]'));
+    el.diagligar.checked = false;
+    mostrarDiagnostico(false);
     el.nota.textContent = 'Carregando...';
     tickRelogio();
     atual.relogio = setInterval(tickRelogio, 1000);
@@ -269,6 +304,7 @@
     clearInterval(sessao.relogio);
     sessao.controle.abort();                 // cancela a leitura em andamento
     el.img.removeAttribute('src');           // fecha o vídeo no servidor
+    mostrarDiagnostico(false);
     overlay.classList.remove('aberto');
     overlay.setAttribute('aria-hidden', 'true');
     document.documentElement.classList.remove('modal-aberto');

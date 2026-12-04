@@ -73,7 +73,7 @@
 </div>
 
 {% if cameras %}
-<div class="cam-grade">
+<div class="cam-grade" data-modo-diagnostico>
   {% for cam in cameras %}{{ camera_card(cam) }}{% endfor %}
 </div>
 {% endif %}

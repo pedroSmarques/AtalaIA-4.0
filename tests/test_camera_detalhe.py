@@ -29,7 +29,7 @@ def test_estados_dos_epis():
     vazio = por_nome(_ler_epis([]))
     assert vazio["Capacete"]["estado"] == "sem_pessoa" and vazio["Capacete"]["confianca"] is None
     achou = por_nome(_ler_epis([_d("CAPACETE", 0.874)]))
-    assert achou["Capacete"] == {"nome": "Capacete", "estado": "detectado", "confianca": 87}
+    assert achou["Capacete"] == {"nome": "Capacete", "estado": "detectado", "classe": "CAPACETE", "confianca": 87}
     assert achou["Óculos"]["estado"] == "sem_pessoa"
     falta = por_nome(_ler_epis([_d("SEM_OCULOS", 0.7), _d("CAPACETE", 0.9)]))
     assert falta["Óculos"]["estado"] == "ausente" and falta["Capacete"]["estado"] == "detectado"

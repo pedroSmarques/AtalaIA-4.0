@@ -251,6 +251,7 @@ html.modal-aberto .toast { background: var(--vidro-solido); -webkit-backdrop-fil
   background: #05080f; border: 1px solid var(--borda); border-radius: var(--r-lg);
 }
 .cam-det-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cam-det-img[hidden] { display: none; }
 #camDetUltima { filter: grayscale(.85) brightness(.6); }
 .cam-det-aviso {
   position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 2; padding: 8px 12px;
@@ -273,7 +274,14 @@ html.modal-aberto .toast { background: var(--vidro-solido); -webkit-backdrop-fil
 .cam-det-epi-item.detectado { color: var(--verde); background: var(--bg-verde); border-color: rgba(45, 212, 160, .35); }
 .cam-det-epi-item.ausente { color: var(--vermelho); background: var(--bg-vermelho); border-color: rgba(239, 68, 68, .4); }
 .cam-det-epi-item.sem_pessoa { color: var(--amarelo); background: var(--bg-amarelo); border-color: rgba(245, 179, 36, .35); }
-.cam-det-epi-item.sem_leitura { color: var(--suave); }
+.cam-det-epi-item.sem_leitura, .cam-det-epi-item.analisando { color: var(--suave); }
+.cam-det-epi-classe { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--suave); }
+.cam-det-diag { margin-top: 14px; font-size: 13px; color: var(--suave); }
+.cam-det-diag-chave { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.cam-det-diag-img { z-index: 1; background: #000; }   /* cobre o video enquanto o diagnostico esta ligado */
+.cam-det-diag-lista { list-style: none; margin: 8px 0 0; padding: 0; font-family: 'JetBrains Mono', monospace; font-size: 11px; max-height: 160px; overflow-y: auto; }
+.cam-det-diag-lista .aceita { color: var(--verde); }
+.cam-det-diag-lista .recusada { color: var(--amarelo); }
 .cam-det-epi-nota { margin-top: 10px; font-size: 12px; color: var(--suave); }
 
 @media (min-width: 640px) { .cam-det-ident { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
