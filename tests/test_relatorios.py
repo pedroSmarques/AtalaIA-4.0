@@ -188,3 +188,15 @@ def test_destinatario_invalido_e_recusado_e_nada_e_registrado(app, usuarios_test
         assert r.status_code == 400
         assert r.get_json()["campo"] == "destinatario"
     assert len(_logs("RELATORIO_EMAIL_SIMULADO")) == antes
+
+
+def test_email_confere_o_pedido_antes_do_destinatario(app, usuarios_teste, dados_de_exemplo):
+    """Com tipo proibido e destinatario invalido, o erro e o do tipo (403), como antes da unificacao."""
+    with app.test_client() as c:
+        entrar(c, usuarios_teste["tecnico_email"], usuarios_teste["senha"])
+        r = c.post("/relatorios/email", data=_form("incidentes", destinatario="invalido"))
+        assert r.status_code == 403 and r.get_json()["campo"] == "tipo"
+    with app.test_client() as c:
+        entrar(c, usuarios_teste["gestor_email"], usuarios_teste["senha"])
+        r = c.post("/relatorios/email", data=_form("incidentes", destinatario="invalido"))
+        assert r.status_code == 400 and r.get_json()["campo"] == "destinatario"

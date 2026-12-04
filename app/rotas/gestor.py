@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, abort, request, redirect, url_for,
 from app.autenticacao.decoradores import perfil_requerido
 from app.auditoria import registrar_acao
 from app.contexto import contexto_usuario as _contexto_usuario
+from app.rotas.comum import buscar_incidente_ou_404
 from app.setores import ler_setor_do_form, nome_livre, validar_nome
 from app.validacao import limpar_texto
 from src.database import abrir_sessao
@@ -68,15 +69,7 @@ def alertas():
 @perfil_requerido("Gestor")
 def detalhe_alerta(id_incidente: int):
     ctx = _contexto_usuario()
-    sessao = abrir_sessao()
-    try:
-        inc_dao = IncidenteDAO(sessao)
-        incidente = inc_dao.buscar_por_id(id_incidente)
-        if not incidente:
-            abort(404)
-        ctx["incidente"] = incidente
-    finally:
-        sessao.close()
+    ctx["incidente"] = buscar_incidente_ou_404(id_incidente)
     return render_template("gestor/detalhe_alerta.html", **ctx)
 
 

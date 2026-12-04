@@ -7,6 +7,9 @@ from flask_jwt_extended import (
 from flask_jwt_extended.exceptions import NoAuthorizationError, CSRFError
 from jwt.exceptions import ExpiredSignatureError
 
+# Os tres cargos do sistema, para rotas que valem para todos (perfil, push, relatorios)
+TODOS_OS_PERFIS = ("Gestor", "Supervisor", "Tecnico")
+
 # Telas que abrem mesmo com a troca de senha pendente (a propria tela de troca)
 _LIVRES_DA_TROCA = {"autenticacao.primeiro_acesso"}
 

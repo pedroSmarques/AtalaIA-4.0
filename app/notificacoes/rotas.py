@@ -8,13 +8,11 @@ from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt_identity
 
 from app.auditoria import registrar_acao
-from app.autenticacao.decoradores import perfil_requerido
+from app.autenticacao.decoradores import TODOS_OS_PERFIS, perfil_requerido  # o tecnico recebe o aviso de camera offline
 from src.dao.inscricao_push_dao import InscricaoPushDAO
 from src.database import abrir_sessao
 
 notificacoes_bp = Blueprint("notificacoes", __name__, url_prefix="/notificacoes")
-
-TODOS_OS_PERFIS = ("Gestor", "Supervisor", "Tecnico")   # o tecnico recebe o aviso de camera offline
 
 # O servidor faz um POST para o endpoint que o navegador informou. Para nao virar uma porta
 # para chamar qualquer endereco, so aceita os servicos de push dos navegadores.

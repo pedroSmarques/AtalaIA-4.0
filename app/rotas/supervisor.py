@@ -3,6 +3,7 @@ from flask_jwt_extended import get_jwt_identity
 from app.autenticacao.decoradores import perfil_requerido
 from app.auditoria import registrar_acao
 from app.contexto import contexto_usuario as _contexto_usuario
+from app.rotas.comum import buscar_incidente_ou_404
 from src.database import abrir_sessao
 from src.dao.camera_dao import CameraDAO
 from src.dao.incidente_dao import IncidenteDAO
@@ -63,15 +64,7 @@ def alertas():
 @perfil_requerido("Supervisor")
 def detalhe(id_incidente: int):
     ctx = _contexto_usuario()
-    sessao = abrir_sessao()
-    try:
-        inc_dao = IncidenteDAO(sessao)
-        incidente = inc_dao.buscar_por_id(id_incidente)
-        if not incidente:
-            abort(404)
-        ctx["incidente"] = incidente
-    finally:
-        sessao.close()
+    ctx["incidente"] = buscar_incidente_ou_404(id_incidente)
     return render_template("supervisor/detalhe.html", **ctx)
 
 

@@ -3,7 +3,7 @@ import bcrypt
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, current_app
 from flask_jwt_extended import get_jwt_identity
 from app.auditoria import registrar_acao
-from app.autenticacao.decoradores import perfil_requerido
+from app.autenticacao.decoradores import TODOS_OS_PERFIS, perfil_requerido
 from app.autenticacao.servico import verificar_bloqueio, registrar_falha, limpar_tentativas
 from app.contexto import contexto_usuario
 from app.perfil.fotos import ErroFoto, salvar_foto, apagar_foto, processar_foto
@@ -13,7 +13,6 @@ from src.dao.usuario_dao import UsuarioDAO
 
 perfil_bp = Blueprint("perfil", __name__, url_prefix="/perfil")
 
-TODOS_OS_PERFIS = ("Gestor", "Supervisor", "Tecnico")
 SENHA_MINIMA = 8
 SENHA_MAXIMA = 72   # limite do bcrypt (em bytes)
 
