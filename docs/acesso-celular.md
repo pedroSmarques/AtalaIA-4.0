@@ -2,17 +2,24 @@
 
 O ATALAIA abre no Android e no iPhone como um app (PWA). Há dois jeitos de chegar lá.
 
-## 1. Na mesma rede Wi-Fi (http)
+| Quero | Endereço | Como ligar |
+|---|---|---|
+| **Navegar** pelo sistema, no mesmo Wi-Fi | `http://IP-DO-PC:5000` | `iniciar.bat` (ou `iniciar-celular.bat`) |
+| **Notificações** e instalar o app | `https://cortex-scribble-husked.ngrok-free.dev` | `iniciar-celular.bat` |
+
+Com o `iniciar-celular.bat` aberto os dois endereços funcionam ao mesmo tempo. Cada endereço tem o seu próprio login. Os cookies acompanham a conexão: no https saem protegidos (`Secure`), no http da rede local não, senão o celular os descarta e volta para o login.
+
+## 1. Na mesma rede Wi-Fi (http): para navegar
 1. No PC, abra o `iniciar.bat`. No terminal aparece `No celular: http://IP-DO-PC:5000`.
 2. No celular (mesmo Wi-Fi), abra esse endereço e entre normalmente.
 
-Por ser `http`, o navegador **não deixa instalar o app** nem receber push. Serve para testar a tela.
+Por ser `http`, o navegador **não instala o app nem recebe notificações**; a tela avisa "Notificações exigem o endereço https". O tráfego não é cifrado: use só em rede de confiança.
 
 **Firewall:** se o celular não abrir o endereço, o Windows está bloqueando a porta 5000. Libere uma vez, num PowerShell **como administrador**:
 `New-NetFirewallRule -DisplayName "ATALAIA 5000" -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow -Profile Private`
 (rede Wi-Fi marcada como "Pública" não é liberada por esse comando de propósito.) Para desfazer: `Remove-NetFirewallRule -DisplayName "ATALAIA 5000"`.
 
-## 2. Com https e URL fixa (necessário para instalar e para push)
+## 2. Com https e URL fixa: para instalar e receber notificações
 O endereço é sempre o mesmo: **https://cortex-scribble-husked.ngrok-free.dev** (ngrok, domínio fixo).
 
 **Uma vez por computador:**
@@ -40,3 +47,18 @@ Quem tiver o link vê a tela de login: não compartilhe fora da equipe.
 3. Abra pelo ícone **Atalaia** na Tela de Início.
 
 > **Push no iPhone:** só funciona com o app **adicionado à Tela de Início** (não vale abrir pelo Safari) e com **iOS 16.4 ou superior**. Em Android, o push funciona no Chrome com https.
+
+## Ativar as notificações no celular (https)
+1. Abra o endereço https (no iPhone, pelo ícone na Tela de Início) e entre.
+2. Toque no avatar → **Meu perfil** → **Notificações** → **Ativar notificações** → **Permitir**.
+3. Como gestor, toque em **Enviar notificação de teste**. O aviso chega em poucos segundos.
+
+A janela do sistema mostra o resultado de cada envio: `push enviado com sucesso`, `push: inscricao expirada` (é apagada; ative de novo no aparelho), `push: erro de rede` ou `push recusado pelo servico`.
+
+## Já tinha o app antigo instalado?
+Vale para o ícone criado com outro endereço (por exemplo `trycloudflare.com` ou o IP do PC) ou para um app que fica voltando ao login:
+1. Apague o ícone **Atalaia** (Android: segure → **Desinstalar**; iPhone: segure → **Remover App**).
+2. Limpe os dados do endereço antigo (Android: Chrome → **Configurações** → **Configurações do site** → **Todos os sites**; iPhone: **Ajustes** → **Safari** → **Avançado** → **Dados dos Sites**).
+3. Abra o endereço https, entre, instale de novo e ative as notificações.
+
+Se o app já era do endereço https atual, basta fechá-lo por completo e abrir de novo.

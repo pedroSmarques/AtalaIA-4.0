@@ -12,8 +12,10 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from urllib.parse import urlparse
 
 from pywebpush import WebPushException, webpush
+from requests.exceptions import RequestException
 
 from app.visao.eventos import NovoIncidente
 from src.dao.inscricao_push_dao import InscricaoPushDAO
@@ -70,8 +72,10 @@ def enviar_para(inscricao, dados: dict, topico: str | None = None) -> str:
     cabecalhos = {"Urgency": "high"}
     if topico:
         cabecalhos["Topic"] = topico[:32]   # o servico de push troca o aviso pendente do mesmo topico pelo novo
+    # No log vai so o servico de push: o endereco completo da inscricao e secreto
+    aparelho = f"aparelho {getattr(inscricao, 'id_inscricao', '?')} ({urlparse(inscricao.endpoint).hostname})"
     try:
-        webpush(
+        resposta = webpush(
             subscription_info=inscricao.como_subscription(),
             data=json.dumps(dados, ensure_ascii=False),
             vapid_private_key=_config["privada"],
@@ -80,15 +84,20 @@ def enviar_para(inscricao, dados: dict, topico: str | None = None) -> str:
             headers=cabecalhos,
             timeout=TEMPO_LIMITE,
         )
+        log.info("push enviado com sucesso: %s, HTTP %s", aparelho, getattr(resposta, "status_code", "?"))
         return "enviado"
     except WebPushException as erro:
         status = getattr(erro.response, "status_code", None)
         if status in (404, 410):
+            log.info("push: inscricao expirada: %s, HTTP %s", aparelho, status)
             return "expirada"
-        log.warning("push recusado (HTTP %s): %s", status, erro)
+        log.warning("push recusado pelo servico: %s, HTTP %s", aparelho, status)
         return "falha"
-    except Exception as erro:   # rede fora do ar, tempo esgotado...
-        log.warning("push nao enviado: %s", erro)
+    except RequestException as erro:   # rede fora do ar, tempo esgotado...
+        log.warning("push: erro de rede: %s, %s", aparelho, type(erro).__name__)
+        return "falha"
+    except Exception as erro:
+        log.warning("push nao enviado: %s, %s", aparelho, type(erro).__name__)
         return "falha"
 
 

@@ -1,3 +1,4 @@
+import logging
 import os
 import socket
 
@@ -35,6 +36,8 @@ def mostrar_enderecos():
 
 
 if __name__ == "__main__":
+    # Mostra no terminal os avisos do sistema, inclusive o resultado de cada envio de push
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(message)s")
     # Com FLASK_DEBUG=1 o Flask roda dois processos (um so vigia os arquivos).
     # Os servicos de camera sobem apenas no processo que atende as requisicoes,
     # e os enderecos aparecem uma vez so (no processo que vigia).

@@ -84,7 +84,7 @@
     'negado': ['Bloqueadas pelo navegador', 'erro'],
     'nao-configurado': ['Indisponíveis: servidor sem as chaves de notificação', 'erro'],
     'sem-suporte': ['Este navegador não recebe notificações', 'erro'],
-    'sem-https': ['Precisa do endereço https', 'erro'],
+    'sem-https': ['Notificações exigem o endereço https', 'erro'],
     'ios-instalar': ['Adicione o app à Tela de Início', 'aviso'],
   };
 
@@ -133,10 +133,15 @@
     const btnAtivar = banner.querySelector('[data-push-ativar]');
     const btnFechar = banner.querySelector('[data-push-fechar]');
     const textoIos = banner.querySelector('[data-push-ios]');
-    if (sessionStorage.getItem('pushAvisoFechado')) return;
+    // No Meu perfil o cartão "Notificações" já tem o botão, e o aviso cobriria ele no celular
+    if (document.querySelector('[data-push-card]') || sessionStorage.getItem('pushAvisoFechado')) return;
 
     estado().then((e) => {
       if (e === 'inativo') {
+        banner.hidden = false;
+      } else if (e === 'sem-https') {
+        banner.querySelector('[data-push-sem-https]').hidden = false;
+        btnAtivar.hidden = true;
         banner.hidden = false;
       } else if (e === 'ios-instalar') {
         textoIos.hidden = false;

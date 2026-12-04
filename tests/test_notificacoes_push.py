@@ -280,3 +280,31 @@ def test_service_worker_trata_push_e_clique(cliente):
     sw = cliente.get("/sw.js").get_data(as_text=True)
     assert "addEventListener('push'" in sw and "addEventListener('notificationclick'" in sw
     assert "showNotification" in sw and "openWindow" in sw
+
+
+# ---------- log de cada envio ----------
+@pytest.mark.parametrize("status,erro,resultado,trecho", [
+    (201, None, "enviado", "enviado com sucesso"),
+    (410, "recusa", "expirada", "inscricao expirada"),
+    (None, "rede", "falha", "erro de rede"),
+])
+def test_log_mostra_o_resultado_de_cada_envio(monkeypatch, caplog, status, erro, resultado, trecho):
+    import logging
+    from types import SimpleNamespace
+    from requests.exceptions import ConnectionError as SemRede
+    from pywebpush import WebPushException
+    from app.notificacoes import push
+
+    def falso(**_):
+        if erro == "recusa":
+            raise WebPushException("gone", response=SimpleNamespace(status_code=status))
+        if erro == "rede":
+            raise SemRede("sem rede /segredo")
+        return SimpleNamespace(status_code=status)
+
+    monkeypatch.setattr(push, "webpush", falso)
+    inscricao = SimpleNamespace(id_inscricao=7, endpoint=FCM + "segredo", como_subscription=lambda: {})
+    with caplog.at_level(logging.INFO, logger="atalaia.push"):
+        assert push.enviar_para(inscricao, {}) == resultado
+    assert trecho in caplog.text and "aparelho 7" in caplog.text
+    assert "segredo" not in caplog.text
