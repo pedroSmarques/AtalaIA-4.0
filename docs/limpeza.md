@@ -66,6 +66,25 @@ do manifesto e do `sw.js`.
 | `gestor/alertas.html` × `supervisor/alertas.html`, `gestor/detalhe_alerta.html` × `supervisor/detalhe.html`, `gestor/cameras.html` × `supervisor/cameras.html`, `gestor/inicio.html` × `supervisor/dashboard.html` | complexa (permissões e botões diferentes por perfil) | só relatado: candidato a componentes em `componentes/` |
 | funções de apoio repetidas em `tests/test_relatorios.py` e `tests/test_relatorios_ia.py` | simples (testes) | só relatado: dá para mover para `conftest.py` |
 
+## Formatação e comentários
+
+- **Python** (`ruff format` + `ruff check --fix` só com ordem de imports e espaços): 109 arquivos. A árvore de sintaxe
+  de cada arquivo foi comparada antes e depois; em 3 arquivos (`app/__init__.py`, `criar_usuarios_teste.py`,
+  `criar_usuario_tecnico.py`) a ordem dos imports mudaria a árvore, então lá só a formatação foi aplicada e o
+  `pyproject.toml` deixa a ordem como está.
+- **JS e CSS** (`prettier`, 2 espaços, aspas simples): 17 arquivos, árvore de sintaxe igual (no CSS, só zeros: `.5` → `0.5`, `0.10` → `0.1`).
+- **Templates Jinja**: já estavam sem tabs, sem espaços sobrando e com recuo consistente; não foram reformatados.
+- **Comentários**: todo arquivo `.py`, template, JS e CSS diz o que é e a camada do MVC; models, DAOs e rotas ganharam
+  docstring. Conferido que o código sem docstrings ficou igual e que o HTML gerado das 26 telas testadas é idêntico.
+  Não havia código comentado sem uso nem menções a IA/prompt (a "IA" que aparece é o recurso de relatório com Gemini).
+
 ## Resultado
 
-Preenchido ao final da limpeza (ver seção abaixo).
+- **Removidos:** 49 arquivos do git (43 da página salva do Flaticon) e as pastas `src/views/gestor/img/`,
+  `src/factory/`, `src/controllers/` (vazia), todos os `__pycache__/` e `.pytest_cache/`.
+- **Linhas eliminadas:** 15.643 em arquivos removidos (14.462 eram a página salva; 1.180 de código/CSS/JS do
+  projeto) + 9 imports sem uso.
+- **Duplicações unificadas:** 3 (lista de cargos, detalhe do incidente, validação do relatório), com 5 testes novos.
+- **Para o grupo decidir:** 6 itens PROVÁVEL/DUVIDOSO, 4 docs desatualizadas e 6 duplicações maiores (tabelas acima).
+- **Testes:** 281 passando (276 antes + 5 novos). Depois de cada grupo, o `run.py` com o MySQL real abriu todas as
+  telas dos 3 perfis com status 200.
